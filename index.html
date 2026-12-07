@@ -484,10 +484,21 @@ function renderPolicyStatus(p){
  fieldLine(card,'Vận hành chính thức','Đang khóa. Cần quy chế được ban hành, kiểm chứng và nghiệm thu.');
 }
 
+function renderEvidenceBrief(card,b){
+ if(!b||b.version!=='EVIDENCE-BRIEF-1'||b.official!==false||b.mode!=='RULE_CHECK_NOT_AI'||!Array.isArray(b.rows))return;
+ const labels={MISSING_ASSIGNMENT_SOURCE:'Thiếu căn cứ giao nhiệm vụ',MISSING_EVIDENCE:'Chưa khai minh chứng',MISSING_RESULT:'Thiếu kết quả hoặc trạng thái',MISSING_OR_INVALID_DEADLINE:'Thiếu hoặc sai hạn thực hiện',COMPLETION_RATE_CONFLICT:'Tỷ lệ hoàn thành cần đối chiếu',MISSING_OR_INVALID_COMPLETION_DATE:'Thiếu hoặc sai ngày hoàn thành',MISSING_QUALITY_CLAIM:'Chưa tự đánh giá chất lượng',REVIEW_STATUS_CONFLICT:'Trạng thái cần đối chiếu',EXCEEDS_REQUIRES_MANAGER_CONFIRMATION:'Vượt yêu cầu – cần quản lý xác nhận'};
+ const box=el('details','','workspace-record');box.open=b.needsReview>0;
+ box.append(el('summary','KIỂM TRA MINH CHỨNG · '+b.needsReview+'/'+b.total+' nhiệm vụ cần rà soát'));
+ fieldLine(box,'Nguồn','Kiểm tra theo quy tắc; chưa phải nhận xét AI.');
+ fieldLine(box,'Có khai minh chứng',b.withEvidence+'/'+b.total+' (chưa xác minh)');
+ fieldLine(box,'Lưu ý','Cảnh báo chỉ hỗ trợ rà soát, không tự động tính điểm hoặc xếp loại.');
+ b.rows.forEach(t=>{if(!Array.isArray(t.flags)||!t.flags.length)return;fieldLine(box,'Nhiệm vụ số '+t.row,t.flags.map(k=>labels[k]||'Cần đối chiếu').join('; '));});
+ card.append(box);
+}
 function renderPilotReview(info,rows,meetings,ctx,own){
  const items=info.items.filter(x=>x.own===own),names={NOT_REQUESTED:'Chưa gửi rà soát thử',REQUESTED:'Chờ rà soát thử',RETURNED:'Cần bổ sung',REVIEWED:'Đã rà soát thử',COLLECTIVE_NOTED:'Đã ghi nhận dự thảo ý kiến tập thể',DECISION_DRAFT:'Dự thảo kết quả thử',STALE:'Dữ liệu đã thay đổi – cần gửi lại'};
  if(!items.length)workspaceNote('Chưa có hồ sơ trong luồng rà soát thử nghiệm.');
- items.forEach(x=>{const card=recordCard(x.name+' · '+x.unit);fieldLine(card,'Trạng thái thử nghiệm',names[x.state]||x.state);for(const [label,v] of [['Nhận xét rà soát',x.review],['Ý kiến tập thể (dự thảo)',x.collective],['Dự thảo kết quả',x.decision]])if(v){fieldLine(card,label,v.comment);fieldLine(card,'Mức đề xuất',classLabels[v.proposedClass]||v.proposedClass);if(v.reference)fieldLine(card,'Tham chiếu biên bản',v.reference);}
+ items.forEach(x=>{const card=recordCard(x.name+' · '+x.unit);fieldLine(card,'Trạng thái thử nghiệm',names[x.state]||x.state);renderEvidenceBrief(card,x.evidenceBrief);for(const [label,v] of [['Nhận xét rà soát',x.review],['Ý kiến tập thể (dự thảo)',x.collective],['Dự thảo kết quả',x.decision]])if(v){fieldLine(card,label,v.comment);fieldLine(card,'Mức đề xuất',classLabels[v.proposedClass]||v.proposedClass);if(v.reference)fieldLine(card,'Tham chiếu biên bản',v.reference);}
  if(own){if(['NOT_REQUESTED','RETURNED','STALE'].includes(x.state))actionButton(card,'Gửi rà soát thử nghiệm',async()=>{if(!confirm('Chỉ gửi bản thử nghiệm, không gửi chính thức?'))return;await ctx.write('pilotReview',{id:x.id,step:'REQUEST'},'Đã ghi nhận yêu cầu rà soát thử.');});return;}
  const d=rows.find(r=>String(r.id)===x.id)?.data||{};fieldLine(card,'Cá nhân tự đề xuất',classLabels[d.self?.proposedClass]||d.self?.proposedClass);fieldLine(card,'Điểm A tự khai',d.leadershipDraft?.selfA??d.assessmentDraft?.selfA);fieldLine(card,'Ưu điểm',d.self?.strength);fieldLine(card,'Hạn chế',d.self?.weakness);fieldLine(card,'Biện pháp',d.self?.solution);const tasks=el('details');tasks.append(el('summary','Xem báo cáo nhiệm vụ ('+(d.monthlyDraft?.items?.length||0)+')'));(d.monthlyDraft?.items||[]).forEach(t=>{const box=el('div','','workspace-record');fieldLine(box,'Nhiệm vụ',t.title);fieldLine(box,'Kết quả',t.result);fieldLine(box,'Minh chứng', [t.evidenceUrl,t.evidenceNote].filter(Boolean).join(' · '));fieldLine(box,'Chất lượng tự khai',t.selfQuality);tasks.append(box);});card.append(tasks);
  let step=x.state==='REQUESTED'&&x.canReview?'REVIEW':x.state==='REVIEWED'&&x.canCollective?'COLLECTIVE':x.state==='COLLECTIVE_NOTED'&&x.canDecide?'DECISION_DRAFT':null;if(!step)return;
