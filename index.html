@@ -507,11 +507,22 @@ function renderPilotReview(info,rows,meetings,ctx,own){
  });
 }
 
+function historyImportPanel(month,allowPreview){
+ const card=recordCard('HỒ SƠ CÁC THÁNG TRƯỚC');
+ fieldLine(card,'Kỳ đánh giá',month);fieldLine(card,'Hướng dẫn','Tải mẫu CSV, mở bằng Excel, điền dữ liệu và lưu dạng CSV UTF-8. Mỗi tệp một tháng. Mã xếp loại: HTXSNV, HTTNV, HTNV, KHTNV.');
+ const bar=el('div','','toolbar');card.append(bar);
+ actionButton(bar,'↓ TẢI MẪU CSV',async()=>{const m=await import('./assets/ho-so-lich-su.js?v=1');const url=URL.createObjectURL(new Blob([m.historyCsvTemplate],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='HVA-EPS_Mau_ho_so_'+month+'.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+ const input=document.createElement('input');input.type='file';input.accept='.csv,text/csv';input.hidden=true;card.append(input);
+ const upload=el('button','↑ CHỌN FILE CSV – KIỂM TRA','','');upload.type='button';upload.className='btn primary';upload.disabled=!allowPreview;bar.append(upload);upload.onclick=()=>input.click();
+ const note=el('p',allowPreview?'Chỉ kiểm tra trên trình duyệt; chưa lưu hồ sơ lên máy chủ.':'Đăng nhập với quyền quản trị lịch sử để kiểm tra file.','workspace-note');note.setAttribute('role','status');card.append(note);
+ const preview=el('div','');card.append(preview);let sequence=0;
+ input.onchange=async()=>{const n=++sequence,file=input.files?.[0];input.value='';preview.replaceChildren();if(!file)return;note.textContent='Đang kiểm tra file…';try{if(!/\.csv$/i.test(file.name)||file.size>1000000)throw Error('Chỉ nhận CSV UTF-8 tối đa 1 MB.');const m=await import('./assets/ho-so-lich-su.js?v=1');const text=await file.text();if(n!==sequence||!card.isConnected)return;const data=m.parseHistoryCsv(text,month),errors=data.filter(x=>x.errors.length);note.textContent='Đã đọc '+data.length+' dòng; '+errors.length+' dòng cần sửa. Chưa đối chiếu nhân sự, chưa lưu dữ liệu.';const wrap=el('div','','nq-table-wrap'),table=el('table','','nq-table'),head=el('thead',''),h=el('tr','');['Dòng','Mã nhân sự','Xếp loại','Số/ký hiệu','Kiểm tra'].forEach(x=>h.append(el('th',x)));head.append(h);table.append(head);const body=el('tbody','');data.forEach(x=>{const tr=el('tr','');[x.line,x.userId,x.classification,x.reference,x.errors.join('; ')||'Đúng cấu trúc'].forEach(v=>tr.append(el('td',String(v))));body.append(tr);});table.append(body);wrap.append(table);preview.append(wrap);}catch(e){if(n===sequence&&card.isConnected)note.textContent=e.message||'Không thể đọc tệp.';}};
+}
 async function loadModule(message=''){
   const request=++moduleRequest,id=selectedModule,m=modules.find(x=>x[0]===id),u=session?.user,token=session?.token,month=$('month').value;
   $('workspaceCode').textContent='';$('workspaceCode').hidden=true;$('workspaceTitle').textContent=m?m[1]:'Không gian nghiệp vụ';$('workspaceDesc').textContent=m?m[2]:'';$('workspaceBody').replaceChildren();$('workspaceStatus').textContent='';$('refreshModule').hidden=!m||!token;
   if(!m){workspaceNote('Chọn nhóm nghiệp vụ để làm việc.');return;}
-  if(!token){m[5].forEach(t=>workspaceNote(t));workspaceNote('Đăng nhập bằng tài khoản đã được cấp để kết nối dữ liệu.');return;}
+  if(!token){if(id==='08')historyImportPanel(month,false);m[5].forEach(t=>workspaceNote(t));workspaceNote('Đăng nhập bằng tài khoản đã được cấp để kết nối dữ liệu.');return;}
   const current=()=>request===moduleRequest&&session?.token===token&&$('month').value===month;
   const read=(action)=>api(action,{token,month});
   const ctx={write:async(action,fields,success)=>{if(!current())throw Error('INVALID_STATE');await api(action,{token,month,...fields});if(current())await loadModule(success);}};
@@ -539,6 +550,7 @@ async function loadModule(message=''){
       const rows=await read('listMeetings');if(!current())return;if(!rows.length)workspaceNote('Chưa có cuộc họp trong phạm vi quyền.');rows.forEach(r=>{const d=r.data||{},card=recordCard(d.title||'Cuộc họp');fieldLine(card,'Ngày',d.date);fieldLine(card,'Địa điểm',d.venue);fieldLine(card,'Nội dung',d.agenda);fieldLine(card,'Trạng thái',stateLabels[r.state]||r.state);});workspaceNote('Tập thể lãnh đạo, quản lý xem xét, thảo luận và đề xuất. Hiệu trưởng quyết định kết quả thuộc thẩm quyền; hồ sơ của Hiệu trưởng do cấp trên xem xét. Chưa mở ghi biên bản hoặc kết luận chính thức.');
     }else if(id==='08'){
       const rows=await read('listHistory');if(!current())return;
+      historyImportPanel(month,u.roles.includes('HISTORY_ADMIN'));
       if(!rows.length)workspaceNote('Chưa có hồ sơ lịch sử trong phạm vi quyền tháng này.');
       rows.forEach(r=>{const d=r.data||{},card=recordCard('Hồ sơ tháng '+r.month);fieldLine(card,'Nguồn',d.source);fieldLine(card,'Số tham chiếu',d.reference);fieldLine(card,'Xếp loại ghi nhận',classLabels[d.classification]||d.classification);fieldLine(card,'Trạng thái',stateLabels[r.state]||r.state);});
       if(u.roles.some(x=>['BGH','TTCM','TTVP','DECIDER'].includes(x))){const summary=await read('getMonthlySummary');if(!current())return;(summary.groups||[]).forEach(g=>{const card=recordCard(g.unit+' · '+g.group);fieldLine(card,'Tài khoản đang hoạt động',g.active);fieldLine(card,'Bản nháp',g.draft);fieldLine(card,'Đã gửi',g.submitted);fieldLine(card,'Đã rà soát',g.reviewed);});}
