@@ -436,6 +436,33 @@ function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token){
   actionButton(list,'Giao nhiệm vụ thử nghiệm',async()=>{if(!plan.length)throw Error('INVALID_INPUT');if(!confirm('Giao '+plan.length+' nhiệm vụ cá nhân thử nghiệm? Dữ liệu sẽ được ghi vào NQ52.'))return;let done=0;publishing=true;showPlan();try{while(plan.length&&current()){const {name,...fields}=plan[0];try{await api('assignTask',{token,month,...fields});plan.shift();done++;showPlan();}catch(e){if(current())$('workspaceStatus').textContent='Đã giao '+done+'; còn '+plan.length+' chưa xác nhận. '+workError(e)+' Kiểm tra danh sách trước khi thử lại.';return;}}if(current())await loadModule('Đã giao '+done+' nhiệm vụ thử nghiệm.');}finally{publishing=false;if(current())showPlan();}});
   showPlan();list.append(el('p','Bản nháp chưa lưu máy chủ; tải lại sẽ mất. Giao thử nghiệm theo từng người; nếu lỗi giữa chừng, phần đã ghi không tự hủy.','muted'));const assigned=localCard(parent,'Nhiệm vụ đã giao trong phạm vi quản lý');if(!rows.length)assigned.append(el('p','Chưa có nhiệm vụ.','muted'));rows.forEach(t=>{const p=people.find(x=>String(x.id)===String(t.userId));const a=el('div','','workspace-note');a.append(el('strong',(p?.name||'Tài khoản trong phạm vi')+' · '+(t.data?.title||'Nhiệm vụ')),el('p',stateLabels[t.state]||t.state));assigned.append(a);});
 }
+function nqTaskTiming(t,today){
+  if(t.state==='CANCELLED')return 'cancelled';
+  if(t.state==='RESULT_RECORDED')return 'recorded';
+  const deadline=String(t.data?.deadline||'');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(deadline))return 'unknown';
+  const day=Date.parse(deadline+'T00:00:00Z'),base=Date.parse(today+'T00:00:00Z');
+  if(!Number.isFinite(day)||!Number.isFinite(base)||new Date(day).toISOString().slice(0,10)!==deadline)return 'unknown';
+  const delta=(day-base)/86400000;
+  return delta<0?'overdue':delta<=3?'soon':'later';
+}
+function personalTaskWorkspace(items,ctx){
+  if(!items.length)return;
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const box=recordCard('Theo dõi nhiệm vụ trong tháng');
+  const filter=document.createElement('select'),label=el('label','Lọc trạng thái / thời hạn');
+  const filters=[['all','Tất cả'],['ASSIGNED','Chưa tiếp nhận'],['active','Đã tiếp nhận / đang thực hiện'],['soon','Đến hạn trong 3 ngày'],['overdue','Quá hạn, chưa ghi kết quả'],['recorded','Đã ghi kết quả (chưa xác nhận)'],['cancelled','Đã hủy'],['unknown','Chưa rõ thời hạn']];
+  const timing=t=>nqTaskTiming(t,today);
+  const matches=(t,k)=>k==='all'||(k==='active'?['ACCEPTED','IN_PROGRESS'].includes(t.state):k==='ASSIGNED'?t.state===k:timing(t)===k);
+  filters.forEach(([k,v])=>{const o=el('option',v+' ('+items.filter(t=>matches(t,k)).length+')');o.value=k;filter.append(o);});
+  label.append(filter);const form=el('div','','workspace-form');form.append(label);box.append(form);
+  box.append(el('p','Hạn tính theo ngày Việt Nam; đã ghi kết quả không đồng nghĩa đã được người quản lý xác nhận. Bộ lọc chỉ thay đổi hiển thị, không xóa nội dung đang nhập.','muted'));
+  const status=el('p','','muted');status.setAttribute('aria-live','polite');box.append(status);
+  const cards=items.map(t=>{taskCard(t,ctx,true);const card=$('workspaceBody').lastElementChild;const k=timing(t);if(k==='overdue'||k==='soon'){const note=el('p',k==='overdue'?'Quá hạn – chưa ghi kết quả':'Sắp đến hạn – trong 3 ngày');note.style.color=k==='overdue'?'#b91c1c':'#935d18';note.style.fontWeight='700';card.insertBefore(note,card.children[1]||null);}return {t,card};});
+  function refresh(){let count=0;cards.forEach(({t,card})=>{const show=matches(t,filter.value);card.style.display=show?'':'none';if(show)count++;});status.textContent='Đang hiển thị '+count+'/'+items.length+' nhiệm vụ'+(count?'':'. Không có nhiệm vụ phù hợp.');}
+  filter.onchange=refresh;refresh();
+}
+
 function taskCard(t,ctx,editable){
   const d=t.data||{},card=recordCard(d.title||'Nhiệm vụ');fieldLine(card,'Trạng thái',stateLabels[t.state]||t.state);fieldLine(card,'Hạn hoàn thành',d.deadline);fieldLine(card,'Sản phẩm',d.deliverable);fieldLine(card,'Yêu cầu',d.acceptance);fieldLine(card,'Kết quả',d.result?.description);fieldLine(card,'Minh chứng',d.result?.evidence);
   if(!editable)return;
@@ -482,7 +509,7 @@ async function loadModule(message=''){
     if(id==='01'||id==='02'){
       const rows=await read('listTasks');if(!current())return;
       const items=id==='02'?ownRecords(rows,u):rows.filter(x=>String(x.userId)!==String(u.id));if(!items.length)workspaceNote(id==='02'?'Chưa có nhiệm vụ được giao trên NQ52 trong tháng này. Nếu Thầy/Cô có nhiệm vụ nhà trường đã giao, liên hệ tổ trưởng để đối chiếu; không có dữ liệu không đồng nghĩa với không thực hiện nhiệm vụ.':'Chưa có nhiệm vụ trong phạm vi quản lý tháng này.');
-      if(id==='02')items.forEach(t=>taskCard(t,ctx,true));else{const people=await read('listPeople');if(!current())return;assignmentWorkspace($('workspaceBody'),people,items,u,month,ctx,current,token);}
+      if(id==='02')personalTaskWorkspace(items,ctx);else{const people=await read('listPeople');if(!current())return;assignmentWorkspace($('workspaceBody'),people,items,u,month,ctx,current,token);}
     }else if(['03','04','05','07'].includes(id)){
       const rows=await read('listReports');if(!current())return;
       if(id==='05'){const items=rows.filter(x=>String(x.userId)!==String(u.id)&&['SUBMITTED','REVIEWED'].includes(x.state));items.forEach(r=>reportCard(r,true));if(leadershipReady){const p=await read('pilotReviewInfo');if(!current())return;if(p.policy)renderPolicyStatus(p.policy);if(p.enabled){const meetings=u.roles.includes('BGH')?await read('listMeetings'):[];if(!current())return;renderPilotReview(p,rows,meetings,ctx,false);}else workspaceNote('Chưa bật quy trình rà soát thử nghiệm.');}else workspaceNote('Chưa cập nhật máy chủ hỗ trợ rà soát thử nghiệm.');workspaceNote('Chưa mở thao tác duyệt và kết luận chính thức.');}
