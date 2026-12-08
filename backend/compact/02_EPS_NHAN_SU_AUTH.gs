@@ -1,8 +1,9 @@
 /** HVA–EPS | Bộ mã gom nhóm từ 9305cd3d9fa1b10bde00ea0937587073782c861c.
+ * Cập nhật tương thích tên bảng nhân sự EPS; mã blob từng nguồn ghi ở đầu mô-đun.
  * Chỉ dùng thay thế bộ 13 file gốc, không nạp đồng thời. Giữ nguyên nghiệp vụ và chế độ xác thực hiện có.
  */
 
-// ===== BEGIN SOURCE: 04_NHAN_SU.gs | 1ac2bf46fafe7a9610df4c30c09b02377b5d4dd9 =====
+// ===== BEGIN SOURCE: 04_NHAN_SU.gs | 0a4ace9c3e91594c8ffb9114a71f6390f2e6d005 =====
 /**
  * HVA-NQ52 | 04_NHAN_SU.gs | Personnel directory 0.5
  * Ke thua quy tac danh muc to, unitKey, chong trung cua HVA_Personnel.js.
@@ -66,7 +67,7 @@ function nq52ReadPersonnel_() {
   nq52Restricted_(file,'NGUON_NHAN_SU');
   if(!nq52WithinProject_(file,root))throw new Error('NGUON_NHAN_SU_KHONG_NAM_TRONG_THU_MUC_NQ52');
   const source=SpreadsheetApp.openById(sourceId);
-  if(source.getName()!=='Du_lieu_NhanSu_HVA_NQ52')throw new Error('Kiem tra lai ten bang tinh nguon NQ52; khong dung ban goc EDOS.');
+  if(!['Du_lieu_NhanSu_HVA_EPS','Du_lieu_NhanSu_HVA_NQ52'].includes(source.getName()))throw new Error('Kiem tra ten bang tinh nguon EPS; khong dung ban goc EDOS.');
   const sh=source.getSheetByName('NHAN_SU');
   if(!sh||sh.getLastRow()<6||sh.getLastColumn()<1)throw new Error('Khong tim thay cau truc NHAN_SU.');
   const headers=sh.getRange(6,1,1,sh.getLastColumn()).getDisplayValues()[0].map(nq52PersonnelNorm_);

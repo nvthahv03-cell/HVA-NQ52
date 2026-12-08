@@ -61,7 +61,7 @@ function nq52ReadPersonnel_() {
   nq52Restricted_(file,'NGUON_NHAN_SU');
   if(!nq52WithinProject_(file,root))throw new Error('NGUON_NHAN_SU_KHONG_NAM_TRONG_THU_MUC_NQ52');
   const source=SpreadsheetApp.openById(sourceId);
-  if(source.getName()!=='Du_lieu_NhanSu_HVA_NQ52')throw new Error('Kiem tra lai ten bang tinh nguon NQ52; khong dung ban goc EDOS.');
+  if(!['Du_lieu_NhanSu_HVA_EPS','Du_lieu_NhanSu_HVA_NQ52'].includes(source.getName()))throw new Error('Kiem tra ten bang tinh nguon EPS; khong dung ban goc EDOS.');
   const sh=source.getSheetByName('NHAN_SU');
   if(!sh||sh.getLastRow()<6||sh.getLastColumn()<1)throw new Error('Khong tim thay cau truc NHAN_SU.');
   const headers=sh.getRange(6,1,1,sh.getLastColumn()).getDisplayValues()[0].map(nq52PersonnelNorm_);
