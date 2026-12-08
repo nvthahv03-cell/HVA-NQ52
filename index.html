@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#075CAD"><title>HVA–EPS | Trường THPT Hòa Vang</title><link rel="icon" type="image/png" href="./assets/logo-hoavang.png">
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0F766E"><title>HVA–EPS | Trường THPT Hòa Vang</title><link rel="icon" type="image/png" href="./assets/logo-hoavang.png">
 <style>
 /* Kế thừa nhận diện Digital Blue, header, thẻ nhân sự, cổng và thanh điều hướng từ index EDOS do Chủ nhiệm cung cấp. Không kế thừa script, API, token hay PWA. */
 :root{--ink:#183249;--line:#d8e5ef;--blue:#075cad;--navy:#073b78}*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;background:#f5f8fb;color:var(--ink);font:14px/1.5 Inter,"Segoe UI",Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.65}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #f2ad21;outline-offset:3px}[hidden]{display:none!important}
@@ -228,12 +228,47 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #app .shell{max-width:1920px;padding:16px 20px 28px}#app .workbench{grid-template-columns:minmax(220px,245px) minmax(0,1fr);align-items:start;gap:14px}#app .workbench-main{min-width:0;padding:20px}#app #workspaceBody{min-width:0}#app .module-button.module-no-code{min-height:50px;padding:10px 11px}#app .module-button .module-label{font-size:15px}#app .workbench-head h2{font-size:24px}#app .workbench-head .muted{max-width:880px;color:#52677c}#app #workspaceStatus{color:#52677c}#app .context-row{padding:10px 12px}#app .notice{color:#52677c}#app .header-nav button{font-weight:650}#app .nq-original-eval{scroll-margin-top:145px}
 @media(max-width:850px){#app .workbench{grid-template-columns:1fr}#app .shell{padding:12px}#app .workbench-main{padding:12px}#app .module-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#app .module-button .module-label{font-size:14px}}
 @media(max-width:420px){#app .module-menu{grid-template-columns:1fr}}
+
+/* EPS desktop identity v1. Visual layer; preserve permissions and API. */
+:root{--eps-primary:#0F766E;--eps-hover:#115E59;--eps-dark:#134E4A;--eps-soft:#CCFBF1;--eps-page:#F6FAFB;--eps-line:#D5E5E3;--eps-text:#203B3A;--eps-muted:#526968;--nq-navy:var(--eps-dark);--nq-blue:var(--eps-primary);--nq-bg:var(--eps-page);--nq-line:var(--eps-line);--nq-text:var(--eps-text);--nq-muted:var(--eps-muted);--ink:var(--eps-text);--line:var(--eps-line);--blue:var(--eps-primary);--navy:var(--eps-dark)}
+body,html:fullscreen,html:fullscreen body,#app{background:var(--eps-page);color:var(--eps-text)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #0D9488;outline-offset:3px}
+#auth.dtht-auth{background:linear-gradient(145deg,#F6FAFB,#E6F5F2)}
+#auth .dtht-auth-box{border:1px solid var(--eps-line);border-top:5px solid var(--eps-primary);box-shadow:0 15px 48px #134e4a18}
+#auth .dtht-auth-title{color:var(--eps-dark)}
+#auth .dtht-auth-btn:hover:not(:disabled),#app .btn.primary:hover:not(:disabled){background:var(--eps-hover)}
+#app .hva-pro-header{background:#fff;color:var(--eps-dark);border-bottom:1px solid var(--eps-line);box-shadow:0 2px 12px #134e4a0d}
+#app .hva-pro-kicker{color:var(--eps-muted)}
+#app .header-nav button{color:var(--eps-dark);border:1px solid var(--eps-line);background:#fff;min-height:44px}
+#app .header-nav button:hover:not([aria-current="page"]){background:#EAF8F5;border-color:#8DCBC1}
+#app .header-nav button[aria-current="page"]{background:var(--eps-primary);border-color:var(--eps-primary);color:#fff}
+#app .header-tools .fullscreen-btn,#app .version{color:var(--eps-dark);background:#F0FAF7;border-color:var(--eps-line)}
+#app .scope-options button[aria-pressed="true"]{background:var(--eps-soft);border-color:#94D6CB;color:var(--eps-dark)}
+#app .user-avatar{background:#E5F6F1;color:var(--eps-primary)}
+#app .btn{color:var(--eps-primary);border-color:#B8D8D1}
+#app .btn.primary{color:#fff;background:var(--eps-primary)}
+#app .btn:not(.primary):hover:not(:disabled){background:#EAF8F5;border-color:#83C7BB}
+#app .module-button:hover{background:#F0FAF7;border-color:var(--eps-line)}
+#app .module-button[aria-current="true"]{background:#DDF6F0;border-color:#A8DCD1;color:var(--eps-dark);box-shadow:inset 4px 0 var(--eps-primary)}
+#app .module-button .module-code{background:#E9F4F1;color:var(--eps-muted)}
+#app .module-button[aria-current="true"] .module-code{background:#C5EDE3;color:var(--eps-dark)}
+#app .workbench-sidebar,#app .workbench-main,#app .user-card,#app .context-row,#app .workspace-record{border-color:var(--eps-line);border-radius:12px}
+#app .workbench-main{box-shadow:0 4px 20px #134e4a09}
+#app .workspace-record h3,#app .workbench-head h2,#app .user-name{color:var(--eps-dark)}
+#app .workspace-form textarea,#app .workspace-form select,#app .workspace-form input,#auth .dtht-auth-field input{border-color:#BFD8D4}
+#app .nq-table th{background:#E9F5F2;color:var(--eps-dark)}
+#app .workspace-note{background:#F0FAF7;border-color:var(--eps-line);color:var(--eps-muted)}
+#app .notice{background:#FFFBEB;border-color:#E9D4A2;border-left:4px solid #B7791F;color:#714C15}
+#app .eps-evidence-summary{border-left:4px solid var(--eps-primary);background:#F7FCFA}
+#app .eps-evidence-summary summary{cursor:pointer;color:var(--eps-dark);font-weight:750;padding:5px 0}
+@media(min-width:1251px){#app .shell{padding:20px 28px 36px}#app .workbench{grid-template-columns:minmax(245px,280px) minmax(0,1fr);gap:20px}#app .workbench-main{padding:24px}}
+
 </style></head>
 <body>
 <section id="auth" class="dtht-auth" aria-label="Đăng nhập HVA–EPS"><div class="dtht-auth-box"><div class="auth-fullscreen"><button type="button" class="fullscreen-btn" id="authFullscreen" data-fullscreen aria-label="Toàn màn hình" title="Toàn màn hình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg><span class="fullscreen-text">Toàn màn hình</span></button></div><img class="hva-school-logo" src="./assets/logo-hoavang.png" alt="Logo Trường THPT Hòa Vang" width="104" height="104"><div class="dtht-auth-title">HVA–<span style="color:#FF9B25">EPS</span></div><div class="dtht-auth-sub"><b>TRƯỜNG THPT HÒA VANG</b><br>Employee Performance System<br>Nền tảng số quản trị và đánh giá hiệu quả công việc</div>
 <label class="dtht-auth-field">Tên đăng nhập<input id="loginUser" autocomplete="username" placeholder="Tên đăng nhập kế thừa từ EDOS"></label>
 <label class="dtht-auth-field">Mật khẩu<input id="loginPass" type="password" autocomplete="current-password" placeholder="Mật khẩu tài khoản thử nghiệm"></label>
-<div class="auth-links"><button type="button" id="switchAccount">Đổi TK</button><button type="button" id="forgotPassword">Quên mật khẩu?</button></div><p class="auth-help" id="authHelp" role="status"></p><button class="dtht-auth-btn" id="loginBtn" disabled>ĐĂNG NHẬP</button><div class="auth-msg"><span id="backendStatus" role="status" aria-live="polite">Đang kiểm tra kết nối Backend…</span><br><span id="loginStatus" role="status">Đang kiểm tra trước khi cho phép gửi thông tin đăng nhập.</span><button type="button" id="retryBackend" class="btn" hidden>Thử kết nối lại</button></div><div id="changePanel" hidden><p><b>Đổi mật khẩu NQ52</b></p><label class="dtht-auth-field">Mật khẩu hiện tại<input id="oldPass" type="password" autocomplete="current-password"></label><label class="dtht-auth-field">Mật khẩu mới (tối thiểu 6 ký tự, có chữ hoa và !, @ hoặc #)<input id="newPass" type="password" autocomplete="new-password"></label><label class="dtht-auth-field">Nhập lại mật khẩu mới<input id="confirmPass" type="password" autocomplete="new-password"></label><button class="dtht-auth-btn" id="changeBtn" type="button">ĐỔI MẬT KHẨU</button></div><button class="btn preview-btn" id="preview">Xem trước giao diện</button><div class="auth-footer">© 2026 HVA–NQ52 · Truy cập bằng trình duyệt, không cài app</div></div></section>
+<div class="auth-links"><button type="button" id="switchAccount">Đổi TK</button><button type="button" id="forgotPassword">Quên mật khẩu?</button></div><p class="auth-help" id="authHelp" role="status"></p><button class="dtht-auth-btn" id="loginBtn" disabled>ĐĂNG NHẬP</button><div class="auth-msg"><span id="backendStatus" role="status" aria-live="polite">Đang kiểm tra kết nối Backend…</span><br><span id="loginStatus" role="status">Đang kiểm tra trước khi cho phép gửi thông tin đăng nhập.</span><button type="button" id="retryBackend" class="btn" hidden>Thử kết nối lại</button></div><div id="changePanel" hidden><p><b>Đổi mật khẩu HVA–EPS</b></p><label class="dtht-auth-field">Mật khẩu hiện tại<input id="oldPass" type="password" autocomplete="current-password"></label><label class="dtht-auth-field">Mật khẩu mới (tối thiểu 6 ký tự, có chữ hoa và !, @ hoặc #)<input id="newPass" type="password" autocomplete="new-password"></label><label class="dtht-auth-field">Nhập lại mật khẩu mới<input id="confirmPass" type="password" autocomplete="new-password"></label><button class="dtht-auth-btn" id="changeBtn" type="button">ĐỔI MẬT KHẨU</button></div><button class="btn preview-btn" id="preview">Xem trước giao diện</button><div class="auth-footer">© 2026 HVA–EPS · Truy cập bằng trình duyệt, không cài app</div></div></section>
 <div id="app" hidden inert>
 <header class="hva-pro-header"><div class="hva-pro-header-inner"><div class="hva-pro-brand"><img class="hva-school-logo" src="./assets/logo-hoavang.png" alt="Logo Trường THPT Hòa Vang" width="104" height="104"><div class="hva-pro-brandtext"><div class="hva-pro-kicker">TRƯỜNG THPT HÒA VANG</div><div class="hva-pro-school">HVA–<span style="color:#FF9B25">EPS</span></div><div class="hva-pro-slogan">Quản trị nhiệm vụ – Minh chứng – Đánh giá – Phát triển đội ngũ</div></div></div><nav class="header-nav" aria-label="Điều hướng chính HVA–EPS"><button type="button" id="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z"/></svg>Trang chủ</button><button type="button" id="personal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Cá nhân</button><button type="button" id="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6l2 2h8v13H4z"/><path d="M8 12h8M8 16h8"/></svg>Hồ sơ</button><button type="button" id="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>Về EPS</button></nav><div class="header-tools"><span class="version" id="portalVersion">V1 · Xem trước</span><button type="button" class="fullscreen-btn" id="appFullscreen" data-fullscreen aria-label="Toàn màn hình" title="Toàn màn hình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg><span class="fullscreen-text">Toàn màn hình</span></button></div></div></header>
 <main class="shell"><div class="page-context"><section class="hero"><h1>Quản lý và đánh giá nhiệm vụ hằng tháng</h1><p>Trường THPT Hòa Vang</p></section><div class="user-card"><div class="user-avatar" aria-hidden="true">◉</div><div><div class="user-name" id="currentName">Chưa đăng nhập</div><div class="muted" id="currentUnit">Xem trước giao diện, không sử dụng danh tính thật</div></div><div class="actions"><button type="button" class="btn" id="returnLogin">Đổi TK / Về đăng nhập</button></div></div></div>
@@ -487,11 +522,12 @@ function renderPolicyStatus(p){
 function renderEvidenceBrief(card,b){
  if(!b||b.version!=='EVIDENCE-BRIEF-1'||b.official!==false||b.mode!=='RULE_CHECK_NOT_AI'||!Array.isArray(b.rows))return;
  const labels={MISSING_ASSIGNMENT_SOURCE:'Thiếu căn cứ giao nhiệm vụ',MISSING_EVIDENCE:'Chưa khai minh chứng',MISSING_RESULT:'Thiếu kết quả hoặc trạng thái',MISSING_OR_INVALID_DEADLINE:'Thiếu hoặc sai hạn thực hiện',COMPLETION_RATE_CONFLICT:'Tỷ lệ hoàn thành cần đối chiếu',MISSING_OR_INVALID_COMPLETION_DATE:'Thiếu hoặc sai ngày hoàn thành',MISSING_QUALITY_CLAIM:'Chưa tự đánh giá chất lượng',REVIEW_STATUS_CONFLICT:'Trạng thái cần đối chiếu',EXCEEDS_REQUIRES_MANAGER_CONFIRMATION:'Vượt yêu cầu – cần quản lý xác nhận'};
- const box=el('details','','workspace-record');box.open=b.needsReview>0;
- box.append(el('summary','KIỂM TRA MINH CHỨNG · '+b.needsReview+'/'+b.total+' nhiệm vụ cần rà soát'));
+ const box=el('details','','workspace-record eps-evidence-summary');box.open=b.needsReview>0;
+ box.append(el('summary','HỖ TRỢ RÀ SOÁT MINH CHỨNG · '+b.needsReview+'/'+b.total+' nhiệm vụ cần đối chiếu'));
  fieldLine(box,'Nguồn','Kiểm tra theo quy tắc; chưa phải nhận xét AI.');
  fieldLine(box,'Có khai minh chứng',b.withEvidence+'/'+b.total+' (chưa xác minh)');
- fieldLine(box,'Lưu ý','Cảnh báo chỉ hỗ trợ rà soát, không tự động tính điểm hoặc xếp loại.');
+ fieldLine(box,'Lưu ý','Chỉ là kiểm tra dữ liệu tự khai, không xác nhận chất lượng hoặc tính điểm. Người có thẩm quyền phải đối chiếu hồ sơ thực tế.');
+ fieldLine(box,'Hướng dẫn','Số lượng: kiểm tra nhiệm vụ và sản phẩm. Chất lượng: đối chiếu yêu cầu và minh chứng. Tiến độ: đối chiếu ngày hoàn thành với hạn được giao. Thiếu căn cứ thì yêu cầu bổ sung, không suy diễn.');
  b.rows.forEach(t=>{if(!Array.isArray(t.flags)||!t.flags.length)return;fieldLine(box,'Nhiệm vụ số '+t.row,t.flags.map(k=>labels[k]||'Cần đối chiếu').join('; '));});
  card.append(box);
 }
