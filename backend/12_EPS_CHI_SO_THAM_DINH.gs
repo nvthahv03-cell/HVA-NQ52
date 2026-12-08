@@ -1,5 +1,5 @@
 /** HVA–EPS | draft verified-task indicators and synthetic regression tests.
- * Input contract: trusted server-side, authorized review records only; NEVER client/self-declared flags.
+ * Input contract: trusted server-side, authorized review records for a single period only; NEVER client/self-declared flags.
  * Standalone draft: not connected to Router, no database writes, no model calls.
  * Quality is percent meeting level 3/4 among quality-reviewed completed tasks; always show coverage.
  * No official score, classification, quota or entitlement. School rubric requires approval.
@@ -18,8 +18,9 @@ function nqEpsVerifiedIndicators(rows, cutoff) {
   if(r.reviewStatus==='PENDING'||!nonempty(r.reviewRef)){unknown++;issues.push({id:r.id,code:'REVIEW_REQUIRED'});continue}
   if(r.reviewStatus==='NOT_COMPLETED')continue;
   if(!nonempty(r.evidenceRef)){unknown++;issues.push({id:r.id,code:'VERIFIED_EVIDENCE_REQUIRED'});continue}
+  if(date(r.completedDate)&&r.completedDate>cutoff){unknown++;issues.push({id:r.id,code:'COMPLETION_AFTER_CUTOFF'});continue}
   c++;
-  if(!date(r.completedDate)||r.completedDate>cutoff){missingDate++;issues.push({id:r.id,code:'COMPLETION_DATE_REQUIRED'})}
+  if(!date(r.completedDate)){missingDate++;issues.push({id:r.id,code:'COMPLETION_DATE_REQUIRED'})}
   else if(r.completedDate<=r.deadline)t++;
   if([1,2,3,4].includes(r.qualityLevel)&&nonempty(r.qualityReviewRef)){q++;if(r.qualityLevel>=3)accepted++}
   else issues.push({id:r.id,code:'QUALITY_REVIEW_REQUIRED'});
@@ -39,7 +40,7 @@ function nqEpsVerifiedIndicatorsSelfTest(){
  ['no review',()=>run([{...base,reviewRef:''}]).counts.unresolved===1],
  ['no evidence',()=>run([{...base,evidenceRef:''}]).indicators.quantity===null],
  ['invalid date',()=>run([{...base,completedDate:'2026-02-30'}]).indicators.timeliness===null],
- ['future completion',()=>run([{...base,completedDate:'2026-12-09'}]).indicators.timeliness===null],
+ ['future completion',()=>{const x=run([{...base,completedDate:'2026-12-09'}]);return x.indicators.timeliness===null&&x.indicators.quantity===null&&x.counts.completedVerified===0&&x.counts.qualityReviewed===0&&x.issues[0].code==='COMPLETION_AFTER_CUTOFF'}],
  ['quality missing',()=>{const x=run([{...base,qualityReviewRef:''}]);return x.indicators.qualityMeetRate===null&&x.indicators.qualityCoverage===0}],
  ['quality below',()=>run([{...base,qualityLevel:2}]).indicators.qualityMeetRate===0],
  ['exclude cancelled',()=>run([{...base,scope:'CANCELLED'}]).counts.due===0],
@@ -47,7 +48,9 @@ function nqEpsVerifiedIndicatorsSelfTest(){
  ['not complete',()=>run([{...base,reviewStatus:'NOT_COMPLETED'}]).indicators.quantity===0],
  ['mixed',()=>{const x=run([base,{...base,id:'T2',reviewStatus:'NOT_COMPLETED'}]);return x.indicators.quantity===50&&x.indicators.timeliness===50}],
  ['duplicate rejects',()=>{try{run([base,base]);return false}catch(e){return e.message==='INVALID_TASK'}}],
- ['no official decision',()=>{const x=run([base]);return x.official===false&&x.mayRecommendClassification===false}]
+ ['no official decision',()=>{const x=run([base]);return x.official===false&&x.mayRecommendClassification===false}],
+ ['partial quality coverage',()=>{const x=run([base,{...base,id:'T2',qualityReviewRef:''}]);return x.indicators.qualityMeetRate===100&&x.indicators.qualityCoverage===50}],
+ ['out of scope',()=>run([{...base,scope:'OUT_OF_SCOPE'}]).counts.due===0]
  ];
  return cases.map(([name,test])=>({name,pass:test()===true}));
 }
