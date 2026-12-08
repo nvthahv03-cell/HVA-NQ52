@@ -190,7 +190,7 @@ function nq52ProjectRoot_(props) {
   const id = String(props.getProperty('NQ52_ROOT_FOLDER_ID') || '').trim();
   if (!id) throw new Error('CHUA_CAU_HINH: NQ52_ROOT_FOLDER_ID');
   const folder = DriveApp.getFolderById(id);
-  if (!/^HVA[-_]NQ52$/i.test(folder.getName())) throw new Error('KIEM_TRA_TEN_THU_MUC_GOC_HVA-NQ52');
+  if (!/^HVA[-_–](?:EPS|NQ52)$/i.test(folder.getName())) throw new Error('KIEM_TRA_TEN_THU_MUC_GOC_HVA-EPS');
   nq52Restricted_(folder, 'THU_MUC_GOC');
   return folder;
 }
