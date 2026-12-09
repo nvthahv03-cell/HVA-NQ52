@@ -394,6 +394,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #app .eps-history-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 18px}#app .eps-history-tab{flex:1 1 170px;min-height:48px;font-weight:700;color:#115E59;border:1px solid #BBDCD7;background:#F4FAF9}#app .eps-history-tab.active{background:#0F766E;color:#fff;border-color:#0F766E}#app .eps-history-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:12px 0}#app .eps-history-controls label,#app .eps-history-picker{display:flex;flex-direction:column;gap:6px;font-weight:600;color:#115E59}#app .eps-history-controls input,#app .eps-history-controls select,#app .eps-history-picker select{min-width:130px;min-height:42px}#app .eps-history-picker{max-width:540px;margin:12px 0}#app .eps-history-controls [hidden],#app .eps-history-picker[hidden]{display:none!important}
 .eps-proposal-compact{width:100%;min-width:0!important;table-layout:auto}.eps-proposal-compact th,.eps-proposal-compact td{white-space:normal!important;overflow-wrap:anywhere;padding:10px 8px}.eps-proposal-compact td:first-child{text-align:left}.eps-proposal-compact details{min-width:105px}.eps-proposal-compact button{margin-top:8px;border:1px solid #0f766e;border-radius:6px;padding:7px 10px;background:#fff;color:#115e59;cursor:pointer}.eps-proposal-compact tbody tr:last-child td{border-bottom:1px solid #d8e5e2}
 .eps-internal-plan input[type=number]{width:65px;max-width:100%;padding:7px 4px;text-align:center;border:1px solid #9ebeb8;border-radius:6px;background:#fff;color:#115e59;font-weight:650}.eps-internal-plan tfoot{background:#e2f0ec;color:#115e59}.eps-internal-plan th{font-size:12px}
+
+/* EPS review: blue identity header, teal internal and indigo NQ52 navigation. */
+#workspaceBody .eps-review-nav{display:grid;gap:14px;margin:0 0 16px}
+#workspaceBody .eps-review-banner{background:#1E4ED8;color:#fff;border:1px solid #1D47C6;border-radius:12px;padding:20px 24px;box-shadow:0 4px 12px rgba(30,78,216,.12)}
+#workspaceBody .eps-review-brand{font-size:15px;font-weight:750;letter-spacing:.05em;color:#fff;margin-bottom:10px}
+#workspaceBody .eps-review-banner h2{font-size:23px;line-height:1.35;font-weight:750;color:#fff;margin:0 0 5px}
+#workspaceBody .eps-review-banner p{font-size:14px;color:#E0E8FF;margin:0}
+#workspaceBody .eps-review-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#workspaceBody .eps-review-tab{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;text-align:left;min-height:82px;padding:14px 18px;border:2px solid transparent;border-radius:10px;color:#fff;font:inherit;cursor:pointer;transition:box-shadow .15s,transform .15s}
+#workspaceBody .eps-review-tab strong{font-size:15px;font-weight:750;color:#fff;line-height:1.35}
+#workspaceBody .eps-review-tab span{font-size:12px;color:#fff;line-height:1.45}
+#workspaceBody .eps-review-internal{background:#087F8C}
+#workspaceBody .eps-review-nq{background:#5142A6}
+#workspaceBody .eps-review-tab[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px #1E4ED8,0 3px 10px rgba(30,78,216,.16)}
+#workspaceBody .eps-review-tab:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(31,51,95,.2)}
+#workspaceBody .eps-review-tab:focus-visible{outline:3px solid #1E4ED8;outline-offset:3px}
+#workspaceBody .eps-review-nav[data-view="nq52"] ~ :not(.eps-nq52-panel){display:none!important}
+#workspaceBody .eps-nq52-panel[hidden]{display:none!important}
+@media(max-width:650px){#workspaceBody .eps-review-tabs{grid-template-columns:1fr}#workspaceBody .eps-review-banner{padding:16px}#workspaceBody .eps-review-banner h2{font-size:19px}}
+
 </style></head>
 <body>
 <section id="auth" class="dtht-auth" aria-label="Đăng nhập HVA - EPS">
@@ -738,6 +758,24 @@ function epsInternalPlanTotals(rows){
   total.n+=r.n;total.x+=r.x;total.h+=r.h;total.k+=r.k;total.t+=r.n-r.x-r.h-r.k;
  }return total;
 }
+
+function epsReviewNavigation(month){
+ const host=$('workspaceBody'),nav=el('section','','eps-review-nav');
+ nav.dataset.view='internal';
+ const banner=el('div','','eps-review-banner');
+ banner.append(el('div','HVA – EPS','eps-review-brand'),el('h2','RÀ SOÁT – ĐỀ XUẤT XẾP LOẠI'),el('p','Tháng '+month.slice(5)+'/'+month.slice(0,4)));
+ const tabs=el('div','','eps-review-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Phạm vi đánh giá');
+ const internal=el('button','','eps-review-tab eps-review-internal'),nq=el('button','','eps-review-tab eps-review-nq');
+ for(const b of [internal,nq])b.type='button';
+ internal.append(el('strong','ĐÁNH GIÁ NỘI BỘ EPS'),el('span','Toàn bộ nhân sự thuộc phạm vi đánh giá'));
+ nq.append(el('strong','ĐÁNH GIÁ THEO NGHỊ QUYẾT 52'),el('span','Đối tượng áp dụng · đang hoàn thiện'));
+ tabs.append(internal,nq);nav.append(banner,tabs);
+ const panel=el('section','','workspace-record eps-nq52-panel');panel.hidden=true;panel.append(el('h3','ĐÁNH GIÁ THEO NGHỊ QUYẾT 52'),el('p','Phân hệ đang hoàn thiện. Cần xác nhận danh mục đối tượng áp dụng NQ52 trước khi lọc kết quả nội bộ, tính tỷ lệ và xuất báo cáo. Chưa có số liệu NQ52 được xác nhận.','workspace-note'));
+ const setView=view=>{nav.dataset.view=view;internal.setAttribute('aria-pressed',String(view==='internal'));nq.setAttribute('aria-pressed',String(view==='nq52'));panel.hidden=view!=='nq52';};
+ internal.onclick=()=>setView('internal');nq.onclick=()=>setView('nq52');
+ host.append(nav,panel);setView('internal');
+}
+
 function epsPlanningWorkspace(summary,month,user){
  const p=epsInternalPlanModel(summary,month,user),label='Tháng '+month.slice(5)+'/'+month.slice(0,4);
  const card=recordCard('ĐÁNH GIÁ NỘI BỘ EPS – '+label.toUpperCase());
@@ -1034,6 +1072,7 @@ async function loadModule(message=''){
     }else if(['03','04','05','07'].includes(id)){
       const rows=await read('listReports');if(!current())return;
       if(id==='05'){
+        epsReviewNavigation(month);
         try{const summary=await read('getMonthlySummary');if(!current())return;epsPlanningWorkspace(summary,month,u);epsProposalWorkspace(summary,month);}catch(e){if(!current())return;workspaceNote('Không tải được bảng tổng hợp đề xuất tháng: '+workError(e));}
         const items=rows.filter(x=>String(x.userId)!==String(u.id)&&['SUBMITTED','REVIEWED'].includes(x.state));
         if(items.length){const details=el('details','','workspace-record');details.append(el('summary','Hồ sơ đã gửi / đã rà soát ('+items.length+')'));$('workspaceBody').append(details);items.forEach(r=>details.append(reportCard(r,true)));}
