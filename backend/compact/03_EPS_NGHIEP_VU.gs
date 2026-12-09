@@ -114,6 +114,49 @@ function nqImportHistory_(u,p){
   if(nqRows_('NQ52_HISTORY').some(x=>String(x.month)===month&&String(x.userId)===String(t.id)&&nqJSON_(x.data).reference===data.reference))nqError_('DUPLICATE_HISTORY');
   const r=nqNewRecord_(month,t,data,'IMPORTED_UNVERIFIED');nqWrite_('NQ52_HISTORY',r);nqAudit_(u.id,'HISTORY_IMPORTED',r.id,{});return nqPublicRecord_(r);
 }
+
+/** CV1757 personnel preview: exact verified source contract labels, no inferred eligibility. */
+function epsNq52Contract_(v){
+ const n=nq52PersonnelNorm_(v);
+ if(['vien chuc/cong chuc hdlv khong xac dinh thoi han','vien chuc/cong chuc hdlv xac dinh thoi han'].includes(n))return 'VC_CC';
+ if(['hop dong lao dong tren 1 nam','hop dong lao dong xac dinh thoi han','hop dong theo nghi dinh 111'].includes(n))return 'LABOR';
+ return 'UNKNOWN';
+}
+function epsNq52ScopePreview_(u,month,users,reports){
+ const full=nqHas_(u,'BGH')||nqHas_(u,'DECIDER'),scope=full?'SCHOOL':'UNIT',directory=nq52AccountDirectory_(),byId=new Map(users.map(t=>[String(t.id),t]));
+ const keys=['HTXSNV','HTTNV','HTNV','KHTNV'],map=new Map(),details=[],matched=new Set();
+ const inScope=t=>full||String(t.id)===String(u.id)||nqHas_(u,'TTCM')&&String(t.group)==='GV'&&String(t.unit)===String(u.unit)||nqHas_(u,'TTVP')&&String(t.group)==='NV'&&String(t.unit)===String(u.unit)&&String(u.unit)==='Văn phòng';
+ const blank=(group,unit)=>({group,unit,working:0,included:0,excluded:0,unknown:0,missingAccount:0,conflicts:0,proposed:Object.fromEntries(keys.map(k=>[k,0]))});
+ const get=(group,unit)=>{const k=JSON.stringify([group,unit]);if(!map.has(k))map.set(k,blank(group,unit));return map.get(k);};
+ for(const d of directory){
+  if(d.sourceState!=='PRESENT'||!inScope(d)||!['CBQL','GV','NV'].includes(d.group))continue;
+  const status=nq52EmploymentCode_(d.employmentStatus);if(status==='UNPAID_LEAVE')continue;
+  const id=String(d.id),group=String(d.group),unit=group==='CBQL'?'Ban Giám hiệu':String(d.unit||'Chưa xác định tổ / bộ phận'),b=get(group,unit);
+  matched.add(id);b.working++;
+  const t=byId.get(id),validAccount=!!t&&nqActive_(t)&&String(t.group)===group&&String(t.unit)===String(d.unit);
+  if(!validAccount)b.missingAccount++;
+  const type=status==='WORKING'?epsNq52Contract_(d.contract):'UNKNOWN';
+  if(type==='UNKNOWN'){b.unknown++;continue;}
+  if(type==='LABOR'){b.excluded++;continue;}
+  b.included++;
+  // CBQL authority is not enabled; do not expose or count any personal CBQL reviews here.
+  if(group==='CBQL')continue;
+  const canView=validAccount&&(id===String(u.id)||nqCanManageTarget_(u,t)||nqHas_(u,'DECIDER'));
+  if(!canView)continue;
+  const records=reports.filter(r=>String(r.userId)===id);
+  let classification='',state='MISSING',reportId='';
+  if(records.length>1){b.conflicts++;state='CONFLICT';}
+  else if(records.length===1){
+   const r=records[0];if(String(r.unit)!==String(d.unit)||!nqCanRead_(u,r)){b.conflicts++;state='CONFLICT';}
+   else{state=String(r.state);reportId=String(r.id);if(r.state==='REVIEWED'){const c=nqJSON_(r.data).review?.proposedClass;if(keys.includes(c)){classification=c;b.proposed[c]++;}else{b.conflicts++;state='CONFLICT';}}}
+  }
+  details.push({id,name:String(d.name),unit,group,state,classification,reportId});
+ }
+ let unmatchedActive=0;
+ for(const t of users)if(nqActive_(t)&&inScope(t)&&!matched.has(String(t.id)))unmatchedActive++;
+ return {version:'EPS-NQ52-PREVIEW-1',month,scope,official:false,basis:'CV1757_VC_CC_CURRENT_DIRECTORY',groups:[...map.values()],details,unmatchedActive};
+}
+
 function nqSummary_(u,p){
   if(!nqHas_(u,'BGH')&&!nqHas_(u,'TTCM')&&!nqHas_(u,'DECIDER')&&!nqHas_(u,'TTVP'))nqError_('FORBIDDEN');
   const month=nqMonth_(p.month), people=nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&(nqCanManageTarget_(u,t)||nqHas_(u,'DECIDER')&&String(t.group)!=='CBQL'&&String(t.id)!==String(u.id)));
@@ -131,7 +174,8 @@ function nqSummary_(u,p){
     const unit=group==='CBQL'?'Ban Giám hiệu':String(t.unit||'Chưa xác định tổ / bộ phận');
     const key=JSON.stringify([group,unit]);if(!population.has(key))population.set(key,{group,unit,active:0});population.get(key).active++;
   }
-  return {month,groups:Object.values(buckets),officialScoring:false,quotaCheck:false,internalPopulation:{version:'EPS-INTERNAL-1',scope:full?'SCHOOL':'UNIT',groups:[...population.values()],basis:'CURRENT_ACTIVE_ACCOUNTS_NO_CONTRACT_FILTER',official:false},notes:'Counts of current active users in authorized scope, not final eligibility or official quota.'};
+  let nq52Preview;try{nq52Preview=epsNq52ScopePreview_(u,month,nqRows_('NQ52_USERS'),reports);}catch(e){nq52Preview={version:'EPS-NQ52-PREVIEW-1',month,official:false,unavailable:true};}
+  return {month,groups:Object.values(buckets),officialScoring:false,quotaCheck:false,nq52Preview,internalPopulation:{version:'EPS-INTERNAL-1',scope:full?'SCHOOL':'UNIT',groups:[...population.values()],basis:'CURRENT_ACTIVE_ACCOUNTS_NO_CONTRACT_FILTER',official:false},notes:'Counts of current active users in authorized scope, not final eligibility or official quota.'};
 }
 
 // ===== END SOURCE: 02_WORKFLOW.gs =====
