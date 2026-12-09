@@ -393,6 +393,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #app .eps-personal-summary,#app .eps-personal-months{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}#app .eps-personal-metric,#app .eps-personal-month{display:flex;flex-direction:column;gap:6px;border:1px solid #CDE4E0;border-radius:9px;padding:12px;background:#F6FAF9;color:#134E4A}#app .eps-personal-metric strong,#app .eps-personal-month strong{font-size:16px}#app .eps-personal-month[data-class=HTXSNV]{background:#0F766E;color:#fff}#app .eps-personal-month[data-class=HTTNV]{background:#1C6BFF;color:#fff}#app .eps-personal-month[data-class=HTNV]{background:#FFF2DB;color:#7C4A03}#app .eps-personal-month[data-class=KHTNV]{background:#FDE8E8;color:#991B1B}
 #app .eps-history-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 18px}#app .eps-history-tab{flex:1 1 170px;min-height:48px;font-weight:700;color:#115E59;border:1px solid #BBDCD7;background:#F4FAF9}#app .eps-history-tab.active{background:#0F766E;color:#fff;border-color:#0F766E}#app .eps-history-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:12px 0}#app .eps-history-controls label,#app .eps-history-picker{display:flex;flex-direction:column;gap:6px;font-weight:600;color:#115E59}#app .eps-history-controls input,#app .eps-history-controls select,#app .eps-history-picker select{min-width:130px;min-height:42px}#app .eps-history-picker{max-width:540px;margin:12px 0}#app .eps-history-controls [hidden],#app .eps-history-picker[hidden]{display:none!important}
 .eps-proposal-compact{width:100%;min-width:0!important;table-layout:auto}.eps-proposal-compact th,.eps-proposal-compact td{white-space:normal!important;overflow-wrap:anywhere;padding:10px 8px}.eps-proposal-compact td:first-child{text-align:left}.eps-proposal-compact details{min-width:105px}.eps-proposal-compact button{margin-top:8px;border:1px solid #0f766e;border-radius:6px;padding:7px 10px;background:#fff;color:#115e59;cursor:pointer}.eps-proposal-compact tbody tr:last-child td{border-bottom:1px solid #d8e5e2}
+.eps-internal-plan input[type=number]{width:65px;max-width:100%;padding:7px 4px;text-align:center;border:1px solid #9ebeb8;border-radius:6px;background:#fff;color:#115e59;font-weight:650}.eps-internal-plan tfoot{background:#e2f0ec;color:#115e59}.eps-internal-plan th{font-size:12px}
 </style></head>
 <body>
 <section id="auth" class="dtht-auth" aria-label="Đăng nhập HVA - EPS">
@@ -705,41 +706,74 @@ function epsProposalModel(summary,month){
  return {units:[...map.values()].sort((a,b)=>a.unit.localeCompare(b.unit,'vi')).map(finish),total:finish(total)};
 }
 
-function epsPlanningModel(summary){
- const groups=new Map(),units=new Map();
- for(const g of summary.groups){
-  if(!['GV','NV'].includes(g.group))throw Error('CONFIG_REQUIRED');
-  if(!Number.isSafeInteger(g.active)||g.active<0)throw Error('SERVER_ERROR');
+
+function epsInternalPlanModel(summary,month,user){
+ const base=epsProposalModel(summary,month);
+ const full=user.roles.includes('BGH')||user.roles.includes('DECIDER'),pop=summary.internalPopulation,modern=!!pop;
+ if(modern&&(pop.version!=='EPS-INTERNAL-1'||pop.official!==false||pop.basis!=='CURRENT_ACTIVE_ACCOUNTS_NO_CONTRACT_FILTER'||pop.scope!==(full?'SCHOOL':'UNIT')||!Array.isArray(pop.groups)))throw Error('SERVER_ERROR');
+ const source=modern?pop.groups:summary.groups,groups=new Map(),units=new Map(),seen=new Set();
+ for(const g of source){
+  if(!['GV','NV','CBQL'].includes(g.group)||!Number.isSafeInteger(g.active)||g.active<0)throw Error('SERVER_ERROR');
+  if(g.group==='CBQL'&&!full)throw Error('SERVER_ERROR');
+  const name=String(g.unit||'Chưa xác định tổ / bộ phận'),id=JSON.stringify([g.group,name]);if(seen.has(id))throw Error('SERVER_ERROR');seen.add(id);
   const group=groups.get(g.group)||{group:g.group,n:0,rows:[]};
-  const row={unit:String(g.unit||'Chưa xác định tổ / bộ phận'),group:g.group,n:g.active,x:0};
-  group.n+=row.n;group.rows.push(row);groups.set(g.group,group);
+  const row={unit:name,group:g.group,n:g.active,x:0};group.n+=row.n;group.rows.push(row);groups.set(g.group,group);
  }
  for(const group of groups.values()){
-  group.x=Math.floor(group.n/6);let allocated=0;
-  for(const r of group.rows){r.x=group.n?Math.floor(r.n*group.x/group.n):0;r.rem=group.n?r.n*group.x%group.n:0;allocated+=r.x;}
+  // Internal reference scenario only. No NQ52 quota is asserted.
+  const target=full?(group.group==='CBQL'?(group.n>1?1:0):Math.floor(group.n/6)):0;
+  let allocated=0;for(const r of group.rows){r.x=group.n?Math.floor(r.n*target/group.n):0;r.rem=group.n?r.n*target%group.n:0;allocated+=r.x;}
   const ranked=[...group.rows].sort((a,b)=>b.rem-a.rem||b.n-a.n||a.unit.localeCompare(b.unit,'vi'));
-  for(let i=0;i<group.x-allocated;i++)ranked[i].x++;
+  for(let i=0;i<target-allocated;i++)ranked[i].x++;
   for(const r of group.rows){const u=units.get(r.unit)||{unit:r.unit,n:0,x:0};u.n+=r.n;u.x+=r.x;units.set(r.unit,u);}
  }
- const rows=[...units.values()].sort((a,b)=>a.unit.localeCompare(b.unit,'vi'));
- const total=rows.reduce((a,r)=>({unit:'Cộng phạm vi',n:a.n+r.n,x:a.x+r.x}),{unit:'Cộng phạm vi',n:0,x:0});
- return {rows,total,groups:[...groups.values()]};
+ const rows=[...units.values()].sort((a,b)=>a.unit==='Ban Giám hiệu'?-1:b.unit==='Ban Giám hiệu'?1:a.unit.localeCompare(b.unit,'vi'));
+ if(modern&&rows.reduce((n,r)=>n+r.n,0)<base.total.active)throw Error('SERVER_ERROR');
+ return {rows,modern,full};
+}
+function epsInternalPlanTotals(rows){
+ const total={unit:'Cộng phạm vi',n:0,x:0,t:0,h:0,k:0};
+ for(const r of rows){
+  if(![r.n,r.x,r.h,r.k].every(v=>Number.isSafeInteger(v)&&v>=0)||r.x+r.h+r.k>r.n)throw Error('INVALID_INPUT');
+  total.n+=r.n;total.x+=r.x;total.h+=r.h;total.k+=r.k;total.t+=r.n-r.x-r.h-r.k;
+ }return total;
 }
 function epsPlanningWorkspace(summary,month,user){
- epsProposalModel(summary,month);
- const card=recordCard('PHƯƠNG ÁN SỐ LƯỢNG DỰ KIẾN – THÁNG '+month.slice(5)+'/'+month.slice(0,4));
- if(!user.roles.includes('BGH')&&!user.roles.includes('DECIDER')){card.append(el('p','Phân bổ dự kiến do BGH điều phối trên phạm vi toàn trường. Tài khoản tổ trưởng không tự tính hạn mức pháp lý từ riêng số người của tổ.','workspace-note'));return;}
- const p=epsPlanningModel(summary);
- card.append(el('p','Kịch bản tham khảo: toàn bộ GV/NV trong phạm vi đều đủ điều kiện từ HTTNV trở lên. Theo CV 1757, XS ≤ 20% số Tốt; trần giả định XS = ⌊N/6⌋ cho từng nhóm. Phân bổ theo quy mô tổ, phần dư lớn nhất; không phải chỉ tiêu giao cứng, chưa tính CBQL hoặc ngoại lệ.','workspace-note'));
- const table=el('table','','nq-table eps-proposal-compact'),head=el('thead'),hr=el('tr'),body=el('tbody'),wrap=el('div','','nq-table-wrap');
- ['Tổ / bộ phận','Tổng số','Dự kiến XS','Dự kiến Tốt','XS / Tốt'].forEach(h=>hr.append(el('th',h)));head.append(hr);table.append(head);
- for(const r of [...p.rows,p.total]){const tr=el('tr');if(r===p.total)tr.style.fontWeight='700';[r.unit,r.n,r.x,r.n-r.x,epsHistoryRatio(r.x,r.n-r.x)].forEach(v=>tr.append(el('td',String(v))));body.append(tr);}table.append(body);wrap.append(table);card.append(wrap);
- for(const g of p.groups)fieldLine(card,g.group==='GV'?'Nhóm giáo viên':'Nhóm nhân viên',g.x+' XS / '+(g.n-g.x)+' Tốt · '+epsHistoryRatio(g.x,g.n-g.x));
- card.append(el('p','Tính lại theo số người thực tế đủ điều kiện và số HTTNV sau xét. Không ép chọn đủ số dự kiến.','workspace-note'));
+ const p=epsInternalPlanModel(summary,month,user),label='Tháng '+month.slice(5)+'/'+month.slice(0,4);
+ const card=recordCard('ĐÁNH GIÁ NỘI BỘ EPS – '+label.toUpperCase());
+ const note='Phạm vi nội bộ: CBQL, giáo viên, nhân viên theo danh mục tài khoản đang hoạt động và quyền truy cập; không loại giáo viên hợp đồng. Đây là phương án dự kiến, không phải kết quả đánh giá hoặc báo cáo NQ52.';
+ card.append(el('p',note,'workspace-note'));
+ if(!p.modern)card.append(el('p','Backend chưa cập nhật danh mục nội bộ mới. Tạm hiển thị phạm vi quản lý cũ, chưa đủ CBQL và có thể thiếu người đang đăng nhập. Không sử dụng số cộng này như tổng toàn trường.','workspace-note'));
+ else if(p.full)card.append(el('p','Số lượng CBQL chỉ dùng lập phương án nội bộ; hồ sơ và thẩm quyền đánh giá CBQL vẫn được quản lý riêng.','workspace-note'));
+ else card.append(el('p','Phương án của tổ chỉ mang tính tham khảo; chưa nhận phương án BGH giao.','workspace-note'));
+ const controls=el('div','','workspace-actions'),baseline=el('button','100% HTTNV','ghost'),suggest=el('button','Phương án tham khảo EPS','ghost'),exportBtn=el('button','Xuất phương án CSV (Excel)','ghost');for(const b of [baseline,suggest,exportBtn])b.type='button';
+ controls.append(baseline);if(p.full)controls.append(suggest);controls.append(exportBtn);card.append(controls);
+ const rows=p.rows.map(r=>({...r,ref:r.x,x:r.x,h:0,k:0})),status=el('p','','workspace-note');
+ const table=el('table','','nq-table eps-proposal-compact eps-internal-plan'),head=el('thead'),hr=el('tr'),body=el('tbody'),wrap=el('div','','nq-table-wrap'),foot=el('tfoot'),totalRow=el('tr');
+ const headers=['Tổ / bộ phận','Tổng số','HTXSNV','HTTNV','HTNV','KHTNV','% XS / TS','% Tốt / TS','% HT / TS','% KHT / TS','XS / Tốt'];
+ headers.forEach(h=>hr.append(el('th',h)));head.append(hr);table.append(head,body,foot);foot.append(totalRow);
+ const valueRow=r=>[r.unit,r.n,r.x,r.n-r.x-r.h-r.k,r.h,r.k,epsHistoryRatio(r.x,r.n),epsHistoryRatio(r.n-r.x-r.h-r.k,r.n),epsHistoryRatio(r.h,r.n),epsHistoryRatio(r.k,r.n),epsHistoryRatio(r.x,r.n-r.x-r.h-r.k)];
+ const refs=[];
+ function update(){
+  const total=epsInternalPlanTotals(rows);
+  refs.forEach(({row,cells,inputs})=>{const values=valueRow(row);for(const i of [3,6,7,8,9,10])cells[i].textContent=String(values[i]);for(const [k,input] of Object.entries(inputs)){input.value=String(row[k]);input.max=String(row.n-['x','h','k'].filter(a=>a!==k).reduce((s,a)=>s+row[a],0));}});
+  totalRow.replaceChildren();for(const v of valueRow(total))totalRow.append(el('td',String(v)));totalRow.style.fontWeight='700';
+  status.textContent='Dự kiến: '+total.x+' HTXSNV · '+total.t+' HTTNV · '+total.h+' HTNV · '+total.k+' KHTNV. Tổng '+total.n+' người. Điều chỉnh tại màn hình, chưa ghi dữ liệu đánh giá.';
+ }
+ for(const row of rows){
+  const tr=el('tr'),cells=[],inputs={};
+  valueRow(row).forEach((v,i)=>{const td=el('td',String(v));const key={2:'x',4:'h',5:'k'}[i];if(key&&p.full){td.replaceChildren();const input=el('input');input.type='number';input.min='0';input.step='1';input.setAttribute('aria-label',headers[i]+' – '+row.unit);input.addEventListener('change',()=>{const n=Number(input.value),old=row[key];if(input.value.trim()!==''&&Number.isSafeInteger(n)&&n>=0){row[key]=n;try{epsInternalPlanTotals(rows);}catch(e){row[key]=old;}}update();});inputs[key]=input;td.append(input);}cells.push(td);tr.append(td);});refs.push({row,cells,inputs});body.append(tr);
+ }
+ wrap.append(table);card.append(wrap,status);
+ baseline.onclick=()=>{rows.forEach(r=>{r.x=r.h=r.k=0;});update();};
+ suggest.onclick=()=>{rows.forEach(r=>{r.x=r.ref;r.h=r.k=0;});update();};
+ exportBtn.onclick=()=>{const total=epsInternalPlanTotals(rows),esc=v=>{let s=String(v);if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const lines=[['HVA - EPS | ĐÁNH GIÁ NỘI BỘ | '+label],[note],[p.modern?'Danh mục nội bộ':'Phạm vi cũ, chưa đủ nhân sự'],headers,...[...rows,total].map(valueRow)];const blob=new Blob(['\ufeff'+lines.map(r=>r.map(esc).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='HVA-EPS_NOI-BO_DU-KIEN_'+month+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ if(!rows.length)card.append(el('p','Chưa có dữ liệu nhân sự trong phạm vi.','workspace-note'));
+ update();card.append(el('p','Phương án tham khảo EPS phân bổ theo quy mô tổ, không phải hạn mức NQ52. Không ép đủ số xuất sắc, không tự xếp loại cá nhân. Cần đối chiếu và quyết định trên hồ sơ thực tế.','workspace-note'));
 }
 function epsProposalRoster(people,rows,pilot,month){
  if(!Array.isArray(people))throw Error('SERVER_ERROR');
- const card=recordCard('DANH SÁCH TỔ VIÊN – RÀ SOÁT HỒ SƠ THÁNG '+month.slice(5)+'/'+month.slice(0,4));
+ const card=recordCard('DANH SÁCH TỔ VIÊN – ĐÁNH GIÁ NỘI BỘ THÁNG '+month.slice(5)+'/'+month.slice(0,4));
  card.append(el('p','Tổng hợp căn cứ từ hồ sơ đã gửi hoặc đã yêu cầu rà soát thử; không xếp hạng hoặc tự chọn giáo viên. TTCM xem minh chứng, tự quyết định mức đề xuất và ghi lý do.','workspace-note'));
  const controls=el('div','','workspace-form'),select=el('select'),names=[...new Set(people.map(p=>String(p.unit)))].sort((a,b)=>a.localeCompare(b,'vi'));
  for(const [v,t] of [['','Tất cả tổ / bộ phận'],...names.map(n=>[n,n])]){const o=el('option',t);o.value=v;select.append(o);}
@@ -772,8 +806,8 @@ function epsProposalRoster(people,rows,pilot,month){
 
 function epsProposalWorkspace(summary,month){
  const model=epsProposalModel(summary,month),p=model.total,label='Tháng '+month.slice(5)+'/'+month.slice(0,4),keys=['HTXSNV','HTTNV','HTNV','KHTNV'];
- const card=recordCard('BẢNG TỔNG HỢP ĐỀ XUẤT – '+label.toUpperCase());
- const note='Số liệu từ hồ sơ quản lý đã rà soát (REVIEWED), không phải mức tự đề xuất, rà soát thử nghiệm hoặc kết quả chính thức. Phạm vi theo quyền Backend hiện tại; chưa bao gồm CBQL và các hồ sơ ngoài quyền quản lý. Không dùng bảng này để quyết định hạn mức.';
+ const card=recordCard('ĐỀ XUẤT ĐÃ GHI NHẬN – NỘI BỘ – '+label.toUpperCase());
+ const note='Số liệu từ hồ sơ quản lý đã rà soát (REVIEWED), không phải mức tự đề xuất, rà soát thử nghiệm hoặc kết quả chính thức. Đánh giá nội bộ theo phạm vi quyền rà soát hiện tại, không lọc hợp đồng; chưa bao gồm hồ sơ CBQL và hồ sơ ngoài quyền. Không phải bảng NQ52.';
  card.append(el('p',note,'workspace-note'));
  const metrics=el('div','','eps-personal-summary');
  for(const [k,v] of [['Nhân sự trong phạm vi',p.active],['Có hồ sơ nháp hoặc đã gửi',p.draft+p.submitted],['Đã gửi (gồm đã rà soát)',p.submitted],['Đã có đề xuất',p.count],['Chưa có đề xuất',p.missing],['Tiến độ đề xuất',epsHistoryRatio(p.count,p.active)]]){const b=el('div','','eps-personal-metric');b.append(el('span',k),el('strong',String(v)));metrics.append(b);}card.append(metrics);
@@ -784,7 +818,7 @@ function epsProposalWorkspace(summary,month){
  for(const r of [...model.units,p]){const tr=el('tr');if(r===p)tr.style.fontWeight='700';values(r).forEach(v=>tr.append(el('td',String(v))));body.append(tr);}table.append(body);wrap.append(table);card.append(wrap);
  if(!model.units.length)card.append(el('p','Không có nhân sự trong phạm vi quản lý trả về từ Backend.','workspace-note'));
  if(!p.count)card.append(el('p','Chưa có đề xuất được ghi nhận trong luồng hồ sơ đã rà soát tháng này. Số 0 không phải kết quả xếp loại.','workspace-note'));
- card.append(el('p','Tỷ lệ từng mức lấy tổng nhân sự trong phạm vi làm mẫu số. XS / Tốt chỉ để đối chiếu; mẫu số 0 hiển thị —. Không tự áp dụng hạn mức 20% theo từng tổ; chưa xác minh nhóm tương đồng, ngoại lệ và quy chế.','workspace-note'));
+ card.append(el('p','Tỷ lệ từng mức tính trên số nhân sự trong phạm vi rà soát. XS / Tốt chỉ để tham khảo; mẫu số 0 hiển thị —. Không dùng bảng nội bộ để xác nhận hạn mức NQ52.','workspace-note'));
  const controls=el('div','','workspace-actions');
  const csv=el('button','Xuất CSV (Excel)','ghost');csv.type='button';csv.onclick=()=>{
   const safe=v=>{let s=String(v);if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
@@ -1004,7 +1038,7 @@ async function loadModule(message=''){
         const items=rows.filter(x=>String(x.userId)!==String(u.id)&&['SUBMITTED','REVIEWED'].includes(x.state));
         if(items.length){const details=el('details','','workspace-record');details.append(el('summary','Hồ sơ đã gửi / đã rà soát ('+items.length+')'));$('workspaceBody').append(details);items.forEach(r=>details.append(reportCard(r,true)));}
         let proposalPilot=null;if(leadershipReady){try{const p=await read('pilotReviewInfo');if(!current())return;proposalPilot=p;if(p.enabled){epsPilotProposalSummary(p,month);const meetings=u.roles.includes('BGH')?await read('listMeetings'):[];if(!current())return;renderPilotReview(p,rows,meetings,ctx,false);}else workspaceNote('Chưa bật quy trình rà soát thử nghiệm. Bảng tổng hợp hồ sơ ở trên vẫn tra cứu được.');if(p.policy){const detail=el('details','','workspace-record');detail.append(el('summary','Điều kiện vận hành và cấu hình quy chế (chỉ tra cứu)'));$('workspaceBody').append(detail);renderPolicyStatus(p.policy);detail.append($('workspaceBody').lastElementChild);}}catch(e){if(!current())return;workspaceNote('Chưa tải được trạng thái rà soát thử nghiệm: '+workError(e));}}else workspaceNote('Chưa cập nhật máy chủ hỗ trợ rà soát thử nghiệm.');
-        try{const people=await read('listPeople');if(!current())return;epsProposalRoster(people,rows,proposalPilot,month);}catch(e){if(!current())return;workspaceNote('Không tải được danh sách tổ viên: '+workError(e));}
+        try{const people=await read('listPeople');if(!current())return;const roster=[...people];if(['GV','NV'].includes(u.group)&&u.id&&u.name&&!roster.some(p=>String(p.id)===String(u.id)))roster.push({id:u.id,name:u.name,unit:u.unit,group:u.group});epsProposalRoster(roster,rows,proposalPilot,month);}catch(e){if(!current())return;workspaceNote('Không tải được danh sách tổ viên: '+workError(e));}
         workspaceNote('Chưa mở thao tác duyệt và kết luận chính thức.');
       }
       else {
