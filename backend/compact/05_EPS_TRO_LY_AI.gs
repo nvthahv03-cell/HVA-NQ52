@@ -98,3 +98,78 @@ function nqEpsVerifiedIndicatorsSelfTest(){
 }
 
 // ===== END SOURCE: 12_EPS_CHI_SO_THAM_DINH.gs =====
+
+
+// ===== EPS editor-only aggregate smoke test =====
+function EPS_TEST_FULL(){
+  // Editor only. No writes, no password/token access, no external calls.
+  const started=Date.now(),checks=[];
+  function add(id,group,status,message){checks.push({id,group,status,message});}
+  function test(id,group,fn){try{const ok=fn()===true;add(id,group,ok?'PASS':'FAIL',ok?'Đạt điều kiện kiểm tra.':'Không đạt điều kiện kiểm tra.');}catch(_){add(id,group,'FAIL','Có lỗi khi kiểm tra; không xuất thông tin nội bộ.');}}
+  function blocked(id,group,message){add(id,group,'BLOCKED',message);}
+  function expectError(fn,code){try{fn();return false;}catch(e){return String(e.message)===code;}}
+  const props=PropertiesService.getScriptProperties();
+  const configKeys=['NQ52_ROOT_FOLDER_ID','NQ52_PERSONNEL_SOURCE_ID','NQ52_SHEET_ID'];
+  configKeys.forEach((key,i)=>test('CFG'+(i+1),'Cấu hình',()=>!!String(props.getProperty(key)||'').trim()));
+  test('CORE01','Mã nguồn',()=>typeof nqBook_==='function'&&typeof nq52ProjectRoot_==='function'&&typeof nq52DatabaseStatus_==='function');
+  test('CORE02','Mã nguồn',()=>typeof doGet==='function'&&typeof doPost==='function'&&typeof nqAuth_==='function'&&typeof nqChangePassword_==='function');
+  test('CORE03','Mã nguồn',()=>typeof nq52ReadPersonnel_==='function'&&typeof nq52AccountPlan_==='function'&&typeof nq52RolePlan_==='function');
+  test('CORE04','Mã nguồn',()=>typeof nqAssign_==='function'&&typeof nqTaskResult_==='function'&&typeof nqSaveMonthlyDraft_==='function');
+  test('CORE05','Mã nguồn',()=>typeof nqAssessmentDraft_==='function'&&typeof nqLeadershipDraft_==='function'&&typeof nqPilotReview_==='function'&&typeof nqPeriodBalance==='function');
+  test('CORE06','Mã nguồn',()=>typeof nqEvidenceBrief==='function'&&typeof nqEpsVerifiedIndicators==='function'&&typeof nqEpsVerifiedIndicatorsSelfTest==='function');
+  let book=null,root=null,source=null,accountPlan=null,rolePlan=null;
+  test('DB01','Cơ sở dữ liệu',()=>{root=nq52ProjectRoot_(props);return !!root;});
+  test('DB02','Cơ sở dữ liệu',()=>{book=nqBook_();nq52CheckDatabaseName_(book);const file=DriveApp.getFileById(book.getId());nq52Restricted_(file,'DATABASE');return true;});
+  if(book&&root)test('DB03','Cơ sở dữ liệu',()=>{const folders=root.getFoldersByName('01_CO_SO_DU_LIEU');if(!folders.hasNext())return false;const folder=folders.next();if(folders.hasNext())return false;nq52Restricted_(folder,'01_CO_SO_DU_LIEU');return nq52HasParent_(DriveApp.getFileById(book.getId()),folder.getId());});
+  else blocked('DB03','Cơ sở dữ liệu','Chưa xác định được thư mục hoặc bảng tính.');
+  if(book){
+    Object.keys(NQ.TABLES).forEach((name,i)=>test('SCHEMA'+(i+1),'Cấu trúc bảng',()=>{const sh=book.getSheetByName(name);if(!sh||sh.getLastRow()<1)return false;nqCheckHeader_(sh,name);return true;}));
+    test('DB04','Cơ sở dữ liệu',()=>{const sh=book.getSheetByName('NQ52_CONFIG');if(!sh||sh.getLastRow()<1)return false;nq52CheckConfig_(book);return true;});
+    test('DB05','Cơ sở dữ liệu',()=>book.getSpreadsheetTimeZone()===NQ.TZ);
+  }else blocked('DB04','Cơ sở dữ liệu','Không thể kiểm tra schema khi chưa mở được bảng tính.');
+  test('NS01','Nhân sự',()=>{source=nq52ReadPersonnel_();return source.people.length>0&&!source.issues.some(x=>x.blocking);});
+  test('NS02','Nhân sự',()=>{const dir=nq52AccountDirectory_();return dir.length>0;});
+  test('NS03','Nhân sự',()=>{accountPlan=nq52AccountPlan_();return accountPlan.pending.length===0;});
+  test('NS04','Phân quyền',()=>{rolePlan=nq52RolePlan_();return rolePlan.entries.length>0&&rolePlan.issues.length===0;});
+  if(rolePlan)test('NS05','Phân quyền',()=>rolePlan.entries.every(e=>e.currentRoles.slice().sort().join(',')===e.proposedRoles.slice().sort().join(',')&&e.review.length===0));
+  else blocked('NS05','Phân quyền','Chưa đối chiếu được quyền hiện hành với đề xuất.');
+  const gv={id:'TEST-GV',group:'GV',unit:'Tổ A',roles:'',active:true},tt={id:'TEST-TT',group:'GV',unit:'Tổ A',roles:'TTCM',active:true},other={...gv,id:'TEST-OTHER',unit:'Tổ B'},bgh={id:'TEST-BGH',group:'CBQL',unit:'Ban Giám hiệu',roles:'BGH',active:true};
+  test('ROLE01','Logic phân quyền',()=>nqCanManageTarget_(tt,gv)===true);
+  test('ROLE02','Logic phân quyền',()=>nqCanManageTarget_(tt,other)===false);
+  test('ROLE03','Logic phân quyền',()=>nqCanManageTarget_(tt,tt)===false);
+  test('ROLE04','Logic phân quyền',()=>nqCanManageTarget_(bgh,gv)===true);
+  test('ROLE05','Logic phân quyền',()=>nqCanManageTarget_(tt,bgh)===false);
+  test('ROLE06','Logic phân quyền',()=>nqCanManageTarget_(gv,other)===false);
+  test('TASK01','Logic nghiệp vụ',()=>nqDate_('2026-12-09','2026-12')==='2026-12-09');
+  test('TASK02','Logic nghiệp vụ',()=>expectError(()=>nqDate_('2026-02-30','2026-02'),'INVALID_DATE'));
+  test('TASK03','Logic nghiệp vụ',()=>expectError(()=>nqDate_('2026-12-09','2026-11'),'INVALID_DATE'));
+  test('TASK04','Logic nghiệp vụ',()=>nqMonth_('2026-12')==='2026-12'&&expectError(()=>nqMonth_('2026-13'),'INVALID_MONTH'));
+  test('TASK05','Logic nghiệp vụ',()=>expectError(()=>nqClass_('UNKNOWN',true),'INVALID_CLASS'));
+  test('DG01','Đánh giá dự thảo',()=>{const items=Object.entries(NQ52_QD32_A_MAX).map(([id,score])=>({id,score,reason:''}));const a=nqAssessmentDraft_(gv,{version:NQ52_QD32_DRAFT_VERSION,items});return a.complete&&a.selfA===30&&a.official===false;});
+  test('DG02','Đánh giá dự thảo',()=>{const items=Object.keys(NQ52_QD32_A_MAX).map(id=>({id,score:null}));const a=nqAssessmentDraft_(gv,{version:NQ52_QD32_DRAFT_VERSION,items});return !a.complete&&a.selfA===null;});
+  test('DG03','Đánh giá dự thảo',()=>expectError(()=>nqAssessmentDraft_(bgh,{}),'FORBIDDEN'));
+  test('DG04','Đánh giá dự thảo',()=>nqQD32ReferenceBand_('quality',95).official===false&&nqQD32ReferenceBand_('quantity',100).referencePoints===20);
+  test('DG05','Đánh giá dự thảo',()=>expectError(()=>nqQD32ReferenceBand_('quality',101),'INVALID_INPUT'));
+  test('DG06','Đánh giá dự thảo',()=>nqMayShowEvidenceBrief_(false,true,false,true,'REQUESTED')===true&&nqMayShowEvidenceBrief_(false,true,false,false,'REQUESTED')===false&&nqMayShowEvidenceBrief_(false,false,false,true,'REQUESTED')===false);
+  test('BAL01','Cân đối tham chiếu',()=>{const a=nqPeriodBalance([{month:'2026-01',group:'GV',unit:'A',policyVersion:'TEST',status:'CONFIRMED',eligible:10,excellent:1,referenceCapacity:2}],'2026-01','2026-01');return a.length===1&&a[0].reference===2&&a[0].balance===1&&a[0].official===false;});
+  test('BAL02','Cân đối tham chiếu',()=>{const a=nqPeriodBalance([{month:'2026-02',group:'GV',unit:'A',policyVersion:'TEST',status:'CONFIRMED',eligible:10,excellent:1,referenceCapacity:2}],'2026-01','2026-02');return a[0].balance===null;});
+  test('AI01','Kiểm tra minh chứng',()=>{const x=nqEvidenceBrief([{}]);return x.needsReview===1&&x.rows[0].flags.includes('MISSING_EVIDENCE')&&x.official===false;});
+  test('AI02','Kiểm tra minh chứng',()=>{const x=nqEvidenceBrief([{sourceId:'TEST',evidenceNote:'Giả lập',taskStatus:'Hoàn thành',result:'Giả lập',deadline:'2026-12-01',completedDate:'2026-12-02',completionRate:100,selfQuality:'Vượt mức chất lượng'}]);return x.rows[0].timing==='CLAIMED_LATE'&&x.rows[0].flags.includes('EXCEEDS_REQUIRES_MANAGER_CONFIRMATION')&&x.rows[0].evidenceStatus==='DECLARED_UNVERIFIED';});
+  try{const rows=nqEpsVerifiedIndicatorsSelfTest();if(!Array.isArray(rows)||rows.length!==18)add('IND00','Chỉ số tham chiếu','FAIL','Không nhận đủ 18 kết quả kiểm thử.');else rows.forEach((x,i)=>add('IND'+String(i+1).padStart(2,'0'),'Chỉ số tham chiếu',x.pass===true?'PASS':'FAIL',String(x.name)));}catch(_){add('IND00','Chỉ số tham chiếu','FAIL','Không chạy được bộ kiểm thử chỉ số.');}
+  test('API01','Router',()=>{const x=JSON.parse(doGet().getContent());return x.ok===true&&x.data.service==='HVA-NQ52'&&x.data.assessmentDraftVersion===NQ52_QD32_DRAFT_VERSION&&x.data.monthlyDraftVersion===NQ52_MONTHLY_DRAFT_VERSION&&x.data.leadershipVersion===NQ52_LEADERSHIP_VERSION;});
+  test('API02','Router',()=>{const x=JSON.parse(doPost({postData:{contents:'{INVALID'}}).getContent());return x.ok===false&&x.code==='INVALID_REQUEST';});
+  // No doPost calls with valid input, no auth/hash operations against live accounts.
+  blocked('AUTH01','Nghiệm thu','Đăng nhập và đổi mật khẩu chung EDOS chưa tích hợp; LOCAL_PILOT không thay thế xác thực chung.');
+  blocked('AUTH02','Nghiệm thu','Chưa kiểm thử tài khoản và phiên thật, thu hồi phiên, quyền từng vai trò trên trình duyệt.');
+  blocked('UI01','Nghiệm thu','Chưa kiểm thử trang chủ và toàn bộ thao tác trên giao diện.');
+  blocked('FLOW01','Nghiệm thu','Chưa chạy luồng ghi dữ liệu giao nhiệm vụ, báo cáo, họp, nhập lịch sử trên cơ sở dữ liệu thử.');
+  blocked('FLOW02','Nghiệm thu','Chưa nghiệm thu quyết định, công bố kết quả chính thức và quy chế đánh giá đã duyệt.');
+  blocked('AI03','Nghiệm thu','Chưa kết nối mô hình AI thực tế; các ca trên chỉ kiểm tra logic.');
+  blocked('DEP01','Nghiệm thu','Chưa xác nhận phiên bản Web App đã triển khai và kiểm thử từ website.');
+  const totals={PASS:0,FAIL:0,BLOCKED:0};checks.forEach(x=>totals[x.status]++);
+  const summary={system:'HVA - EPS',testVersion:'EPS-FULL-READONLY-1',mode:'READ_ONLY_AND_SYNTHETIC',status:totals.FAIL?'FAIL':totals.BLOCKED?'BLOCKED':'PASS',productionReady:false,elapsedMs:Date.now()-started,totals};
+  // Only aggregate statistics and generic status, never records, IDs or properties.
+  const stats={personnelSourceCount:source?source.people.length:null,pendingAccounts:accountPlan?accountPlan.pending.length:null,rolePlanIssueCount:rolePlan?rolePlan.issues.length:null};
+  console.log(JSON.stringify(summary));console.log(JSON.stringify(stats));checks.forEach(x=>console.log(x.id+' | '+x.status+' | '+x.group+' | '+x.message));
+  return {summary,stats,checks};
+}
