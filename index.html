@@ -441,6 +441,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #app .scope-options button[aria-pressed="true"]{background:#D5F2EC;border-color:#82C8B9;color:#115E59}
 #app .scope-options button:focus-visible{outline:2px solid #1E4ED8;outline-offset:2px}
 @media(max-width:550px){#app .scope-options{gap:5px}#app .scope-options button{font-size:12px;padding:8px 10px;min-height:36px}}
+
+/* TTCM assignment: scoped layout only; existing assignment and permissions untouched. */
+#app .eps-assign-card{border:1px solid #d6e2ee;border-radius:12px}
+#app .eps-assign-card h3{color:#1745a0;font-weight:750}
+#app .eps-assign-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+#app .eps-assign-form .eps-assign-wide,#app .eps-assign-form .eps-recipient-panel,#app .eps-assign-form .eps-assign-section,#app .eps-assign-form>.btn,#app .eps-assign-form>.workspace-actions{grid-column:1/-1}
+#app .eps-assign-section{margin:4px 0 0;padding:10px 12px;background:#edf3ff;border-radius:8px;color:#1745a0;font-size:15px;font-weight:750}
+#app .eps-assign-form label{min-width:0;color:#263c50}
+#app .eps-assign-form .eps-assign-required{border-left:3px solid #2563eb;padding-left:9px}
+#app .eps-assign-form textarea{min-height:54px;box-sizing:border-box;line-height:1.5}
+#app .eps-assign-form select,#app .eps-assign-form input[type=date]{min-height:42px;box-sizing:border-box}
+#app .eps-assign-form .eps-recipient-panel{margin-top:4px}
+@media(max-width:760px){#app .eps-assign-form{grid-template-columns:1fr}}
+
 </style></head>
 <body>
 <section id="auth" class="dtht-auth" aria-label="Đăng nhập HVA - EPS">
@@ -644,19 +658,20 @@ function epsRecipientOrder(people,unit){
 }
 
 function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token){
-  const c=localCard(parent,'Kế hoạch nhiệm vụ và sản phẩm tháng '+month);c.append(el('p','Tổ / bộ phận: '+(u.roles.includes('BGH')?'Theo phạm vi quản lý':u.unit)+' · Không giao lại nhiệm vụ thường xuyên đã có căn cứ.','muted'));
-  const f=el('div','','workspace-form');c.append(f);
+  const c=localCard(parent,'GIAO NHIỆM VỤ – THÁNG '+month.slice(5)+'/'+month.slice(0,4));c.classList.add('eps-assign-card');c.append(el('p','Phạm vi: '+(u.roles.includes('BGH')?'Theo quyền quản lý':u.unit)+' · Kế thừa nhiệm vụ thường xuyên đã có căn cứ.','muted'));
+  const f=el('div','','workspace-form eps-assign-form');c.append(f);const section=el('h4','1. Nội dung nhiệm vụ','eps-assign-section');f.append(section);
   const group=formField(f,'Nhóm nhiệm vụ','category','',[['','Chọn nhóm'],['A','A – Thường xuyên'],['B','B – Phát triển sản phẩm'],['C','C – Trọng tâm, dài hạn']]);
   const template=formField(f,'Mẫu nhiệm vụ (GV)','template','',[['','Tự nhập'],...assignmentTemplates.map((t,i)=>[String(i),t[1]])]);
   const title=formField(f,'Tên nhiệm vụ','title','',null,300),deliverable=formField(f,'Sản phẩm / kết quả','deliverable','',null,2000),acceptance=formField(f,'Tiêu chí nghiệm thu','acceptance','',null,2000);
   const deadline=control(f,'Thời hạn trong tháng','date');const milestone=formField(f,'Mốc giai đoạn / lưu ý','milestone','',null,1000);
   const source=formField(f,'Nguồn giao nhiệm vụ (bắt buộc khi nhập tháng đã qua)','source','',null,1000);
   const hint=el('p','Chọn mẫu để tham khảo sản phẩm và tiêu chí.','muted');f.append(hint);
+  for(const x of [group,title,deliverable,acceptance,deadline]){x.setAttribute('aria-required','true');x.parentElement.classList.add('eps-assign-required');}for(const x of [title,deliverable,acceptance,source])x.parentElement.classList.add('eps-assign-wide');title.rows=2;deliverable.rows=3;acceptance.rows=3;milestone.rows=2;source.rows=2;hint.classList.add('eps-assign-wide');
   function filterTemplates(){template.replaceChildren();const o=el('option','Tự nhập');o.value='';template.append(o);assignmentTemplates.forEach((t,i)=>{if(!group.value||t[0]===group.value){const x=el('option',t[1]);x.value=String(i);template.append(x);}});}
   group.onchange=filterTemplates;template.onchange=()=>{if(template.value==='')return;const t=assignmentTemplates[Number(template.value)];if(!t)return;group.value=t[0];title.value=t[1];deliverable.value=t[2];acceptance.value=t[3];hint.textContent=t[4];};
   if(u.roles.includes('TTVP')&&!u.roles.includes('BGH')){template.parentElement.hidden=true;hint.textContent='Nhiệm vụ nhân viên: nhập theo vị trí việc làm và sản phẩm thực tế.';}
   const recipient=el('section','','eps-recipient-panel');f.append(recipient);
-  const heading=el('div','','eps-recipient-heading');heading.append(el('strong','Người nhận nhiệm vụ'),el('span','Chọn theo Hội đồng hoặc tổ / bộ phận trong phạm vi quản lý','muted'));recipient.append(heading);
+  const heading=el('div','','eps-recipient-heading');heading.append(el('strong','2. Người nhận nhiệm vụ'),el('span','Chọn theo Hội đồng hoặc tổ / bộ phận trong phạm vi quản lý','muted'));recipient.append(heading);
   const filters=el('div','','eps-recipient-filters'),unitLabel=el('label','Hội đồng / Tổ / Bộ phận'),unitSelect=document.createElement('select'),searchLabel=el('label','Tìm nhân sự'),search=document.createElement('input');
   search.type='search';search.placeholder='Nhập họ tên hoặc tổ / bộ phận';
   unitLabel.append(unitSelect);searchLabel.append(search);filters.append(unitLabel,searchLabel);recipient.append(filters);
@@ -688,12 +703,12 @@ function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token){
   unitSelect.addEventListener('change',()=>{roster.scrollTop=0;refreshRoster();});search.addEventListener('input',()=>{roster.scrollTop=0;refreshRoster();});
   selectVisible.onclick=()=>{if(publishing)return;visibleChoices.forEach(c=>{c.x.checked=true;});refreshRoster();};
   clearAll.onclick=()=>{if(publishing)return;choices.forEach(c=>{c.x.checked=false;});refreshRoster();};
-  const plan=[];let publishing=false;const list=localCard(parent,'Phương án giao nhiệm vụ · Bản nháp trong phiên'); refreshRoster();
+  const plan=[];let publishing=false;const list=localCard(parent,'3. Phương án giao nhiệm vụ · Bản nháp trong phiên'); refreshRoster();
   const view=el('div','');list.append(view);
-  function showPlan(){refreshRoster();view.replaceChildren();if(!plan.length)view.append(el('p','Chưa thêm nhiệm vụ.','muted'));plan.forEach((t,i)=>{const row=el('div','','workspace-note');row.append(el('strong',t.title+' · '+t.name),el('p',t.deliverable+' | Hạn: '+t.deadline));const b=el('button','Bỏ khỏi phương án','btn');b.type='button';b.disabled=publishing;b.onclick=()=>{if(publishing)return;plan.splice(i,1);showPlan();};row.append(b);view.append(row);});}
+  function showPlan(){refreshRoster();view.replaceChildren();if(!plan.length)view.append(el('p','Chưa thêm nhiệm vụ.','muted'));plan.forEach((t,i)=>{const row=el('div','','workspace-note');row.append(el('strong',t.title+' · '+t.name),el('p',t.deliverable+' | Hạn: '+t.deadline.split('-').reverse().join('/')));const b=el('button','Bỏ khỏi phương án','btn');b.type='button';b.disabled=publishing;b.onclick=()=>{if(publishing)return;plan.splice(i,1);showPlan();};row.append(b);view.append(row);});}
   actionButton(f,'Thêm vào phương án',async()=>{if(publishing)throw Error('INVALID_STATE');const selected=choices.filter(x=>x.x.checked);if(!group.value||!title.value.trim()||!deliverable.value.trim()||!acceptance.value.trim()||!deadline.value||deadline.value.slice(0,7)!==month||!selected.length)throw Error('INVALID_INPUT');const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit'}).formatToParts(new Date()),today=parts.find(x=>x.type==='year').value+'-'+parts.find(x=>x.type==='month').value,retro=month<today;if(retro&&!source.value.trim())throw Error('HISTORICAL_TASK_REQUIRES_SOURCE');const normalized=title.value.trim().toLowerCase();if(selected.some(({p})=>plan.some(t=>t.userId===p.id&&t.title.toLowerCase()===normalized)||rows.some(t=>String(t.userId)===String(p.id)&&t.state!=='CANCELLED'&&String(t.data?.title||'').trim().toLowerCase()===normalized)))throw Error('DUPLICATE_TASK');selected.forEach(({p})=>plan.push({userId:p.id,name:p.name,category:group.value,title:title.value.trim(),deliverable:deliverable.value.trim(),acceptance:acceptance.value.trim(),deadline:deadline.value,milestone:milestone.value,retro,source:source.value}));showPlan();$('workspaceStatus').textContent='Đã thêm vào phương án; chưa giao.';});
   actionButton(list,'Giao nhiệm vụ thử nghiệm',async()=>{if(!plan.length)throw Error('INVALID_INPUT');if(!confirm('Giao '+plan.length+' nhiệm vụ cá nhân thử nghiệm? Dữ liệu sẽ được ghi vào HVA - EPS.'))return;let done=0;publishing=true;showPlan();try{while(plan.length&&current()){const {name,...fields}=plan[0];try{await api('assignTask',{token,month,...fields});plan.shift();done++;showPlan();}catch(e){if(current())$('workspaceStatus').textContent='Đã giao '+done+'; còn '+plan.length+' chưa xác nhận. '+workError(e)+' Kiểm tra danh sách trước khi thử lại.';return;}}if(current())await loadModule('Đã giao '+done+' nhiệm vụ thử nghiệm.');}finally{publishing=false;if(current())showPlan();}});
-  showPlan();list.append(el('p','Bản nháp chưa lưu máy chủ; tải lại sẽ mất. Giao thử nghiệm theo từng người; nếu lỗi giữa chừng, phần đã ghi không tự hủy.','muted'));const assigned=localCard(parent,'Nhiệm vụ đã giao trong phạm vi quản lý');if(!rows.length)assigned.append(el('p','Chưa có nhiệm vụ.','muted'));rows.forEach(t=>{const p=people.find(x=>String(x.id)===String(t.userId));const a=el('div','','workspace-note');a.append(el('strong',(p?.name||'Tài khoản trong phạm vi')+' · '+(t.data?.title||'Nhiệm vụ')),el('p',stateLabels[t.state]||t.state));assigned.append(a);});
+  showPlan();list.append(el('p','Bản nháp chưa lưu máy chủ; tải lại sẽ mất. Giao thử nghiệm theo từng người; nếu lỗi giữa chừng, phần đã ghi không tự hủy.','muted'));const assigned=localCard(parent,'4. Nhiệm vụ đã giao trong phạm vi quản lý');if(!rows.length)assigned.append(el('p','Chưa có nhiệm vụ.','muted'));rows.forEach(t=>{const p=people.find(x=>String(x.id)===String(t.userId));const a=el('div','','workspace-note');a.append(el('strong',(p?.name||'Tài khoản trong phạm vi')+' · '+(t.data?.title||'Nhiệm vụ')),el('p',stateLabels[t.state]||t.state));assigned.append(a);});
 }
 function nqTaskTiming(t,today){
   if(t.state==='CANCELLED')return 'cancelled';
