@@ -414,6 +414,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #workspaceBody .eps-nq52-panel[hidden]{display:none!important}
 @media(max-width:650px){#workspaceBody .eps-review-tabs{grid-template-columns:1fr}#workspaceBody .eps-review-banner{padding:16px}#workspaceBody .eps-review-banner h2{font-size:19px}}
 
+#workspaceBody .eps-nq52-panel h3,#workspaceBody .eps-nq52-panel h4{color:#5142A6}#workspaceBody .eps-nq52-panel .nq-table th{background:#5142A6;color:#fff}#workspaceBody .eps-nq-warning{color:#a32822!important;font-weight:650}
 </style></head>
 <body>
 <section id="auth" class="dtht-auth" aria-label="Đăng nhập HVA - EPS">
@@ -759,6 +760,61 @@ function epsInternalPlanTotals(rows){
  }return total;
 }
 
+
+function epsNq52PreviewModel(v,month){
+ const keys=['HTXSNV','HTTNV','HTNV','KHTNV'],fields=['working','included','excluded','unknown','missingAccount','conflicts'];
+ if(!v||v.unavailable||v.version!=='EPS-NQ52-PREVIEW-1'||v.month!==month||v.official!==false||v.basis!=='CV1757_VC_CC_CURRENT_DIRECTORY'||!['SCHOOL','UNIT'].includes(v.scope)||!Array.isArray(v.groups)||!Array.isArray(v.details))throw Error('CONFIG_REQUIRED');
+ const number=n=>{if(!Number.isSafeInteger(n)||n<0)throw Error('SERVER_ERROR');return n;};
+ const fresh=unit=>({unit,...Object.fromEntries(fields.map(k=>[k,0])),proposed:Object.fromEntries(keys.map(k=>[k,0]))});
+ const groups=new Map(),units=new Map(),seen=new Set(),total=fresh('Cộng phạm vi');
+ for(const r of v.groups){
+  if(!['GV','NV','CBQL'].includes(r.group))throw Error('SERVER_ERROR');
+  const name=String(r.unit||'Chưa xác định'),key=JSON.stringify([r.group,name]);if(seen.has(key))throw Error('SERVER_ERROR');seen.add(key);
+  const row=fresh(name);for(const k of fields)row[k]=number(r[k]);for(const k of keys)row.proposed[k]=number(r.proposed?.[k]);
+  if(row.working!==row.included+row.excluded+row.unknown||row.missingAccount>row.working||keys.reduce((s,k)=>s+row.proposed[k],0)>row.included)throw Error('SERVER_ERROR');
+  if(!groups.has(r.group))groups.set(r.group,fresh({GV:'Giáo viên',NV:'Nhân viên',CBQL:'Ban Giám hiệu'}[r.group]));
+  if(!units.has(name))units.set(name,fresh(name));
+  for(const b of [groups.get(r.group),units.get(name),total]){for(const k of fields)b[k]+=row[k];for(const k of keys)b.proposed[k]+=row.proposed[k];}
+ }
+ const finish=r=>({...r,count:keys.reduce((s,k)=>s+r.proposed[k],0),pending:r.included-keys.reduce((s,k)=>s+r.proposed[k],0)});
+ const peopleIds=new Set(),reportIds=new Set();
+ for(const d of v.details){if(!d.id||peopleIds.has(String(d.id))||!['GV','NV'].includes(d.group)||d.classification&&!keys.includes(d.classification)||d.reportId&&reportIds.has(String(d.reportId)))throw Error('SERVER_ERROR');peopleIds.add(String(d.id));if(d.reportId)reportIds.add(String(d.reportId));}
+ return {scope:v.scope,units:[...units.values()].sort((a,b)=>a.unit.localeCompare(b.unit,'vi')).map(finish),groups:[...groups].map(([group,r])=>({...finish(r),group})),total:finish(total),details:v.details,unmatchedActive:number(v.unmatchedActive)};
+}
+function epsRenderNq52(panel,v,month){
+ panel.replaceChildren();panel.append(el('h3','ĐÁNH GIÁ THEO NGHỊ QUYẾT 52 – THÁNG '+month.slice(5)+'/'+month.slice(0,4)));
+ if(!v||v.unavailable){panel.append(el('p','Chưa nhận được danh mục NQ52 từ Backend. Cần cập nhật và triển khai phiên bản Apps Script mới, đồng bộ danh mục nhân sự. Không sử dụng số liệu nội bộ thay cho báo cáo NQ52.','workspace-note'));return null;}
+ let m;try{m=epsNq52PreviewModel(v,month);}catch(e){panel.append(el('p','Dữ liệu NQ52 chưa hợp lệ; vui lòng đối chiếu danh mục và tải lại.','workspace-note'));return null;}
+ const note='Bảng đối chiếu dự kiến theo CV 1757: sử dụng danh mục nhân sự hiện tại, nhóm viên chức/công chức; loại hợp đồng lao động đã nhận diện. Chưa xác nhận điều kiện hưởng NQ52, chưa xác nhận danh mục theo kỳ và không phải kết quả chính thức.';
+ panel.append(el('p',note,'workspace-note'));
+ const total=m.total,metrics=el('div','','eps-personal-summary');
+ for(const [k,n] of [['Nhân sự trong danh mục',total.working],['VC/CC dự kiến xét',total.included],['HĐ lao động tách riêng',total.excluded],['Chưa rõ đối tượng',total.unknown],['Đã có đề xuất',total.count],['Chưa có đề xuất',total.pending]]){const b=el('div','','eps-personal-metric');b.append(el('span',k),el('strong',String(n)));metrics.append(b);}panel.append(metrics);
+ const missing=total.missingAccount,issues=total.unknown+total.conflicts+m.unmatchedActive+missing;
+ if(issues){const a=el('p','CẦN ĐỐI CHIẾU: '+missing+' nhân sự chưa khớp tài khoản hoạt động; '+m.unmatchedActive+' tài khoản hoạt động chưa khớp danh mục; '+total.unknown+' trường hợp chưa rõ đối tượng; '+total.conflicts+' hồ sơ có xung đột. Chưa đủ điều kiện xác nhận báo cáo.','workspace-note eps-nq-warning');panel.append(a);}
+ const keys=['HTXSNV','HTTNV','HTNV','KHTNV'],headers=['Tổ / bộ phận','Tổng','VC/CC','HĐLĐ','Chưa rõ','HTXSNV','HTTNV','HTNV','KHTNV','Chưa ĐX','% XS/TS','XS/Tốt'];
+ const values=r=>[r.unit,r.working,r.included,r.excluded,r.unknown,...keys.map(k=>r.proposed[k]),r.pending,epsHistoryRatio(r.proposed.HTXSNV,r.included),epsHistoryRatio(r.proposed.HTXSNV,r.proposed.HTTNV)];
+ function table(headers,rows){const t=el('table','','nq-table eps-proposal-compact'),h=el('thead'),tr=el('tr'),b=el('tbody'),wrap=el('div','','nq-table-wrap');headers.forEach(x=>tr.append(el('th',x)));h.append(tr);t.append(h);rows.forEach(r=>{const rr=el('tr');r.forEach(x=>rr.append(el('td',String(x??'—'))));b.append(rr);});t.append(b);wrap.append(t);panel.append(wrap);return t;}
+ panel.append(el('h4','TỔNG HỢP ĐỀ XUẤT ĐÃ GHI NHẬN'));const unitRows=[...m.units,total].map(values),mainTable=table(headers,unitRows);
+ panel.append(el('h4','ĐỐI CHIẾU THEO NHÓM TƯƠNG ĐỒNG'));
+ const groupHeaders=['Nhóm','VC/CC','XS đã đề xuất','Tốt đã đề xuất','XS/Tốt','Trần XS tham khảo (*)','Đối chiếu'];
+ const groupRows=[...m.groups,total].map(r=>{const x=r.proposed.HTXSNV,t=r.proposed.HTTNV,ratio=epsHistoryRatio(x,t),special=r.group==='CBQL',limit=r.group&& !special&&m.scope==='SCHOOL'?Math.floor(r.included/6):'—',check=special?'Tách thẩm quyền CBQL':x>0&&5*x>t?'Cần đối chiếu tỷ lệ':'Chưa kết luận hạn mức';return [r.unit,r.included,x,t,ratio,limit,check];});
+ const gt=table(groupHeaders,groupRows);[...gt.tBodies[0].rows].forEach(r=>{if(r.cells[6].textContent==='Cần đối chiếu tỷ lệ')r.cells[6].classList.add('eps-nq-warning');});
+ panel.append(el('p','(*) Kịch bản tất cả đủ điều kiện từ HTTNV trở lên; trần tham khảo nhóm GV/NV = ⌊N/6⌋. Không áp dụng chỉ tiêu cứng cho từng tổ. Hồ sơ CBQL và ngoại lệ phải được xử lý riêng theo thẩm quyền. Tỷ lệ XS/Tốt chỉ là cảnh báo trên đề xuất đã ghi nhận, không phải kết luận vi phạm.','workspace-note'));
+ const controls=el('div','','workspace-actions'),csv=el('button','Xuất CSV (Excel)','ghost'),print=el('button','In / lưu PDF','ghost');csv.type=print.type='button';controls.append(csv,print);panel.append(controls);
+ csv.onclick=()=>{const safe=v=>{let s=String(v??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const lines=[['HVA - EPS | NQ52 | ĐỐI CHIẾU DỰ KIẾN | '+month],[note],['Chưa khớp tài khoản',missing,'Tài khoản chưa khớp danh mục',m.unmatchedActive,'Xung đột',total.conflicts],headers,...unitRows,[],groupHeaders,...groupRows];const blob=new Blob(['\ufeff'+lines.map(r=>r.map(safe).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='HVA-EPS_NQ52_DOI-CHIEU_'+month+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ print.onclick=()=>{const w=window.open('','_blank');if(!w){alert('Vui lòng cho phép mở cửa sổ in.');return;}w.opener=null;const d=w.document;d.title='HVA - EPS | NQ52 '+month;const s=d.createElement('style');s.textContent='@page{size:A4 landscape;margin:10mm}body{font:11px Arial;color:#172d49}table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #aaa;padding:6px}th{background:#e2e7fb}h1{font-size:17px}';d.head.append(s);const h=d.createElement('h1');h.textContent='HVA - EPS | NQ52 – ĐỐI CHIẾU DỰ KIẾN '+month;const n=d.createElement('p');n.textContent=note;d.body.append(h,n,d.importNode(mainTable,true),d.importNode(gt,true));w.focus();w.print();};
+ const roster=el('details','','workspace-record');roster.append(el('summary','Danh sách VC/CC được phép tra cứu ('+m.details.length+')'));
+ const filter=el('select'),names=[...new Set(m.details.map(d=>String(d.unit)))].sort((a,b)=>a.localeCompare(b,'vi'));for(const name of ['',...names]){const opt=el('option',name||'Tất cả tổ / bộ phận');opt.value=name;filter.append(opt);}roster.append(filter);
+ const target=el('div');roster.append(target);function show(){target.replaceChildren();const t=el('table','','nq-table eps-proposal-compact'),h=el('thead'),r=el('tr'),b=el('tbody');['Họ và tên','Tổ / bộ phận','Trạng thái','Đề xuất đã ghi nhận'].forEach(x=>r.append(el('th',x)));h.append(r);t.append(h);for(const d of m.details.filter(x=>!filter.value||x.unit===filter.value)){const tr=el('tr');[d.name,d.unit,d.state==='MISSING'?'Chưa có hồ sơ':d.state==='CONFLICT'?'Cần đối chiếu':stateLabels[d.state]||d.state,classLabels[d.classification]||'Chưa đề xuất'].forEach(x=>tr.append(el('td',String(x))));b.append(tr);}t.append(b);target.append(t);}filter.onchange=show;show();panel.append(roster);
+ return m;
+}
+function epsRenderNq52Pilot(panel,model,pilot){
+ if(!model||!pilot?.enabled||!Array.isArray(pilot.items))return;
+ const allowed=new Map(model.details.filter(d=>d.reportId).map(d=>[String(d.reportId),d])),keys=['HTXSNV','HTTNV','HTNV','KHTNV'],byUnit=new Map(),seen=new Set();
+ for(const x of pilot.items){const id=String(x.id),d=allowed.get(id);if(!d||x.own!==false||seen.has(id))continue;seen.add(id);if(!byUnit.has(d.unit))byUnit.set(d.unit,{n:0,proposed:Object.fromEntries(keys.map(k=>[k,0]))});const b=byUnit.get(d.unit);b.n++;if(['REVIEWED','COLLECTIVE_NOTED','DECISION_DRAFT'].includes(x.state)&&keys.includes(x.review?.proposedClass))b.proposed[x.review.proposedClass]++;}
+ const c=el('details','','workspace-record');c.append(el('summary','Đề xuất rà soát thử nghiệm thuộc phạm vi VC/CC'));c.append(el('p','Số liệu thử nghiệm riêng, kế thừa từ EPS; không cộng trùng với bảng đề xuất đã ghi nhận.','workspace-note'));const t=el('table','','nq-table eps-proposal-compact'),h=el('thead'),r=el('tr'),b=el('tbody');['Tổ / bộ phận','Hồ sơ thử',...keys].forEach(v=>r.append(el('th',v)));h.append(r);t.append(h);for(const [name,v] of byUnit){const tr=el('tr');[name,v.n,...keys.map(k=>v.proposed[k])].forEach(x=>tr.append(el('td',String(x))));b.append(tr);}t.append(b);c.append(t);panel.append(c);
+}
+
 function epsReviewNavigation(month){
  const host=$('workspaceBody'),nav=el('section','','eps-review-nav');
  nav.dataset.view='internal';
@@ -768,12 +824,12 @@ function epsReviewNavigation(month){
  const internal=el('button','','eps-review-tab eps-review-internal'),nq=el('button','','eps-review-tab eps-review-nq');
  for(const b of [internal,nq])b.type='button';
  internal.append(el('strong','ĐÁNH GIÁ NỘI BỘ EPS'),el('span','Toàn bộ nhân sự thuộc phạm vi đánh giá'));
- nq.append(el('strong','ĐÁNH GIÁ THEO NGHỊ QUYẾT 52'),el('span','Đối tượng áp dụng · đang hoàn thiện'));
+ nq.append(el('strong','ĐÁNH GIÁ THEO NGHỊ QUYẾT 52'),el('span','Lọc đối tượng · đối chiếu số liệu'));
  tabs.append(internal,nq);nav.append(banner,tabs);
- const panel=el('section','','workspace-record eps-nq52-panel');panel.hidden=true;panel.append(el('h3','ĐÁNH GIÁ THEO NGHỊ QUYẾT 52'),el('p','Phân hệ đang hoàn thiện. Cần xác nhận danh mục đối tượng áp dụng NQ52 trước khi lọc kết quả nội bộ, tính tỷ lệ và xuất báo cáo. Chưa có số liệu NQ52 được xác nhận.','workspace-note'));
+ const panel=el('section','','workspace-record eps-nq52-panel');panel.hidden=true;panel.append(el('h3','ĐÁNH GIÁ THEO NGHỊ QUYẾT 52'),el('p','Đang chờ dữ liệu đối chiếu từ Backend.','workspace-note'));
  const setView=view=>{nav.dataset.view=view;internal.setAttribute('aria-pressed',String(view==='internal'));nq.setAttribute('aria-pressed',String(view==='nq52'));panel.hidden=view!=='nq52';};
  internal.onclick=()=>setView('internal');nq.onclick=()=>setView('nq52');
- host.append(nav,panel);setView('internal');
+ host.append(nav,panel);setView('internal');return panel;
 }
 
 function epsPlanningWorkspace(summary,month,user){
@@ -1072,11 +1128,11 @@ async function loadModule(message=''){
     }else if(['03','04','05','07'].includes(id)){
       const rows=await read('listReports');if(!current())return;
       if(id==='05'){
-        epsReviewNavigation(month);
-        try{const summary=await read('getMonthlySummary');if(!current())return;epsPlanningWorkspace(summary,month,u);epsProposalWorkspace(summary,month);}catch(e){if(!current())return;workspaceNote('Không tải được bảng tổng hợp đề xuất tháng: '+workError(e));}
+        const nqPanel=epsReviewNavigation(month);let nqModel=null;
+        try{const summary=await read('getMonthlySummary');if(!current())return;epsPlanningWorkspace(summary,month,u);epsProposalWorkspace(summary,month);nqModel=epsRenderNq52(nqPanel,summary.nq52Preview,month);}catch(e){if(!current())return;workspaceNote('Không tải được bảng tổng hợp đề xuất tháng: '+workError(e));if(!nqModel)epsRenderNq52(nqPanel,null,month);}
         const items=rows.filter(x=>String(x.userId)!==String(u.id)&&['SUBMITTED','REVIEWED'].includes(x.state));
         if(items.length){const details=el('details','','workspace-record');details.append(el('summary','Hồ sơ đã gửi / đã rà soát ('+items.length+')'));$('workspaceBody').append(details);items.forEach(r=>details.append(reportCard(r,true)));}
-        let proposalPilot=null;if(leadershipReady){try{const p=await read('pilotReviewInfo');if(!current())return;proposalPilot=p;if(p.enabled){epsPilotProposalSummary(p,month);const meetings=u.roles.includes('BGH')?await read('listMeetings'):[];if(!current())return;renderPilotReview(p,rows,meetings,ctx,false);}else workspaceNote('Chưa bật quy trình rà soát thử nghiệm. Bảng tổng hợp hồ sơ ở trên vẫn tra cứu được.');if(p.policy){const detail=el('details','','workspace-record');detail.append(el('summary','Điều kiện vận hành và cấu hình quy chế (chỉ tra cứu)'));$('workspaceBody').append(detail);renderPolicyStatus(p.policy);detail.append($('workspaceBody').lastElementChild);}}catch(e){if(!current())return;workspaceNote('Chưa tải được trạng thái rà soát thử nghiệm: '+workError(e));}}else workspaceNote('Chưa cập nhật máy chủ hỗ trợ rà soát thử nghiệm.');
+        let proposalPilot=null;if(leadershipReady){try{const p=await read('pilotReviewInfo');if(!current())return;proposalPilot=p;epsRenderNq52Pilot(nqPanel,nqModel,p);if(p.enabled){epsPilotProposalSummary(p,month);const meetings=u.roles.includes('BGH')?await read('listMeetings'):[];if(!current())return;renderPilotReview(p,rows,meetings,ctx,false);}else workspaceNote('Chưa bật quy trình rà soát thử nghiệm. Bảng tổng hợp hồ sơ ở trên vẫn tra cứu được.');if(p.policy){const detail=el('details','','workspace-record');detail.append(el('summary','Điều kiện vận hành và cấu hình quy chế (chỉ tra cứu)'));$('workspaceBody').append(detail);renderPolicyStatus(p.policy);detail.append($('workspaceBody').lastElementChild);}}catch(e){if(!current())return;workspaceNote('Chưa tải được trạng thái rà soát thử nghiệm: '+workError(e));}}else workspaceNote('Chưa cập nhật máy chủ hỗ trợ rà soát thử nghiệm.');
         try{const people=await read('listPeople');if(!current())return;const roster=[...people];if(['GV','NV'].includes(u.group)&&u.id&&u.name&&!roster.some(p=>String(p.id)===String(u.id)))roster.push({id:u.id,name:u.name,unit:u.unit,group:u.group});epsProposalRoster(roster,rows,proposalPilot,month);}catch(e){if(!current())return;workspaceNote('Không tải được danh sách tổ viên: '+workError(e));}
         workspaceNote('Chưa mở thao tác duyệt và kết luận chính thức.');
       }
