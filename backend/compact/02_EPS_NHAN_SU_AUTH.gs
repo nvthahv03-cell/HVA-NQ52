@@ -1,11 +1,13 @@
 /** HVA–EPS | Bộ mã gom nhóm từ 9305cd3d9fa1b10bde00ea0937587073782c861c.
  * Cập nhật tương thích tên bảng nhân sự EPS; mã blob từng nguồn ghi ở đầu mô-đun.
  * Chỉ dùng thay thế bộ 13 file gốc, không nạp đồng thời. Giữ nguyên nghiệp vụ và chế độ xác thực hiện có.
- */
+  * Tên nhận diện: HVA - EPS. Giữ định danh NQ52 nội bộ để tương thích dữ liệu, API và Script Properties hiện có.
+ * Chưa tích hợp xác thực chung EDOS; không dùng để mở vận hành chính thức.
+*/
 
 // ===== BEGIN SOURCE: 04_NHAN_SU.gs | 0a4ace9c3e91594c8ffb9114a71f6390f2e6d005 =====
 /**
- * HVA-NQ52 | 04_NHAN_SU.gs | Personnel directory 0.5
+ * HVA - EPS | 04_NHAN_SU.gs | Personnel directory 0.5
  * Ke thua quy tac danh muc to, unitKey, chong trung cua HVA_Personnel.js.
  * Doc ban sao NHAN_SU cua NQ52; KHONG goi API/session EDOS.
  * Chi chay ham quan tri trong Apps Script; khong mo qua Router.
@@ -220,7 +222,7 @@ function syncNQ52Personnel(){
 
 // ===== BEGIN SOURCE: 05_TAI_KHOAN.gs | 43582e0b044506e04dd35e336d4113a880d8531d =====
 /**
- * HVA-NQ52 | 05_TAI_KHOAN.gs
+ * HVA - EPS | 05_TAI_KHOAN.gs
  * Admin editor only. Never register these functions in doPost.
  * Stage 1: prepare roster from directory, no credentials or permissions.
  * Stage 2: explicitly provision one ordinary pilot with local credentials. No Firebase.
@@ -337,7 +339,7 @@ function provisionNQ52PilotAccount(){
 
 // ===== BEGIN SOURCE: 06_PHAN_QUYEN.gs | 72552fdc3cb6a27cb5ff0be08b1dac999490a345 =====
 /**
- * HVA-NQ52 | 06_PHAN_QUYEN.gs | 0.3
+ * HVA - EPS | 06_PHAN_QUYEN.gs | 0.3
  * Preview plus explicit approval-bound initial role assignment. No account activation.
  * Keep source software role independent of position and approved NQ52 roles.
  * Editor only; do not expose via Router.

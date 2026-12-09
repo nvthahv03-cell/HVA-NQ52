@@ -1,9 +1,11 @@
 /** HVA–EPS | Bộ mã gom nhóm từ 9305cd3d9fa1b10bde00ea0937587073782c861c.
  * Chỉ dùng thay thế bộ 13 file gốc, không nạp đồng thời. Giữ nguyên nghiệp vụ và chế độ xác thực hiện có.
- */
+  * Tên nhận diện: HVA - EPS. Giữ định danh NQ52 nội bộ để tương thích dữ liệu, API và Script Properties hiện có.
+ * Chưa tích hợp xác thực chung EDOS; không dùng để mở vận hành chính thức.
+*/
 
 // ===== BEGIN SOURCE: 11_TRO_LY_MINH_CHUNG.gs | f010d9aa4f734b258a2958d19bf968192397ddfa =====
-/** HVA-NQ52: independent, read-only rule checker for monthly self-reported evidence.
+/** HVA - EPS: independent, read-only rule checker for monthly self-reported evidence.
  * Not an AI model or a score engine; references are unverified. No external requests.
  * Do not expose through Router until authorization, report scope and snapshot checks are tested.
  * Never send personal data, credentials, raw evidence or private URLs to EDOS or an external AI without approval.

@@ -1,9 +1,11 @@
 /** HVA–EPS | Bộ mã gom nhóm từ 9305cd3d9fa1b10bde00ea0937587073782c861c.
  * Chỉ dùng thay thế bộ 13 file gốc, không nạp đồng thời. Giữ nguyên nghiệp vụ và chế độ xác thực hiện có.
- */
+  * Tên nhận diện: HVA - EPS. Giữ định danh NQ52 nội bộ để tương thích dữ liệu, API và Script Properties hiện có.
+ * Chưa tích hợp xác thực chung EDOS; không dùng để mở vận hành chính thức.
+*/
 
 // ===== BEGIN SOURCE: 07_QD32.gs | 220103efe6ba85e6bc4979822a064f8ca4abf3b6 =====
-/** HVA-NQ52 | 07_QD32.gs
+/** HVA - EPS | 07_QD32.gs
  * Reference: QD32/2026/QD-UBND, Phu luc III, Mau 03, PDF pp.47-52.
  * Draft only; not an approved school rubric or an official score/classification engine.
  * No client input for B, C, management evaluation or official decision.
@@ -120,7 +122,7 @@ function nqMayShowEvidenceBrief_(own,canReview,canDecide,fresh,state){
 
 
 // ===== BEGIN SOURCE: 10_KY_DANH_GIA_CAN_DOI.gs | 6c40a3de5405924b0fd603bb5f568c2c40c796e4 =====
-/** HVA-NQ52 — pure draft reference calculator. Not official quota, no database writes.
+/** HVA - EPS — pure draft reference calculator. Not official quota, no database writes.
  * Call only with complete per-period group/unit snapshots, confirmed eligible counts,
  * approved monthly reference capacity and policy version. Missing rows must be supplied as MISSING.
  * A gap or a missing month makes cumulative balance unknown; no entitlement carries forward.

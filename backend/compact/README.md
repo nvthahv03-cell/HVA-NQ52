@@ -23,3 +23,7 @@ Không đổi API, tên hàm, Sheet hoặc cấu hình xác thực. Chế độ 
 
 ## Kiểm tra đóng gói
 13 tệp nguồn, 6 tệp đích; 123 khai báo cấp đầu dòng được rà soát, không trùng; từng nội dung tệp nguồn được giữ nguyên; khóa nộp chính thức được giữ. Kiểm tra tĩnh không thay thế chạy Apps Script.
+
+
+### Cập nhật nhận diện 09/12/2026
+Sáu tệp đã chuẩn hóa chú thích HVA - EPS và tên hiển thị cấu hình mặc định. Không đổi định danh kỹ thuật NQ52, tên Sheet, thuộc tính, tên database, API hoặc tên hàm. Không sửa giá trị SYSTEM_NAME đã tồn tại trong cơ sở dữ liệu. Đây là bản đóng gói bảo toàn logic, chưa tích hợp xác thực EDOS; không triển khai chính thức. Các mốc SHA nguồn ghi trong từng mô-đun là mốc đối chiếu trước chỉnh sửa nhận diện.

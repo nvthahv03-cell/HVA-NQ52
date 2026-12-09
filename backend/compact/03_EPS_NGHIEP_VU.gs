@@ -1,9 +1,11 @@
 /** HVA–EPS | Bộ mã gom nhóm từ 9305cd3d9fa1b10bde00ea0937587073782c861c.
  * Chỉ dùng thay thế bộ 13 file gốc, không nạp đồng thời. Giữ nguyên nghiệp vụ và chế độ xác thực hiện có.
- */
+  * Tên nhận diện: HVA - EPS. Giữ định danh NQ52 nội bộ để tương thích dữ liệu, API và Script Properties hiện có.
+ * Chưa tích hợp xác thực chung EDOS; không dùng để mở vận hành chính thức.
+*/
 
 // ===== BEGIN SOURCE: 02_WORKFLOW.gs | 8ba37d49a5a2c29888f2a55fd9b15e37871079e5 =====
-/** HVA-NQ52 | 02_WORKFLOW.gs
+/** HVA - EPS | 02_WORKFLOW.gs
  * Workflow scaffold; no official QD32 score engine yet.
  * Mutations run under the router's script lock.
  */

@@ -1,9 +1,11 @@
 /** HVA–EPS | Bộ mã gom nhóm từ 9305cd3d9fa1b10bde00ea0937587073782c861c.
  * Chỉ dùng thay thế bộ 13 file gốc, không nạp đồng thời. Giữ nguyên nghiệp vụ và chế độ xác thực hiện có.
- */
+  * Tên nhận diện: HVA - EPS. Giữ định danh NQ52 nội bộ để tương thích dữ liệu, API và Script Properties hiện có.
+ * Chưa tích hợp xác thực chung EDOS; không dùng để mở vận hành chính thức.
+*/
 
 // ===== BEGIN SOURCE: 01_ROUTER.gs | d934886b25683c887f0595d22931b1d27aaca3d7 =====
-/** HVA-NQ52 | 01_ROUTER.gs
+/** HVA - EPS | 01_ROUTER.gs
  * JSON POST only for private operations. Never pass tokens or passwords in URLs.
  * Apps Script Web App, execute as owner. No EDOS dependency.
  */
