@@ -115,7 +115,19 @@ function EPS_TEST_FULL(){
   test('CORE02','Mã nguồn',()=>typeof doGet==='function'&&typeof doPost==='function'&&typeof nqAuth_==='function'&&typeof nqChangePassword_==='function');
   test('CORE03','Mã nguồn',()=>typeof nq52ReadPersonnel_==='function'&&typeof nq52AccountPlan_==='function'&&typeof nq52RolePlan_==='function');
   test('CORE04','Mã nguồn',()=>typeof nqAssign_==='function'&&typeof nqTaskResult_==='function'&&typeof nqSaveMonthlyDraft_==='function');
-  test('CORE05','Mã nguồn',()=>typeof nqAssessmentDraft_==='function'&&typeof nqLeadershipDraft_==='function'&&typeof nqPilotReview_==='function'&&typeof nqPeriodBalance==='function');
+  const symbols={
+    nqAssessmentDraft_:typeof nqAssessmentDraft_,
+    nqQD32ReferenceBand_:typeof nqQD32ReferenceBand_,
+    nqLeadershipDraft_:typeof nqLeadershipDraft_,
+    nqPilotReview_:typeof nqPilotReview_,
+    nqMayShowEvidenceBrief_:typeof nqMayShowEvidenceBrief_,
+    nqPeriodBalance:typeof nqPeriodBalance,
+    NQ52_QD32_DRAFT_VERSION:typeof NQ52_QD32_DRAFT_VERSION,
+    NQ52_QD32_A_MAX:typeof NQ52_QD32_A_MAX,
+    NQ52_LEADERSHIP_VERSION:typeof NQ52_LEADERSHIP_VERSION
+  };
+  const missing04=Object.entries(symbols).filter(([k,v])=>v!==(k==='NQ52_QD32_A_MAX'?'object':k.startsWith('NQ52_')?'string':'function')).map(([k])=>k);
+  add('CORE05','Mã nguồn',missing04.length?'FAIL':'PASS',missing04.length?'Thiếu hoặc sai kiểu khai báo file 04: '+missing04.join(', '):'Đủ các hàm và hằng số kiểm tra của file 04.');
   test('CORE06','Mã nguồn',()=>typeof nqEvidenceBrief==='function'&&typeof nqEpsVerifiedIndicators==='function'&&typeof nqEpsVerifiedIndicatorsSelfTest==='function');
   let book=null,root=null,source=null,accountPlan=null,rolePlan=null;
   test('DB01','Cơ sở dữ liệu',()=>{root=nq52ProjectRoot_(props);return !!root;});
@@ -131,8 +143,23 @@ function EPS_TEST_FULL(){
   test('NS02','Nhân sự',()=>{const dir=nq52AccountDirectory_();return dir.length>0;});
   test('NS03','Nhân sự',()=>{accountPlan=nq52AccountPlan_();return accountPlan.pending.length===0;});
   test('NS04','Phân quyền',()=>{rolePlan=nq52RolePlan_();return rolePlan.entries.length>0&&rolePlan.issues.length===0;});
-  if(rolePlan)test('NS05','Phân quyền',()=>rolePlan.entries.every(e=>e.currentRoles.slice().sort().join(',')===e.proposedRoles.slice().sort().join(',')&&e.review.length===0));
-  else blocked('NS05','Phân quyền','Chưa đối chiếu được quyền hiện hành với đề xuất.');
+  let permissionDiagnostic=null;
+  if(rolePlan){
+    const entries=rolePlan.entries;
+    const missing={},extra={},review={};
+    const bump=(obj,k)=>obj[k]=(obj[k]||0)+1;
+    let missingAccounts=0,extraAccounts=0,reviewAccounts=0;
+    entries.forEach(e=>{
+      const m=e.proposedRoles.filter(x=>!e.currentRoles.includes(x)),a=e.currentRoles.filter(x=>!e.proposedRoles.includes(x));
+      if(m.length)missingAccounts++;
+      if(a.length)extraAccounts++;
+      if(e.review.length)reviewAccounts++;
+      m.forEach(x=>bump(missing,x));a.forEach(x=>bump(extra,x));e.review.forEach(x=>bump(review,x));
+    });
+    permissionDiagnostic={matched:entries.length,active:entries.filter(e=>e.active).length,missingAccounts,extraAccounts,reviewAccounts,missingRoleCounts:missing,extraRoleCounts:extra,reviewCodeCounts:review};
+    // Preserve original strict PASS criterion; unresolved permissions require human review.
+    add('NS05','Phân quyền',missingAccounts||extraAccounts||reviewAccounts?'FAIL':'PASS','Thiếu quyền: '+missingAccounts+'; quyền ngoài đề xuất: '+extraAccounts+'; cần xem xét: '+reviewAccounts+'. Không tự động cấp hoặc thu hồi quyền.');
+  }else blocked('NS05','Phân quyền','Chưa đối chiếu được quyền hiện hành với đề xuất.');
   const gv={id:'TEST-GV',group:'GV',unit:'Tổ A',roles:'',active:true},tt={id:'TEST-TT',group:'GV',unit:'Tổ A',roles:'TTCM',active:true},other={...gv,id:'TEST-OTHER',unit:'Tổ B'},bgh={id:'TEST-BGH',group:'CBQL',unit:'Ban Giám hiệu',roles:'BGH',active:true};
   test('ROLE01','Logic phân quyền',()=>nqCanManageTarget_(tt,gv)===true);
   test('ROLE02','Logic phân quyền',()=>nqCanManageTarget_(tt,other)===false);
@@ -167,9 +194,9 @@ function EPS_TEST_FULL(){
   blocked('AI03','Nghiệm thu','Chưa kết nối mô hình AI thực tế; các ca trên chỉ kiểm tra logic.');
   blocked('DEP01','Nghiệm thu','Chưa xác nhận phiên bản Web App đã triển khai và kiểm thử từ website.');
   const totals={PASS:0,FAIL:0,BLOCKED:0};checks.forEach(x=>totals[x.status]++);
-  const summary={system:'HVA - EPS',testVersion:'EPS-FULL-READONLY-1',mode:'READ_ONLY_AND_SYNTHETIC',status:totals.FAIL?'FAIL':totals.BLOCKED?'BLOCKED':'PASS',productionReady:false,elapsedMs:Date.now()-started,totals};
+  const summary={system:'HVA - EPS',testVersion:'EPS-FULL-READONLY-2',mode:'READ_ONLY_AND_SYNTHETIC',status:totals.FAIL?'FAIL':totals.BLOCKED?'BLOCKED':'PASS',productionReady:false,elapsedMs:Date.now()-started,totals};
   // Only aggregate statistics and generic status, never records, IDs or properties.
   const stats={personnelSourceCount:source?source.people.length:null,pendingAccounts:accountPlan?accountPlan.pending.length:null,rolePlanIssueCount:rolePlan?rolePlan.issues.length:null};
-  console.log(JSON.stringify(summary));console.log(JSON.stringify(stats));checks.forEach(x=>console.log(x.id+' | '+x.status+' | '+x.group+' | '+x.message));
-  return {summary,stats,checks};
+  console.log(JSON.stringify(summary));console.log(JSON.stringify(stats));console.log(JSON.stringify({missing04,permissionDiagnostic}));checks.forEach(x=>console.log(x.id+' | '+x.status+' | '+x.group+' | '+x.message));
+  return {summary,stats,checks,missing04,permissionDiagnostic};
 }
