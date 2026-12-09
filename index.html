@@ -390,6 +390,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 
 #app .eps-history-filters{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:10px 0}#app .eps-history-filters label{min-width:170px}#app .eps-history-filters input{width:100%;min-height:42px}#app .eps-history-table th{background:#0F766E;color:#fff;white-space:nowrap}#app .eps-history-table td{white-space:nowrap}#app .eps-history-table .eps-history-total td{background:#DDF6F0;font-weight:750;color:#134E4A}#app .eps-history-table tbody tr:nth-child(even):not(.eps-history-total){background:#F6FAF9}
+#app .eps-personal-summary,#app .eps-personal-months{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}#app .eps-personal-metric,#app .eps-personal-month{display:flex;flex-direction:column;gap:6px;border:1px solid #CDE4E0;border-radius:9px;padding:12px;background:#F6FAF9;color:#134E4A}#app .eps-personal-metric strong,#app .eps-personal-month strong{font-size:16px}#app .eps-personal-month[data-class=HTXSNV]{background:#0F766E;color:#fff}#app .eps-personal-month[data-class=HTTNV]{background:#1C6BFF;color:#fff}#app .eps-personal-month[data-class=HTNV]{background:#FFF2DB;color:#7C4A03}#app .eps-personal-month[data-class=KHTNV]{background:#FDE8E8;color:#991B1B}
 </style></head>
 <body>
 <section id="auth" class="dtht-auth" aria-label="Đăng nhập HVA - EPS">
@@ -747,6 +748,37 @@ function epsHistoryDashboard(month,token,current){
  button.onclick=load;return load();
 }
 
+
+function epsPersonalHistoryDashboard(month,token,current,user){
+ const card=recordCard('THỐNG KÊ KẾT QUẢ ĐÁNH GIÁ CÁ NHÂN');
+ const filters=el('div','','eps-history-filters'),year=control(filters,'Năm đánh giá','number',month.slice(0,4));year.min='2000';year.max='2099';
+ const label=el('label','Kỳ tra cứu'),mode=el('select');[['year','Cả năm'],['q1','Quý I'],['q2','Quý II'],['q3','Quý III'],['q4','Quý IV'],['month','Tháng đang chọn']].forEach(([v,t])=>{const o=el('option',t);o.value=v;mode.append(o);});label.append(mode);filters.append(label);
+ const loadBtn=el('button','Tra cứu cá nhân','btn primary'),exportBtn=el('button','Xuất Excel cá nhân','btn');loadBtn.type=exportBtn.type='button';exportBtn.disabled=true;filters.append(loadBtn,exportBtn);
+ const status=el('p','','muted'),personLabel=el('label','Chọn nhân sự'),select=el('select'),output=el('div');personLabel.append(select);personLabel.hidden=true;status.setAttribute('role','status');card.append(filters,status,personLabel,output);
+ let seq=0,people=[],helper=null,selected=null;
+ const invalidate=()=>{++seq;people=[];selected=null;personLabel.hidden=true;select.replaceChildren();output.replaceChildren();exportBtn.disabled=true;loadBtn.disabled=false;status.textContent='Bấm Tra cứu cá nhân để tải kỳ đã chọn.';};year.onchange=mode.onchange=invalidate;
+ function show(){
+  selected=people.find(p=>String(p.id)===select.value)||null;output.replaceChildren();exportBtn.disabled=!selected;if(!selected)return;
+  const p=selected,rows=helper.personalHistoryRows(p),sum=epsHistorySum(rows);
+  const summary=localCard(output,p.name+' · '+p.unit);
+  const grid=el('div','','eps-personal-summary');[['Số tháng có kết quả',sum.total+' / '+rows.length],['Xuất sắc',sum.HTXSNV+' tháng · '+epsHistoryRatio(sum.HTXSNV,sum.total)],['Hoàn thành tốt',sum.HTTNV+' tháng · '+epsHistoryRatio(sum.HTTNV,sum.total)],['Hoàn thành',sum.HTNV+' tháng · '+epsHistoryRatio(sum.HTNV,sum.total)],['Không hoàn thành',sum.KHTNV+' tháng · '+epsHistoryRatio(sum.KHTNV,sum.total)],['XS / Tốt',epsHistoryRatio(sum.HTXSNV,sum.HTTNV)]].forEach(([k,v])=>{const b=el('div','','eps-personal-metric');b.append(el('span',k),el('strong',v));grid.append(b);});summary.append(grid);
+  const tiles=el('div','','eps-personal-months');p.months.forEach(m=>{const state=m.status==='RECORDED'?({HTXSNV:'Xuất sắc',HTTNV:'Tốt',HTNV:'Hoàn thành',KHTNV:'Không HT'})[m.classification]:({MISSING:'Chưa có dữ liệu',CONFLICT:'Trùng hồ sơ',INVALID:'Cần đối chiếu'})[m.status]||'Cần đối chiếu';const b=el('div','','eps-personal-month');b.dataset.class=m.status==='RECORDED'?m.classification:'MISSING';b.append(el('span','Tháng '+m.month.slice(5)+'/'+m.month.slice(0,4)),el('strong',state));tiles.append(b);});summary.append(tiles);
+  const qcard=localCard(output,'Tổng hợp theo quý'),wrap=el('div','','nq-table-wrap'),table=el('table','','nq-table eps-history-table'),head=el('thead'),hr=el('tr');['Quý','Số tháng có kết quả','XS','Tốt','HT','KHT','XS / Tổng','Cần đối chiếu'].forEach(v=>hr.append(el('th',v)));head.append(hr);table.append(head);const body=el('tbody');for(let q=1;q<=4;q++){const part=rows.filter(r=>Math.ceil(Number(r.month.slice(5))/3)===q);if(!part.length)continue;const r=epsHistorySum(part),tr=el('tr');['Quý '+q,r.total+' / '+part.length,...(r.hasData?[r.HTXSNV,r.HTTNV,r.HTNV,r.KHTNV,epsHistoryRatio(r.HTXSNV,r.total),r.conflicts+r.invalid]:['—','—','—','—','—','—'])].forEach(v=>tr.append(el('td',String(v))));body.append(tr);}table.append(body);wrap.append(table);qcard.append(wrap);
+  epsHistoryTable(output,'Chi tiết theo tháng',[...rows,sum]);
+ }
+ select.onchange=show;
+ exportBtn.onclick=()=>{if(!selected||!helper||!current()||!card.isConnected)return;try{const blob=helper.makePersonalHistoryXlsx(selected),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='HVA-EPS_Ca-nhan_'+selected.months[0].month+'_'+selected.months.at(-1).month+'.xlsx';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){status.textContent='Không xuất được Excel cá nhân: '+workError(e);}};
+ async function load(){
+  invalidate();const req=seq,y=year.value;if(!/^20\d{2}$/.test(y)){status.textContent='Năm đánh giá không hợp lệ.';return;}
+  let start=y+'-01',end=y+'-12';if(mode.value==='month')start=end=y+month.slice(4);else if(/^q[1-4]$/.test(mode.value)){const n=Number(mode.value.slice(1))*3;start=y+'-'+String(n-2).padStart(2,'0');end=y+'-'+String(n).padStart(2,'0');}
+  loadBtn.disabled=true;status.textContent='Đang tải hồ sơ cá nhân…';
+  try{const data=await api('getHistoryPeoplePeriod',{token,start,end});const m=await import('./assets/ho-so-lich-su.js?v=3');if(req!==seq||!current()||!card.isConnected)return;if(!Array.isArray(data.people)||data.start!==start||data.end!==end)throw Error('SERVER_ERROR');helper=m;people=data.people;people.forEach(p=>{const o=el('option',p.name+' · '+p.unit+(String(p.id)===String(user.id)?' (Cá nhân tôi)':''));o.value=String(p.id);select.append(o);});if(people.some(p=>String(p.id)===String(user.id)))select.value=String(user.id);personLabel.hidden=people.length<=1;status.textContent='Nguồn: hồ sơ lịch sử đã nhập, chưa xác minh chính thức. Tháng thiếu dữ liệu không tính vào tỷ lệ. Chỉ hiển thị trong phạm vi được phép.';show();}
+  catch(e){if(req===seq&&current()&&card.isConnected)status.textContent=e.message==='UNKNOWN_ACTION'?'Cần cập nhật Backend EPS để mở thống kê cá nhân nhiều tháng.':workError(e);}
+  finally{if(req===seq&&card.isConnected)loadBtn.disabled=false;}
+ }
+ loadBtn.onclick=load;return load();
+}
+
 async function loadModule(message=''){
   const request=++moduleRequest,id=selectedModule,m=modules.find(x=>x[0]===id),u=session?.user,token=session?.token,month=$('month').value;
   $('workspaceCode').textContent='';$('workspaceCode').hidden=true;$('workspaceTitle').textContent=m?m[1]:'Không gian nghiệp vụ';$('workspaceDesc').textContent=m?m[2]:'';$('workspaceBody').replaceChildren();$('workspaceStatus').textContent='';$('refreshModule').hidden=!m||!token||id==='08'&&!!u&&u.roles.some(x=>['BGH','DECIDER','TTCM','TTVP'].includes(x));$('refreshModule').textContent=id==='08'?'Tra cứu':'Tải lại';
@@ -778,6 +810,7 @@ async function loadModule(message=''){
     }else if(id==='06'){
       const rows=await read('listMeetings');if(!current())return;if(!rows.length)workspaceNote('Chưa có cuộc họp trong phạm vi quyền.');rows.forEach(r=>{const d=r.data||{},card=recordCard(d.title||'Cuộc họp');fieldLine(card,'Ngày',d.date);fieldLine(card,'Địa điểm',d.venue);fieldLine(card,'Nội dung',d.agenda);fieldLine(card,'Trạng thái',stateLabels[r.state]||r.state);});workspaceNote('Tập thể lãnh đạo, quản lý xem xét, thảo luận và đề xuất. Hiệu trưởng quyết định kết quả thuộc thẩm quyền; hồ sơ của Hiệu trưởng do cấp trên xem xét. Chưa mở ghi biên bản hoặc kết luận chính thức.');
     }else if(id==='08'){
+      await epsPersonalHistoryDashboard(month,token,current,u);if(!current())return;
       if(u.roles.some(x=>['BGH','DECIDER','TTCM','TTVP'].includes(x))){
         await epsHistoryDashboard(month,token,current);
       }else{

@@ -177,3 +177,31 @@ function nqHistoryPeriod_(u,p){
   result.notes='Hồ sơ nhập lịch sử chưa xác minh; không phải kết quả chính thức, không dùng làm hạn mức. Phạm vi theo quyền hiện hành; CBQL chưa có luồng thẩm quyền riêng.';
   return result;
 }
+
+
+/** Individual history is read-only; preserve record-level authority, including CBQL self-only. */
+function epsHistoryPeoplePeriod_(u,p){
+ const start=nqMonth_(p.start),end=nqMonth_(p.end);
+ if(start>end||start.slice(0,4)!==end.slice(0,4))nqError_('INVALID_MONTH');
+ const months=[];for(let i=Number(start.slice(5));i<=Number(end.slice(5));i++)months.push(start.slice(0,4)+'-'+String(i).padStart(2,'0'));
+ const self=String(u.id),directory=new Map(nqRows_('NQ52_USERS').map(t=>[String(t.id),t]));directory.set(self,u);
+ const scope=new Map([...directory].filter(([id,t])=>id===self||nqCanManageTarget_(u,t)||(nqHas_(u,'DECIDER')&&String(t.group)!=='CBQL')));
+ const buckets=new Map();
+ for(const r of nqRows_('NQ52_HISTORY')){
+  const id=String(r.userId),month=String(r.month),t=scope.get(id);
+  if(!t||month<start||month>end||!months.includes(month))continue;
+  // Equivalent to nqCanRead_ for these records, using a single personnel snapshot.
+  if(id!==self&&!(String(r.unit)===String(t.unit)&&nqCanManageTarget_(u,t))&&!(nqHas_(u,'DECIDER')&&String(t.group)!=='CBQL'))continue;
+  const key=JSON.stringify([id,month]);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(r);
+ }
+ const classes=['HTXSNV','HTTNV','HTNV','KHTNV'];
+ const people=[...scope].map(([id,t])=>({id,name:String(t.name||''),unit:String(t.unit||''),months:months.map(month=>{
+  const rows=buckets.get(JSON.stringify([id,month]))||[];
+  if(!rows.length)return {month,status:'MISSING',classification:null};
+  if(rows.length!==1)return {month,status:'CONFLICT',classification:null};
+  const r=rows[0];let classification=null;try{classification=nqJSON_(r.data).classification;}catch(_){}
+  if(String(r.state)!=='IMPORTED_UNVERIFIED'||!classes.includes(classification))return {month,status:'INVALID',classification:null};
+  return {month,status:'RECORDED',classification};
+ })})).sort((a,b)=>a.id===self?-1:b.id===self?1:a.unit.localeCompare(b.unit,'vi')||a.name.localeCompare(b.name,'vi'));
+ return {start,end,people,official:false,source:'IMPORTED_UNVERIFIED'};
+}

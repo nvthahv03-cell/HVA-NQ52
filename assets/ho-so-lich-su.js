@@ -149,8 +149,9 @@ export function historyReportModel(data){
  ...months.map(m=>({name:'T'+m.slice(5),title:'KẾT QUẢ '+period(m).toUpperCase(),rows:[row(scope,period(m),school.find(r=>r.month===m)),...units.map(u=>row(u.unit,period(m),u.months.find(r=>r.month===m)))]}))];
  return {scope,start:months[0],end:months.at(-1),sheets,headers:['Tổ / bộ phận','Kỳ đánh giá','Tổng lượt','HTXSNV','HTTNV','HTNV','KHTNV','% XS/Tổng','% Tốt/Tổng','% HT/Tổng','% KHT/Tổng','XS/Tốt','XS/(XS+Tốt)','Cần đối chiếu','Trạng thái']};
 }
-export function makeHistoryReportXlsx(data){
- const model=historyReportModel(data),sheets=model.sheets;
+export function makeHistoryReportXlsx(data){return makeHistoryWorkbook(historyReportModel(data));}
+function makeHistoryWorkbook(model){
+ const sheets=model.sheets;
  const styles=xmlHead+'<styleSheet xmlns="'+NS+'"><fonts count="3"><font><sz val="11"/><name val="Calibri"/><color rgb="FF203B3A"/></font><font><b/><sz val="11"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font><font><b/><sz val="16"/><name val="Calibri"/><color rgb="FF115E59"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF0FAF7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD5E5E3"/></left><right style="thin"><color rgb="FFD5E5E3"/></right><top style="thin"><color rgb="FFD5E5E3"/></top><bottom style="thin"><color rgb="FFD5E5E3"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+[0,3].map(fill=>'<xf numFmtId="0" fontId="0" fillId="'+fill+'" borderId="1" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>').join('')+[0,3].map(fill=>'<xf numFmtId="10" fontId="0" fillId="'+fill+'" borderId="1" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>').join('')+'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
  const files={'[Content_Types].xml':xmlHead+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>',
  '_rels/.rels':xmlHead+'<Relationships xmlns="'+PKG+'"><Relationship Id="rId1" Type="'+REL+'/officeDocument" Target="xl/workbook.xml"/></Relationships>',
@@ -166,3 +167,23 @@ export function makeHistoryReportXlsx(data){
  }
  return zipStore(files);
 }
+
+export function personalHistoryRows(person){
+ const keys=['HTXSNV','HTTNV','HTNV','KHTNV'];
+ if(!person||!Array.isArray(person.months)||!person.months.length||person.months.length>12)throw Error('Dữ liệu cá nhân không hợp lệ.');
+ return person.months.map(m=>{
+  const r={month:m.month,HTXSNV:0,HTTNV:0,HTNV:0,KHTNV:0,total:0,conflicts:0,invalid:0,hasData:m.status!=='MISSING'};
+  if(m.status==='RECORDED'&&keys.includes(m.classification)){r[m.classification]=1;r.total=1;}
+  else if(m.status==='CONFLICT')r.conflicts=1;
+  else if(m.status!=='MISSING')r.invalid=1;
+  return r;
+ });
+}
+export function personalHistoryModel(person){
+ const model=historyReportModel({scope:'UNIT_AUTHORIZED',school:personalHistoryRows(person),units:[],eligibleUnits:[]});
+ const name=String(person.name||'Cá nhân'),unit=String(person.unit||'');
+ model.scope=name+' | '+unit;model.headers[0]='Họ và tên';
+ model.sheets=model.sheets.filter(s=>['TONG_HOP_THANG','TONG_HOP_QUY'].includes(s.name)).map(s=>({...s,title:s.name==='TONG_HOP_THANG'?'KẾT QUẢ CÁ NHÂN THEO THÁNG':'KẾT QUẢ CÁ NHÂN THEO QUÝ',rows:s.rows.map(r=>[name,...r.slice(1)])}));
+ return model;
+}
+export function makePersonalHistoryXlsx(person){return makeHistoryWorkbook(personalHistoryModel(person));}
