@@ -297,7 +297,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #auth .eps-gateway-name span{color:#FFB34E}
 #auth .eps-gateway-en{font-size:13px;color:#E0F2F0}
 #auth .eps-gateway-header-right{display:flex;align-items:center;gap:24px}
-#auth .eps-gateway-description{max-width:290px;color:#E0F2F0;font-size:14px;text-align:right;line-height:1.5;font-weight:600}
+#auth .eps-gateway-description{max-width:none;flex:0 0 auto;white-space:nowrap;color:#E0F2F0;font-size:14px;text-align:right;line-height:1.5;font-weight:600}
 #auth .auth-fullscreen{margin:0;flex:none}
 #auth .auth-fullscreen .fullscreen-btn{background:#ffffff12;color:white;border-color:#ffffff60}
 #auth .eps-gateway-main{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(360px,39%) minmax(0,1fr);flex:1 0 auto;min-height:620px;width:min(1600px,100%);margin:auto;overflow:hidden;background:#F6FAFB}
@@ -356,6 +356,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #app .eps-acceptance-label{color:#6B6151}
 @media(max-width:720px){#auth .eps-gateway-brand .hva-school-logo{width:59px;height:59px}#auth .eps-gateway-school{font-size:10px}#auth .eps-gateway-name{font-size:25px}#app .hva-pro-brand .hva-school-logo{width:44px;height:44px}#app .hva-pro-school{font-size:20px}}
 
+
+/* Keep the full Vietnamese description on one line; stack the header tools at intermediate desktop widths instead of splitting words. */
+#auth .eps-gateway-header-right{flex:0 0 auto;min-width:0}
+#auth .eps-gateway-header-right .auth-fullscreen{flex:0 0 auto}
+@media(min-width:961px) and (max-width:1199px){#auth .eps-gateway-header-right{flex-direction:column;align-items:flex-end;gap:6px}#auth .eps-gateway-description{font-size:12px}}
 </style></head>
 <body>
 <section id="auth" class="dtht-auth" aria-label="Đăng nhập HVA - EPS">
