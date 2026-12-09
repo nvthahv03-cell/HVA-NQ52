@@ -432,6 +432,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #workspaceBody .eps-team-status{font-weight:650;color:#1e4ed8}
 @media(max-width:680px){#workspaceBody .eps-team-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+#workspaceBody .eps-team-ai{border:1px solid #bdccef;background:#f6f8ff}#workspaceBody .eps-team-ai-text{white-space:pre-wrap;line-height:1.65;color:#19365a;padding:10px;background:#fff;border-radius:8px;border:1px solid #dce5f5}#workspaceBody .eps-team-ai-output h4{color:#1e4ed8;margin:12px 0 8px}
 </style></head>
 <body>
 <section id="auth" class="dtht-auth" aria-label="Đăng nhập HVA - EPS">
@@ -835,7 +836,7 @@ function epsRenderNq52Pilot(panel,model,pilot){
 
 function epsTeamWorkspace(month,user,token,current){
  const card=recordCard('TRỢ LÝ EPS – RÀ SOÁT VÀ ĐỀ XUẤT TOÀN TỔ');card.classList.add('eps-team-card');
- const intro=el('p','Đọc các hồ sơ tự đánh giá đã gửi nội bộ trong phạm vi tổ. Trợ lý kiểm tra minh chứng theo quy tắc, chưa sử dụng AI tạo sinh và không tự chọn người xuất sắc. TTCM tự xác định mức đề xuất, ghi căn cứ và gửi BGH.','workspace-note');card.append(intro);
+ const intro=el('p','Đọc các hồ sơ tự đánh giá đã gửi nội bộ trong phạm vi tổ. Trợ lý kiểm tra minh chứng từng người trong EPS; có thể yêu cầu Gemini tham mưu rà soát từ số liệu tổng hợp, không tự chọn người xuất sắc. TTCM tự xác định mức đề xuất, ghi căn cứ và gửi BGH.','workspace-note');card.append(intro);
  const bar=el('div','','eps-team-toolbar'),open=el('button','✦ MỞ TRỢ LÝ EPS – RÀ SOÁT TOÀN TỔ','eps-team-primary'),unit=el('select'),load=el('button','ĐỌC HỒ SƠ TỔ','eps-team-secondary'),status=el('p','Chọn mở Trợ lý để xem các tổ được cấp quyền.','eps-team-status'),body=el('div');
  for(const b of [open,load])b.type='button';unit.setAttribute('aria-label','Chọn tổ / bộ phận');unit.hidden=load.hidden=true;bar.append(open,unit,load);card.append(bar,status,body);
  let seq=0,list=null,info=null,busy=false;
@@ -856,6 +857,20 @@ function epsTeamWorkspace(month,user,token,current){
  }
  function render(v){
   body.replaceChildren();const ready=v.items.filter(x=>x.ready).length,targets=v.items.filter(x=>!x.separate),submitted=v.saved?.state==='SUBMITTED_INTERNAL',editable=v.canSubmit&&!submitted;
+
+  const aiBox=el('section','','workspace-record eps-team-ai'),aiBtn=el('button','✦ YÊU CẦU TRỢ LÝ AI THAM MƯU','eps-team-primary'),aiBar=el('div','','eps-team-toolbar'),aiStatus=el('p',ready?'Sẵn sàng phân tích số liệu tổng hợp.':'Chưa có hồ sơ đã gửi để phân tích.','workspace-note'),aiOutput=el('div','','eps-team-ai-output');
+  aiBtn.type='button';aiBtn.disabled=!ready;aiBar.append(aiBtn);aiBox.append(el('h3','TRỢ LÝ AI EPS'),el('p','Gemini nhận số đếm tổng hợp của tổ, không nhận họ tên, nội dung hồ sơ nguyên văn hoặc liên kết minh chứng. Nhận xét AI là dự thảo tham khảo; TTCM vẫn tự đối chiếu từng hồ sơ.','workspace-note'),aiBar,aiStatus,aiOutput);body.append(aiBox);
+  let aiBusy=false;
+  aiBtn.onclick=async()=>{
+   if(aiBusy||busy||!valid()||info!==v||!ready)return;
+   if(!confirm('Cho phép gửi số liệu tổng hợp không kèm họ tên hay hồ sơ nguyên văn tới Gemini để hỗ trợ rà soát?'))return;
+   aiBusy=true;aiBtn.disabled=true;aiOutput.replaceChildren();aiStatus.textContent='Trợ lý AI đang phân tích số liệu tổng hợp – Thầy/cô vui lòng không thao tác lặp!';
+   aiStatus.classList.remove('eps-nq-warning');
+   const errors={AI_DISABLED:'Chưa bật Trợ lý AI EPS trong Script Properties.',CONFIG_REQUIRED:'Chưa cấu hình khóa API và model Gemini cho EPS.',AI_AUTH:'Gemini chưa xác thực được khóa API.',AI_QUOTA:'Đã chạm hạn mức Gemini. Kiểm tra hạn mức trước khi thử lại.',AI_NETWORK:'Không kết nối được Gemini.',AI_UNAVAILABLE:'Gemini hoặc model chưa sẵn sàng.',AI_BAD_RESPONSE:'Phản hồi Gemini không đầy đủ hoặc không hợp lệ.',TRY_LATER:'Đã giới hạn tần suất yêu cầu.',UNKNOWN_ACTION:'Cần triển khai Backend EPS mới.',INVALID_STATE:'Hồ sơ đã thay đổi, hãy đọc lại hồ sơ tổ.'};
+   try{const r=await request('generateTeamAIDraft',{unit:v.unit,fingerprint:v.fingerprint,consent:true});if(!valid()||info!==v||!aiBox.isConnected)return;if(r.version!=='EPS-TEAM-AI-1'||r.official!==false||r.mode!=='AGGREGATE_REVIEW'||r.month!==month||r.unit!==v.unit||r.fingerprint!==v.fingerprint||typeof r.answer!=='string'||!r.answer.trim())throw Error('AI_BAD_RESPONSE');aiOutput.append(el('h4','DỰ THẢO THAM MƯU – CẦN THẨM ĐỊNH'),el('div',r.answer,'eps-team-ai-text'));aiStatus.textContent='Đã nhận dự thảo AI. Không tự động điền mức xếp loại.';}
+   catch(e){if(valid()&&info===v&&aiBox.isConnected){aiStatus.textContent=errors[e.message]||workError(e);aiStatus.classList.add('eps-nq-warning');}}
+   finally{aiBusy=false;if(valid()&&info===v&&aiBox.isConnected)aiBtn.disabled=false;}
+  };
   const savedEntries=new Map((v.saved?.entries||[]).map(x=>[String(x.id),x]));
   state(v.unit+' · '+ready+'/'+v.items.length+' hồ sơ đã gửi, còn hiệu lực'+(submitted?' · Đã gửi BGH':v.saved?' · Có bản nháp':''));
   if(v.saved&&!v.saved.fresh)body.append(el('p','Hồ sơ nguồn hoặc danh sách tổ đã thay đổi sau khi lập đề xuất. Không sử dụng bảng cũ làm kết quả; cần đối chiếu lại.','workspace-note eps-nq-warning'));
