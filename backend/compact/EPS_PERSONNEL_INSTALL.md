@@ -1,0 +1,7 @@
+# EPS: đăng nhập nhân sự độc lập (09/12/2026)
+Phương án EDOS_SHARED bị hủy. Không sửa hoặc triển khai EDOS. Nguồn riêng Du_lieu_NhanSu_HVA_EPS, NHAN_SU, O6:R6. Giữ ID trong Script Properties; không công khai dữ liệu mật khẩu.
+
+1. Chép lại 00_EPS_CORE.gs và 01_EPS_ROUTER.gs. Các file khác giữ nguyên. Chạy EPS_PERSONNEL_AUTH_SELFTEST (8 ca logic) và EPS_CHECK_PERSONNEL_AUTH (chỉ đọc). Không bật nếu có lỗi.
+2. EPS_ENABLE_PERSONNEL_LOGIN là thao tác quản trị có chủ ý: chỉ chạy sau khi phê duyệt danh sách và kiểm tra nguồn/role; kích hoạt tài khoản đủ điều kiện, không thay quyền; khóa các phiên pilot; loại tài khoản R=1 không có hash EPS. Không tự chạy setup. Cần rà soát giới hạn tần suất và kiểm thử trên môi trường cách ly trước vận hành rộng.
+3. Sau kiểm thử, cập nhật phiên bản Web App EPS hiện có. Giao diện nhận mode EPS_PERSONNEL từ doGet và gọi chính EPS getLoginPasswordMode/login/changePassword; không gọi EDOS. Mật khẩu khởi tạo chỉ dùng khi R=0 và chưa có hash EPS; buộc đổi trước nghiệp vụ. Hash EPS ưu tiên tuyệt đối, ghi R=1 khi đổi; không đổi P. Các trường hợp R=1 chưa có hash EPS cần xác minh và đặt lại riêng; chưa có tuyến reset.
+4. Chưa nghiệm thu GAS, đăng nhập thật, đổi mật khẩu, thu hồi phiên hoặc bảo mật vận hành. Không đánh dấu PASS các kiểm thử chưa chạy. Khóa nộp chính thức giữ nguyên. Mật khẩu mặc định ngắn có rủi ro dò đoán; giới hạn thử hiện hữu là pilot, cần tăng cường trước khi mở rộng. Hạn chế chia sẻ bảng nguồn.

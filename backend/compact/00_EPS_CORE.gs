@@ -95,18 +95,18 @@ function nqPwdPolicy_(p){return typeof p==='string'&&p.length>=6&&p.length<=128&
 function nqPwdNew_(id,password,old){const salt=nqId_()+nqId_();return {...(old||{}),id,salt,hash:nqPwdHash_(password,salt,NQ52_PWD_ROUNDS),rounds:NQ52_PWD_ROUNDS,version:nqId_(),updatedAt:nqNow_()};}
 function nqFindSession_(token){
   if(typeof token!=='string'||token.length!==72)nqError_('AUTH_REQUIRED');
-  const s=nqRows_('NQ52_SESSIONS').find(x=>x.id===epsSessionId_(token));
+  const s=nqRows_('NQ52_SESSIONS').find(x=>x.id===epsSessionDigest_(token));
   if(!s||nqBool_(s.revoked)||Number(s.expiresAt)<=Date.now())nqError_('AUTH_REQUIRED');
   return s;
 }
 function nqAuth_(token,allowChange){
-  const s=nqFindSession_(token),u=epsAuthMode_()==='EDOS_SHARED'?epsSharedUser_(epsSharedIdentity_(token),s.userId):nqUser_(s.userId);
+  const s=nqFindSession_(token);if(epsAuthMode_()==='EPS_PERSONNEL')return epsPersonnelActor_(s,allowChange);const u=nqUser_(s.userId);
   if(!nqActive_(u))nqError_('AUTH_REQUIRED');
   if(!allowChange&&nqBool_(u.mustChange))nqError_('PASSWORD_CHANGE_REQUIRED');
   return u;
 }
 function nqLogin_(p){
-  if(epsAuthMode_()==='EDOS_SHARED')return epsSharedLogin_(p);
+  if(epsAuthMode_()==='EPS_PERSONNEL')return epsPersonnelLogin_(p);
   const timing={};const started=Date.now();
   const username=nqText_(p.username,100,true).toLowerCase(),password=nqTextRawPassword_(p.password);
   if(nqProp_('NQ52_AUTH_MODE')!=='LOCAL_PILOT')nqError_('CONFIG_REQUIRED');
@@ -130,7 +130,7 @@ function nqLogin_(p){
 function nqTextRawPassword_(v){if(typeof v!=='string'||!v.length||v.length>256)nqError_('INVALID_CREDENTIALS');return v;}
 function nqRevokeAll_(id){nqRows_('NQ52_SESSIONS').filter(s=>String(s.userId)===String(id)&&!nqBool_(s.revoked)).forEach(s=>{s.revoked=true;nqWrite_('NQ52_SESSIONS',s);});}
 function nqChangePassword_(p){
-  if(epsAuthMode_()==='EDOS_SHARED')return epsSharedChange_(p);
+  if(epsAuthMode_()==='EPS_PERSONNEL')return epsPersonnelChange_(p);
   const old=nqTextRawPassword_(p.oldPassword),next=nqTextRawPassword_(p.newPassword);
   if(!nqPwdPolicy_(next)||next===old)nqError_('PASSWORD_POLICY');
   // Verify and derive outside lock; check credential version again under lock.
@@ -403,65 +403,127 @@ function nq52ProjectFolders_(root) {
 
 // ===== END SOURCE: 03_SETUP.gs =====
 
-// ===== EDOS shared authentication (staged; no auto-activation) =====
-const EPS_EDOS_AUTH_URL_='https://script.google.com/macros/s/AKfycbzZBemNxnkqhIT2iz0CdtdFJqhlOu8LgZMzmnNjMxSGZRrz-ULuvEZb7MbKoufelWNY/exec';
-function epsAuthMode_(){
-  const m=PropertiesService.getScriptProperties().getProperty('NQ52_AUTH_MODE');
-  return ['LOCAL_PILOT','EDOS_SHARED'].includes(m)?m:'LOCKED';
+// ===== HVA - EPS independent personnel authentication =====
+function epsAuthMode_(){const m=PropertiesService.getScriptProperties().getProperty('NQ52_AUTH_MODE');return ['LOCAL_PILOT','EPS_PERSONNEL'].includes(m)?m:'LOCKED';}
+function epsPersonnelSheet_(){
+  const props=PropertiesService.getScriptProperties(),id=nqProp_('NQ52_PERSONNEL_SOURCE_ID'),root=nq52ProjectRoot_(props),file=DriveApp.getFileById(id);
+  nq52Restricted_(file,'NGUON_NHAN_SU');
+  if(!nq52WithinProject_(file,root)||id===props.getProperty('NQ52_SHEET_ID'))nqError_('CONFIG_REQUIRED');
+  const book=SpreadsheetApp.openById(id),sh=book.getSheetByName('NHAN_SU');
+  if(book.getName()!=='Du_lieu_NhanSu_HVA_EPS'||!sh||sh.getLastRow()<7)nqError_('CONFIG_REQUIRED');
+  if(sh.getRange(6,15,1,4).getDisplayValues()[0].map(nq52PersonnelNorm_).join('|')!=='ten dang nhap|mat khau|vai tro|doi mk'||nq52PersonnelNorm_(sh.getRange('G6').getDisplayValue())!=='trang thai')nqError_('SCHEMA_MISMATCH');
+  return sh;
 }
-function epsEdosCall_(action,fields){
-  try{
-    const res=UrlFetchApp.fetch(EPS_EDOS_AUTH_URL_,{method:'post',contentType:'application/json',payload:JSON.stringify({action,...(fields||{})}),followRedirects:true,muteHttpExceptions:true});
-    if(res.getResponseCode()!==200)nqError_('CONFIG_REQUIRED');
-    const x=JSON.parse(res.getContentText());if(!x||typeof x!=='object')nqError_('CONFIG_REQUIRED');return x;
-  }catch(_){nqError_('CONFIG_REQUIRED');}
+function epsPersonnelIndex_(sh){
+  const n=sh.getLastRow()-6,users=sh.getRange(7,15,n,1).getDisplayValues(),flags=sh.getRange(7,18,n,1).getDisplayValues(),status=sh.getRange(7,7,n,1).getDisplayValues(),map=new Map();
+  users.forEach((r,i)=>{const username=String(r[0]).trim().toLowerCase();if(!username)return;if(map.has(username))nqError_('CONFIG_REQUIRED');map.set(username,{row:i+7,flag:String(flags[i][0]).trim(),status:status[i][0]});});
+  return map;
 }
-function epsEdosReady_(){try{const x=epsEdosCall_('epsAuthHealth');return x.ok===true&&x.success===true&&x.ready===true&&x.version==='EDOS-EPS-SESSION-1';}catch(_){return false;}}
-function epsSharedIdentity_(token){
-  if(typeof token!=='string'||!/^[0-9a-f-]{72}$/i.test(token))nqError_('AUTH_REQUIRED');
-  const x=epsEdosCall_('epsValidateSession',{sessionToken:token});
-  if(x.ok!==true||x.success!==true||x.version!=='EDOS-EPS-SESSION-1'||typeof x.username!=='string'||!x.username||typeof x.mustChange!=='boolean'||/^test_/.test(x.username))nqError_('AUTH_REQUIRED');
-  return {username:x.username.trim().toLowerCase(),mustChange:x.mustChange};
+function epsPersonnelAccount_(username,withInitial){
+  const sh=epsPersonnelSheet_(),a=epsPersonnelIndex_(sh).get(username);
+  if(!a||!['0','1'].includes(a.flag)||nq52EmploymentCode_(a.status)!=='WORKING')return null;
+  return {...a,sh,initial:withInitial&&a.flag==='0'?String(sh.getRange(a.row,16).getDisplayValue()).trim():null};
 }
-function epsSessionId_(token){const m=epsAuthMode_();if(m==='LOCKED')nqError_('AUTH_REQUIRED');return nqDigest_(m==='EDOS_SHARED'?'EDOS_SHARED:'+token:token);}
-function epsSharedUser_(identity,userId){
-  const all=nqRows_('NQ52_USERS').filter(u=>String(u.username).trim().toLowerCase()===identity.username);
-  if(all.length!==1||!nqActive_(all[0])||(userId!==undefined&&String(all[0].id)!==String(userId)))nqError_('AUTH_REQUIRED');
-  const u=all[0];
-  // Keep approved EPS roles; never consume roles from browser or EDOS login response.
-  const dir=nq52AccountDirectory_().filter(p=>String(p.id)===String(u.id)&&String(p.username).trim().toLowerCase()===identity.username);
-  if(dir.length!==1||!nq52AccountEligible_(dir[0])||String(dir[0].unit)!==String(u.unit)||String(dir[0].group)!==String(u.group))nqError_('AUTH_REQUIRED');
-  return {...u,mustChange:identity.mustChange};
+function epsOwnCredential_(id){const c=nqPwdRecord_(id);return c&&String(c.version).startsWith('EPS1:')?c:null;}
+function epsInitialMatches_(stored,password){const s=/^\d{4}$/.test(stored)?'HVA@'+stored:stored;return /^HVA@\d{4}$/.test(s)&&nqPwdEqual_(s,password);}
+function epsCredentialMode_(a,c){return c?'PERSONAL':a&&a.flag==='0'?'INITIAL':'RECOVERY';}
+function epsSessionDigest_(token){const mode=epsAuthMode_();if(mode==='LOCKED')nqError_('AUTH_REQUIRED');return nqDigest_(mode==='EPS_PERSONNEL'?'EPS_PERSONNEL:'+token:token);}
+function epsUserFor_(username,id){
+  const users=nqRows_('NQ52_USERS').filter(u=>String(u.username).trim().toLowerCase()===username);
+  if(users.length!==1||(id!==undefined&&String(users[0].id)!==String(id)))nqError_('AUTH_REQUIRED');
+  const u=users[0],p=nq52AccountDirectory_().filter(x=>String(x.id)===String(u.id)&&String(x.username).trim().toLowerCase()===username);
+  if(!nqActive_(u)||p.length!==1||!nq52AccountEligible_(p[0])||String(p[0].unit)!==String(u.unit)||String(p[0].group)!==String(u.group))nqError_('AUTH_REQUIRED');
+  return u;
 }
-function epsSharedLogin_(p){
+function epsPasswordMode_(p){
+  const username=nqText_(p.username,80,true).toLowerCase();
+  const a=epsPersonnelAccount_(username,false),users=nqRows_('NQ52_USERS').filter(u=>String(u.username).trim().toLowerCase()===username);
+  // No identity, password, hash, active flag or recovery status in public response.
+  return {mode:a&&(a.flag==='1'||users.length===1&&epsOwnCredential_(users[0].id))?'PERSONAL':'INITIAL'};
+}
+function epsPersonnelLogin_(p){
   const username=nqText_(p.username,80,true).toLowerCase(),password=nqTextRawPassword_(p.password);
   if(/^test_/.test(username))nqError_('INVALID_CREDENTIALS');
-  if(!epsEdosReady_())nqError_('CONFIG_REQUIRED');
-  // Avoid forwarding passwords for unmatched / inactive accounts; no login response data stored.
-  const preliminary=nqRows_('NQ52_USERS').filter(u=>String(u.username).trim().toLowerCase()===username&&nqActive_(u));
-  if(preliminary.length!==1)nqError_('INVALID_CREDENTIALS');
-  const x=epsEdosCall_('login',{tenDangNhap:username,matKhau:password});
-  if(x.ok!==true||typeof x.sessionToken!=='string'||typeof x.hetHanLuc!=='number'||!Number.isFinite(x.hetHanLuc)||x.hetHanLuc<=Date.now())nqError_('INVALID_CREDENTIALS');
-  const token=x.sessionToken,identity=epsSharedIdentity_(token);
-  if(identity.username!==username)nqError_('AUTH_REQUIRED');
-  return nqLock_(()=>{if(epsAuthMode_()!=='EDOS_SHARED')nqError_('CONFIG_REQUIRED');const u=epsSharedUser_(identity,preliminary[0].id);
-    const id=epsSessionId_(token);if(nqRows_('NQ52_SESSIONS').some(s=>s.id===id))nqError_('AUTH_REQUIRED');
-    nqWrite_('NQ52_SESSIONS',{id,userId:u.id,expiresAt:Math.min(x.hetHanLuc,Date.now()+6*3600000),revoked:false});
-    nqAudit_(u.id,'EDOS_LOGIN',u.id,{});return {token,user:nqPublic_(u),authMode:'EDOS_SHARED'};
+  nqPwdPepper_();
+  return nqLock_(()=>{
+    if(epsAuthMode_()!=='EPS_PERSONNEL')nqError_('CONFIG_REQUIRED');
+    let u;try{u=epsUserFor_(username);}catch(_){nqError_('INVALID_CREDENTIALS');}
+    const a=epsPersonnelAccount_(username,true);if(!a)nqError_('INVALID_CREDENTIALS');
+    const c=epsOwnCredential_(u.id),mode=epsCredentialMode_(a,c);
+    if(mode==='RECOVERY')nqError_('RECOVERY_REQUIRED');
+    if(mode==='PERSONAL'?!nqPwdCheck_(c,password):!epsInitialMatches_(a.initial,password))nqError_('INVALID_CREDENTIALS');
+    const token=nqId_()+nqId_();
+    nqWrite_('NQ52_SESSIONS',{id:epsSessionDigest_(token),userId:u.id,expiresAt:Date.now()+NQ.SESSION_MS,revoked:false});
+    nqAudit_(u.id,'EPS_PERSONNEL_LOGIN',u.id,{});
+    return {token,user:nqPublic_({...u,mustChange:mode==='INITIAL'||nqBool_(u.mustChange)}),authMode:'EPS_PERSONNEL'};
   });
 }
-function epsSharedChange_(p){
-  const old=nqTextRawPassword_(p.oldPassword),next=nqTextRawPassword_(p.newPassword);
-  if(next.length<6||next.length>24||!/[A-Z]/.test(next)||!/[0-9]/.test(next)||!/[@!]/.test(next)||old===next)nqError_('PASSWORD_POLICY');
-  nqAuth_(p.token,true);
-  const x=epsEdosCall_('changePassword',{sessionToken:p.token,matKhauCu:old,matKhauMoi:next});
-  if(x.ok!==true||x.success!==true||x.passwordChanged!==true||x.sessionRevoked!==true)nqError_('PASSWORD_CHANGE_FAILED');
-  // EDOS version invalidates all old shared sessions even if local revocation fails.
-  nqLock_(()=>{const s=nqFindSession_(p.token);s.revoked=true;nqWrite_('NQ52_SESSIONS',s);});
-  return {loginAgain:true};
+function epsPersonnelActor_(s,allowChange){
+  const old=nqUser_(s.userId);if(!old)nqError_('AUTH_REQUIRED');
+  const username=String(old.username).trim().toLowerCase(),u=epsUserFor_(username,s.userId),a=epsPersonnelAccount_(username,false);
+  if(!a)nqError_('AUTH_REQUIRED');
+  const mode=epsCredentialMode_(a,epsOwnCredential_(u.id));if(mode==='RECOVERY')nqError_('AUTH_REQUIRED');
+  u.mustChange=mode==='INITIAL'||nqBool_(u.mustChange);
+  if(!allowChange&&u.mustChange)nqError_('PASSWORD_CHANGE_REQUIRED');return u;
 }
-// Editor-only. Does not alter data or enable authentication.
-function EPS_CHECK_EDOS_BRIDGE(){
-  const result={mode:epsAuthMode_(),bridgeReady:epsEdosReady_(),activeAccounts:nqRows_('NQ52_USERS').filter(nqActive_).length};
+function epsPersonnelChange_(p){
+  const old=nqTextRawPassword_(p.oldPassword),next=nqTextRawPassword_(p.newPassword);
+  if(!nqPwdPolicy_(next)||old===next||/^HVA@\d{4}$/.test(next))nqError_('PASSWORD_POLICY');
+  return nqLock_(()=>{
+    if(epsAuthMode_()!=='EPS_PERSONNEL')nqError_('AUTH_REQUIRED');
+    const u=nqAuth_(p.token,true),a=epsPersonnelAccount_(String(u.username).trim().toLowerCase(),true),c=epsOwnCredential_(u.id);
+    if(!a)nqError_('AUTH_REQUIRED');
+    const mode=epsCredentialMode_(a,c);
+    if(mode==='RECOVERY'||(mode==='PERSONAL'?!nqPwdCheck_(c,old):!epsInitialMatches_(a.initial,old)))nqError_('INVALID_CREDENTIALS');
+    const replacement=nqPwdNew_(u.id,next,nqPwdRecord_(u.id));replacement.version='EPS1:'+replacement.version;
+    // Old sessions revoked; saved EPS hash takes precedence over source flag even if the flag write fails.
+    nqRevokeAll_(u.id);nqWrite_('NQ52_CREDENTIALS',replacement);u.mustChange=false;nqWrite_('NQ52_USERS',u);
+    a.sh.getRange(a.row,18).setValue(1);nqAudit_(u.id,'EPS_PERSONNEL_PASSWORD_CHANGED',u.id,{});
+    return {loginAgain:true};
+  });
+}
+function epsActivationPlan_(){
+  const plan=nq52RolePlan_(),users=nqRows_('NQ52_USERS'),sh=epsPersonnelSheet_(),index=epsPersonnelIndex_(sh),allowed=new Set(plan.entries.map(e=>e.id));
+  const counts={initial:0,personal:0,recovery:0,ineligible:0},updates=[];
+  const roleMismatch=plan.entries.filter(e=>e.currentRoles.slice().sort().join(',')!==e.proposedRoles.slice().sort().join(',')).length;
+  users.forEach(u=>{
+    const username=String(u.username).trim().toLowerCase(),a=index.get(username),eligible=allowed.has(String(u.id))&&!/^test_/.test(username)&&a&&['0','1'].includes(a.flag)&&nq52EmploymentCode_(a.status)==='WORKING';
+    const mode=eligible?epsCredentialMode_(a,epsOwnCredential_(u.id)):'INELIGIBLE';
+    counts[mode.toLowerCase()]++;
+    updates.push({...u,active:!!eligible&&mode!=='RECOVERY',mustChange:mode==='INITIAL'||nqBool_(u.mustChange)});
+  });
+  return {updates,counts,roleMismatch,issues:plan.issues.length,prepared:plan.entries.length};
+}
+// Editor-only. No password column read, no changes.
+function EPS_CHECK_PERSONNEL_AUTH(){
+  const p=epsActivationPlan_(),result={mode:epsAuthMode_(),prepared:p.prepared,counts:p.counts,eligible:p.updates.filter(nqActive_).length,roleMismatch:p.roleMismatch,issues:p.issues,pepperReady:String(PropertiesService.getScriptProperties().getProperty('NQ52_AUTH_PEPPER')||'').length>=32,productionReady:false};
   console.log(JSON.stringify(result));return result;
+}
+// Deliberate editor-only action, never exposed in Router. Requires approval and verified backup.
+function EPS_ENABLE_PERSONNEL_LOGIN(){
+  return nqLock_(()=>{
+    const p=epsActivationPlan_(),props=PropertiesService.getScriptProperties();
+    if(p.issues||p.roleMismatch||!p.updates.some(nqActive_))nqError_('CONFIG_REQUIRED');
+    if(epsAuthMode_()==='EPS_PERSONNEL')nqError_('CONFIG_REQUIRED');
+    if(!props.getProperty('NQ52_AUTH_PEPPER'))props.setProperty('NQ52_AUTH_PEPPER',nqId_()+nqId_());
+    nqPwdPepper_();
+    props.setProperty('NQ52_AUTH_MODE','LOCKED');
+    nqRows_('NQ52_SESSIONS').filter(s=>!nqBool_(s.revoked)).forEach(s=>{s.revoked=true;nqWrite_('NQ52_SESSIONS',s);});
+    p.updates.forEach(u=>nqWrite_('NQ52_USERS',u));
+    SpreadsheetApp.flush();props.setProperty('NQ52_AUTH_MODE','EPS_PERSONNEL');
+    const result={mode:'EPS_PERSONNEL',active:p.updates.filter(nqActive_).length,counts:p.counts,rolesChanged:0,productionReady:false};console.log(JSON.stringify(result));return result;
+  });
+}
+function EPS_PERSONNEL_AUTH_SELFTEST(){
+  const cases=[
+    ['initial prefix',()=>epsInitialMatches_('1234','HVA@1234')],
+    ['initial full',()=>epsInitialMatches_('HVA@1234','HVA@1234')],
+    ['wrong password',()=>!epsInitialMatches_('HVA@1234','HVA@9999')],
+    ['no bare digits',()=>!epsInitialMatches_('1234','1234')],
+    ['flag0 initial',()=>epsCredentialMode_({flag:'0'},null)==='INITIAL'],
+    ['flag1 recovery',()=>epsCredentialMode_({flag:'1'},null)==='RECOVERY'],
+    ['hash precedence flag0',()=>epsCredentialMode_({flag:'0'},{version:'EPS1:x'})==='PERSONAL'],
+    ['hash precedence flag1',()=>epsCredentialMode_({flag:'1'},{version:'EPS1:x'})==='PERSONAL']
+  ];
+  const rows=cases.map(([name,fn])=>({name,pass:fn()===true}));console.log(JSON.stringify({pass:rows.filter(x=>x.pass).length,total:rows.length,rows}));return rows;
 }

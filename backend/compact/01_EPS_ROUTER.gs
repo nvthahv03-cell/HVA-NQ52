@@ -13,7 +13,7 @@ function nqOut_(ok,data,code){
   return ContentService.createTextOutput(JSON.stringify(ok?{ok:true,data}:{ok:false,code})).setMimeType(ContentService.MimeType.JSON);
 }
 function doGet(){
-  return nqOut_(true,{service:'HVA-NQ52',version:'0.2.0',stage:'DEVELOPMENT',assessmentDraftVersion:typeof NQ52_QD32_DRAFT_VERSION==='undefined'?null:NQ52_QD32_DRAFT_VERSION,monthlyDraftVersion:typeof NQ52_MONTHLY_DRAFT_VERSION==='undefined'?null:NQ52_MONTHLY_DRAFT_VERSION,leadershipVersion:typeof NQ52_LEADERSHIP_VERSION==='undefined'?null:NQ52_LEADERSHIP_VERSION,authMode:epsAuthMode_()==='EDOS_SHARED'?(epsEdosReady_()?'EDOS_SHARED':'LOCKED'):epsAuthMode_()});
+  return nqOut_(true,{service:'HVA-NQ52',version:'0.2.0',stage:'DEVELOPMENT',assessmentDraftVersion:typeof NQ52_QD32_DRAFT_VERSION==='undefined'?null:NQ52_QD32_DRAFT_VERSION,monthlyDraftVersion:typeof NQ52_MONTHLY_DRAFT_VERSION==='undefined'?null:NQ52_MONTHLY_DRAFT_VERSION,leadershipVersion:typeof NQ52_LEADERSHIP_VERSION==='undefined'?null:NQ52_LEADERSHIP_VERSION,authMode:epsAuthMode_()});
 }
 function nqThrottleLogin_(p){
   const name=typeof p.username==='string'?p.username.trim().toLowerCase().slice(0,100):'';
@@ -31,6 +31,7 @@ function doPost(e){
     let p;try{p=JSON.parse(raw);}catch(_){nqError_('INVALID_REQUEST');}
     if(!p||typeof p!=='object'||Array.isArray(p))nqError_('INVALID_REQUEST');
     const action=nqText_(p.action,50,true);
+    if(action==='getLoginPasswordMode'){if(epsAuthMode_()!=='EPS_PERSONNEL')nqError_('CONFIG_REQUIRED');const username=nqText_(p.username,80,true).toLowerCase(),cache=CacheService.getScriptCache(),key='EPS_MODE:'+nqDigest_(username),n=Number(cache.get(key)||0);if(n>=20)nqError_('TRY_LATER');cache.put(key,String(n+1),60);return nqOut_(true,epsPasswordMode_({username}));}
     if(action==='login'){nqThrottleLogin_(p);return nqOut_(true,nqLogin_(p));}
     if(action==='changePassword'){nqThrottleLogin_({username:'password:'+nqDigest_(String(p.token||''))});return nqOut_(true,nqChangePassword_(p));}
     if(action==='logout')return nqOut_(true,nqLogout_(p));
@@ -63,7 +64,7 @@ function doPost(e){
   }catch(err){
     // No request body, credentials, tokens, or stack trace in client responses/logs.
     const code=String(err&&err.message||'');
-    const allowed=['INVALID_REQUEST','INVALID_INPUT','INVALID_CREDENTIALS','AUTH_REQUIRED','PASSWORD_CHANGE_REQUIRED','PASSWORD_POLICY','PASSWORD_CHANGE_FAILED','TRY_LATER','BUSY','CONFIG_REQUIRED','SCHEMA_MISMATCH','SETUP_REQUIRED','FORBIDDEN','NOT_FOUND','INVALID_MONTH','INVALID_DATE','INVALID_STATE','INVALID_CATEGORY','INVALID_RESULT','INVALID_CLASS','INVALID_MODE','INVALID_PARTICIPANTS','TARGET_NOT_ACTIVE','HISTORICAL_TASK_REQUIRES_SOURCE','REPORT_ALREADY_SUBMITTED','DUPLICATE_TASK','REPORT_LOCKED','INCOMPLETE_REPORT','TASK_RESULTS_INCOMPLETE','MISSING_TASK_SOURCE','REPORT_TOO_LARGE','DUPLICATE_HISTORY','OFFICIAL_SUBMISSION_LOCKED','UNKNOWN_ACTION'];
+    const allowed=['INVALID_REQUEST','INVALID_INPUT','INVALID_CREDENTIALS','RECOVERY_REQUIRED','AUTH_REQUIRED','PASSWORD_CHANGE_REQUIRED','PASSWORD_POLICY','PASSWORD_CHANGE_FAILED','TRY_LATER','BUSY','CONFIG_REQUIRED','SCHEMA_MISMATCH','SETUP_REQUIRED','FORBIDDEN','NOT_FOUND','INVALID_MONTH','INVALID_DATE','INVALID_STATE','INVALID_CATEGORY','INVALID_RESULT','INVALID_CLASS','INVALID_MODE','INVALID_PARTICIPANTS','TARGET_NOT_ACTIVE','HISTORICAL_TASK_REQUIRES_SOURCE','REPORT_ALREADY_SUBMITTED','DUPLICATE_TASK','REPORT_LOCKED','INCOMPLETE_REPORT','TASK_RESULTS_INCOMPLETE','MISSING_TASK_SOURCE','REPORT_TOO_LARGE','DUPLICATE_HISTORY','OFFICIAL_SUBMISSION_LOCKED','UNKNOWN_ACTION'];
     return nqOut_(false,null,allowed.includes(code)?code:'SERVER_ERROR');
   }
 }
