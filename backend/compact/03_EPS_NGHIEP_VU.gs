@@ -158,15 +158,16 @@ function epsNq52ScopePreview_(u,month,users,reports){
 }
 
 
-const EPS_TEAM_HEADERS_=['key','month','unit','state','by','at','data'];
 function epsTeamSheet_(create){
+ const headers=['key','month','unit','state','by','at','data'];
  const book=nqBook_();let sh=book.getSheetByName('EPS_TEAM_PROPOSALS');
- if(!sh&&create){sh=book.insertSheet('EPS_TEAM_PROPOSALS');sh.getRange(1,1,1,EPS_TEAM_HEADERS_.length).setValues([EPS_TEAM_HEADERS_]);sh.setFrozenRows(1);}
- if(sh&&(sh.getLastRow()<1||sh.getRange(1,1,1,EPS_TEAM_HEADERS_.length).getDisplayValues()[0].some((v,i)=>v!==EPS_TEAM_HEADERS_[i])))nqError_('SCHEMA_MISMATCH');return sh;
+ if(!sh&&create){sh=book.insertSheet('EPS_TEAM_PROPOSALS');sh.getRange(1,1,1,headers.length).setValues([headers]);sh.setFrozenRows(1);}
+ if(sh&&(sh.getLastRow()<1||sh.getRange(1,1,1,headers.length).getDisplayValues()[0].some((v,i)=>v!==headers[i])))nqError_('SCHEMA_MISMATCH');return sh;
 }
 function epsTeamStored_(month){
+ const headers=['key','month','unit','state','by','at','data'];
  const sh=epsTeamSheet_(false);if(!sh||sh.getLastRow()<2)return [];
- return sh.getRange(2,1,sh.getLastRow()-1,EPS_TEAM_HEADERS_.length).getDisplayValues().map((a,i)=>({...Object.fromEntries(EPS_TEAM_HEADERS_.map((k,j)=>[k,a[j]])),row:i+2})).filter(x=>x.month===month);
+ return sh.getRange(2,1,sh.getLastRow()-1,headers.length).getDisplayValues().map((a,i)=>({...Object.fromEntries(headers.map((k,j)=>[k,a[j]])),row:i+2})).filter(x=>x.month===month);
 }
 function epsTeamScope_(u){
  const full=nqHas_(u,'BGH')||nqHas_(u,'DECIDER'),manager=nqHas_(u,'TTCM')&&String(u.group)==='GV'||nqHas_(u,'TTVP')&&String(u.group)==='NV'&&String(u.unit)==='Văn phòng';
