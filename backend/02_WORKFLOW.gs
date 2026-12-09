@@ -27,7 +27,10 @@ function nqDate_(s,month){
 }
 function nqListPeople_(u){
   if(!nqHas_(u,'TTCM')&&!nqHas_(u,'BGH')&&!nqHas_(u,'TTVP'))nqError_('FORBIDDEN');
-  return nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&nqCanManageTarget_(u,t)).map(t=>({id:String(t.id),name:String(t.name),unit:String(t.unit),group:String(t.group)}));
+  const directory=new Map(nq52AccountDirectory_().map(p=>[String(p.id),Number(p.sourceRow)]));
+  const rows=nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&nqCanManageTarget_(u,t)).map(t=>({id:String(t.id),name:String(t.name),unit:String(t.unit),group:String(t.group),sourceOrder:directory.get(String(t.id))}));
+  if(rows.some(t=>!Number.isInteger(t.sourceOrder)||t.sourceOrder<7)||new Set(rows.map(t=>t.sourceOrder)).size!==rows.length)nqError_('CONFIG_REQUIRED');
+  return rows.sort((a,b)=>a.sourceOrder-b.sourceOrder);
 }
 function nqListRecords_(u,p,table){
   const month=nqMonth_(p.month);return nqRows_(table).filter(r=>String(r.month)===month&&nqCanRead_(u,r)).map(nqPublicRecord_);

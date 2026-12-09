@@ -361,6 +361,33 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #auth .eps-gateway-header-right{flex:0 0 auto;min-width:0}
 #auth .eps-gateway-header-right .auth-fullscreen{flex:0 0 auto}
 @media(min-width:961px) and (max-width:1199px){#auth .eps-gateway-header-right{flex-direction:column;align-items:flex-end;gap:6px}#auth .eps-gateway-description{font-size:12px}}
+
+/* EPS recipient picker: clean searchable list with scope dropdown; existing assignment authorization unchanged. */
+#app .eps-recipient-panel{border:1px solid #D5E5E3;border-radius:12px;padding:16px;background:#fff;display:grid;gap:12px}
+#app .eps-recipient-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+#app .eps-recipient-heading strong{font-size:16px;color:#134E4A}
+#app .eps-recipient-filters{display:grid;grid-template-columns:minmax(220px, .85fr) minmax(0,1.15fr);gap:12px}
+#app .eps-recipient-filters label{font-size:13px;font-weight:700;color:#134E4A}
+#app .eps-recipient-filters select,#app .eps-recipient-filters input{width:100%;min-height:42px;border:1px solid #BFD8D4;border-radius:8px;background:#fff;padding:9px 12px;font-size:14px}
+#app .eps-recipient-bulk{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#app .eps-recipient-count{margin:0 0 0 auto;font-size:12px;font-weight:650;color:#115E59}
+#app .eps-recipient-order{margin:0;font-size:12px}
+#app .eps-recipient-scroll{max-height:360px;overflow:auto;border:1px solid #D5E5E3;border-radius:9px}
+#app .eps-recipient-table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;text-align:left;table-layout:auto}
+#app .eps-recipient-table th{position:sticky;top:0;z-index:1;background:#0F766E;color:#fff;font-weight:700;padding:10px 12px;white-space:nowrap}
+#app .eps-recipient-table th:first-child,#app .eps-recipient-table td:first-child{width:58px;text-align:center}
+#app .eps-recipient-table th:nth-child(2),#app .eps-recipient-number{width:64px;text-align:center;color:inherit}
+#app .eps-recipient-table td{padding:10px 12px;border-bottom:1px solid #E5EFED;vertical-align:middle;line-height:1.4}
+#app .eps-recipient-table tbody tr:last-child td{border-bottom:0}
+#app .eps-recipient-table tbody tr:nth-child(even){background:#F6FAF9}
+#app .eps-recipient-table tbody tr.is-selected{background:#DDF6F0}
+#app .eps-recipient-table tbody tr:hover{background:#EAF8F5}
+#app .eps-recipient-table input[type=checkbox]{width:18px;height:18px;accent-color:#0F766E;vertical-align:middle;cursor:pointer;margin:0}
+#app .eps-recipient-name{font-weight:650;color:#134E4A;min-width:155px}
+#app .eps-recipient-unit{color:#526968;overflow-wrap:break-word}
+#app .eps-recipient-empty{padding:16px;margin:0}
+@media(max-width:760px){#app .eps-recipient-filters{grid-template-columns:1fr}#app .eps-recipient-count{width:100%;margin:0}#app .eps-recipient-panel{padding:10px}#app .eps-recipient-table td,#app .eps-recipient-table th{padding:8px 7px;font-size:12px}#app .eps-recipient-name{min-width:110px}}
+
 </style></head>
 <body>
 <section id="auth" class="dtht-auth" aria-label="Đăng nhập HVA - EPS">
@@ -554,6 +581,15 @@ function originalEvaluationWorkspace(parent,u,month,report,tasks,ctx,summarizeMo
   check();showStep(1,false);
 }
 
+function epsRecipientFold(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();}
+function epsRecipientOrder(people,unit){
+  const rows=people.filter(p=>!unit||String(p.unit)===unit);
+  if(!unit)return rows;
+  const collator=new Intl.Collator('vi',{sensitivity:'base',numeric:true});
+  const key=p=>String(p.name??'').trim().split(/\s+/).filter(Boolean);
+  return rows.slice().sort((a,b)=>{const x=key(a),y=key(b);return collator.compare(x.at(-1)||'',y.at(-1)||'')||collator.compare(x.slice(0,-1).join(' '),y.slice(0,-1).join(' '))||collator.compare(String(a.id),String(b.id));});
+}
+
 function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token){
   const c=localCard(parent,'Kế hoạch nhiệm vụ và sản phẩm tháng '+month);c.append(el('p','Tổ / bộ phận: '+(u.roles.includes('BGH')?'Theo phạm vi quản lý':u.unit)+' · Không giao lại nhiệm vụ thường xuyên đã có căn cứ.','muted'));
   const f=el('div','','workspace-form');c.append(f);
@@ -566,14 +602,39 @@ function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token){
   function filterTemplates(){template.replaceChildren();const o=el('option','Tự nhập');o.value='';template.append(o);assignmentTemplates.forEach((t,i)=>{if(!group.value||t[0]===group.value){const x=el('option',t[1]);x.value=String(i);template.append(x);}});}
   group.onchange=filterTemplates;template.onchange=()=>{if(template.value==='')return;const t=assignmentTemplates[Number(template.value)];if(!t)return;group.value=t[0];title.value=t[1];deliverable.value=t[2];acceptance.value=t[3];hint.textContent=t[4];};
   if(u.roles.includes('TTVP')&&!u.roles.includes('BGH')){template.parentElement.hidden=true;hint.textContent='Nhiệm vụ nhân viên: nhập theo vị trí việc làm và sản phẩm thực tế.';}
-  const roster=el('div','','nq-roster');f.append(el('strong','Người nhận nhiệm vụ'),roster);const choices=[];
-  const tools=el('div','','workspace-form'),searchLabel=el('label','Tìm người nhận theo họ tên hoặc tổ / bộ phận'),search=document.createElement('input');search.type='search';search.placeholder='Nhập họ tên hoặc tổ / bộ phận';searchLabel.append(search);tools.append(searchLabel);
-  const bulk=el('div','','nq-action-buttons'),selectVisible=el('button','Chọn tất cả đang hiển thị','btn'),clearAll=el('button','Bỏ chọn tất cả','btn'),count=el('p','','muted');selectVisible.type=clearAll.type='button';count.setAttribute('aria-live','polite');bulk.append(selectVisible,clearAll);tools.append(bulk,count);f.insertBefore(tools,roster);
-  const empty=el('p','Không có người nhận phù hợp.','muted');roster.append(empty);
-  const fold=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();
-  function refreshRoster(){const query=fold(search.value);let visible=0,selected=0;choices.forEach(({p,x,l})=>{const match=fold(p.name+' '+p.unit).includes(query);l.style.display=match?'':'none';if(match)visible++;if(x.checked)selected++;});empty.hidden=visible>0;selectVisible.disabled=!visible||publishing;clearAll.disabled=!selected||publishing;count.textContent='Đã chọn '+selected+'/'+choices.length+' người · đang hiển thị '+visible+(selected?' · lựa chọn ngoài bộ lọc vẫn được giữ':'');}
-  people.forEach(p=>{const l=el('label',''),x=document.createElement('input');x.type='checkbox';l.append(x,el('span',p.name+' · '+p.unit));roster.insertBefore(l,empty);choices.push({p,x,l});x.addEventListener('change',refreshRoster);});
-  search.addEventListener('input',refreshRoster);selectVisible.onclick=()=>{if(publishing)return;choices.forEach(({x,l})=>{if(l.style.display!=='none')x.checked=true;});refreshRoster();};clearAll.onclick=()=>{if(publishing)return;choices.forEach(({x})=>{x.checked=false;});refreshRoster();};
+  const recipient=el('section','','eps-recipient-panel');f.append(recipient);
+  const heading=el('div','','eps-recipient-heading');heading.append(el('strong','Người nhận nhiệm vụ'),el('span','Chọn theo Hội đồng hoặc tổ / bộ phận trong phạm vi quản lý','muted'));recipient.append(heading);
+  const filters=el('div','','eps-recipient-filters'),unitLabel=el('label','Hội đồng / Tổ / Bộ phận'),unitSelect=document.createElement('select'),searchLabel=el('label','Tìm nhân sự'),search=document.createElement('input');
+  search.type='search';search.placeholder='Nhập họ tên hoặc tổ / bộ phận';
+  unitLabel.append(unitSelect);searchLabel.append(search);filters.append(unitLabel,searchLabel);recipient.append(filters);
+  const units=[...new Set(people.map(p=>String(p.unit||'').trim()).filter(Boolean))].sort(new Intl.Collator('vi',{sensitivity:'base'}).compare);
+  const allOption=el('option',(u.roles.includes('BGH')?'Hội đồng (trong phạm vi quản lý)':'Tất cả trong phạm vi quản lý')+' · '+people.length+' người');allOption.value='';unitSelect.append(allOption);
+  units.forEach(unit=>{const option=el('option',unit+' · '+people.filter(p=>p.unit===unit).length+' người');option.value=unit;unitSelect.append(option);});
+  if(!u.roles.includes('BGH')&&units.length===1)unitSelect.value=units[0];
+  const bulk=el('div','','eps-recipient-bulk'),selectVisible=el('button','Chọn tất cả đang hiển thị','btn'),clearAll=el('button','Bỏ chọn tất cả','btn'),count=el('p','','eps-recipient-count');
+  selectVisible.type=clearAll.type='button';count.setAttribute('aria-live','polite');bulk.append(selectVisible,clearAll,count);recipient.append(bulk);
+  const orderHint=el('p','','eps-recipient-order muted');recipient.append(orderHint);
+  const roster=el('div','','eps-recipient-scroll');recipient.append(roster);
+  const table=el('table','','eps-recipient-table'),thead=document.createElement('thead'),tr=document.createElement('tr'),tbody=document.createElement('tbody');
+  ['Chọn','STT','Họ và tên','Tổ / Bộ phận'].forEach(t=>{const th=el('th',t);th.scope='col';tr.append(th);});thead.append(tr);table.append(thead,tbody);roster.append(table);
+  const empty=el('p','Không có người nhận phù hợp.','eps-recipient-empty muted');roster.append(empty);
+  const choices=people.map(p=>{const l=document.createElement('tr'),cell=document.createElement('td'),x=document.createElement('input');x.type='checkbox';x.setAttribute('aria-label','Chọn '+p.name+' - '+p.unit);cell.append(x);const num=el('td','','eps-recipient-number');l.append(cell,num,el('td',p.name,'eps-recipient-name'),el('td',p.unit,'eps-recipient-unit'));x.addEventListener('change',refreshRoster);return {p,x,l,num};});
+  const byPerson=new Map(choices.map(c=>[c.p,c]));let visibleChoices=[];
+  function refreshRoster(){
+    const unit=unitSelect.value,query=epsRecipientFold(search.value),ordered=epsRecipientOrder(people,unit);
+    visibleChoices=ordered.filter(p=>epsRecipientFold(p.name+' '+p.unit).includes(query)).map(p=>byPerson.get(p));
+    const selected=choices.filter(c=>c.x.checked).length,visibleSelected=visibleChoices.filter(c=>c.x.checked).length;
+    visibleChoices.forEach((c,i)=>{c.num.textContent=String(i+1);c.l.classList.toggle('is-selected',c.x.checked);});
+    // Reorder existing nodes, never recreate checkbox state.
+    tbody.replaceChildren(...visibleChoices.map(c=>c.l));empty.hidden=visibleChoices.length>0;table.hidden=!visibleChoices.length;
+    selectVisible.disabled=!visibleChoices.length||publishing||visibleSelected===visibleChoices.length;clearAll.disabled=!selected||publishing;
+    unitSelect.disabled=search.disabled=publishing;choices.forEach(c=>{c.x.disabled=publishing;});
+    count.textContent='Đã chọn '+selected+'/'+choices.length+' người · Hiển thị '+visibleChoices.length+(selected>visibleSelected?' · '+(selected-visibleSelected)+' đã chọn ngoài bộ lọc':'');
+    orderHint.textContent=unit?'Thứ tự ABC theo tên gọi (tiếng Việt).':(people.every(p=>Number.isInteger(p.sourceOrder))?'Theo thứ tự danh sách nhân sự đã đồng bộ.':'Theo thứ tự Backend hiện tại; cần cập nhật Backend để bảo đảm đúng danh sách nhân sự gốc.');
+  }
+  unitSelect.addEventListener('change',()=>{roster.scrollTop=0;refreshRoster();});search.addEventListener('input',()=>{roster.scrollTop=0;refreshRoster();});
+  selectVisible.onclick=()=>{if(publishing)return;visibleChoices.forEach(c=>{c.x.checked=true;});refreshRoster();};
+  clearAll.onclick=()=>{if(publishing)return;choices.forEach(c=>{c.x.checked=false;});refreshRoster();};
   const plan=[];let publishing=false;const list=localCard(parent,'Phương án giao nhiệm vụ · Bản nháp trong phiên'); refreshRoster();
   const view=el('div','');list.append(view);
   function showPlan(){refreshRoster();view.replaceChildren();if(!plan.length)view.append(el('p','Chưa thêm nhiệm vụ.','muted'));plan.forEach((t,i)=>{const row=el('div','','workspace-note');row.append(el('strong',t.title+' · '+t.name),el('p',t.deliverable+' | Hạn: '+t.deadline));const b=el('button','Bỏ khỏi phương án','btn');b.type='button';b.disabled=publishing;b.onclick=()=>{if(publishing)return;plan.splice(i,1);showPlan();};row.append(b);view.append(row);});}
