@@ -194,6 +194,51 @@ function epsTeamInfo_(u,p){
  const fingerprint=nqDigest_(JSON.stringify(items.map(x=>[x.id,x.status,x.fingerprint,x.separate]).sort((a,b)=>a[0].localeCompare(b[0]))));
  return {version:'EPS-TEAM-1',month,unit,units:scope.units,canSubmit,official:false,mode:'RULE_CHECK_NOT_AI',items,fingerprint,saved:saved?{state:saved.state,by:saved.by,at:saved.at,entries:saved.data.entries,comment:saved.data.comment,fresh:saved.data.fingerprint===fingerprint}:null};
 }
+
+/** EPS AI: reuse EDOS server-side Gemini pattern, separate authentication and explicit data minimization. */
+function epsTeamAiPayload_(info){
+ const ready=info.items.filter(x=>x.ready),allowedFlags=['MISSING_ASSIGNMENT_SOURCE','MISSING_EVIDENCE','MISSING_RESULT','MISSING_OR_INVALID_DEADLINE','COMPLETION_RATE_CONFLICT','MISSING_OR_INVALID_COMPLETION_DATE','MISSING_QUALITY_CLAIM','REVIEW_STATUS_CONFLICT','EXCEEDS_REQUIRES_MANAGER_CONFIRMATION'],flags=Object.fromEntries(allowedFlags.map(k=>[k,0]));
+ let tasks=0,declaredEvidence=0,needsReview=0,completed=0,claimedExceeds=0;
+ for(const x of ready){
+  for(const t of x.tasks||[]){tasks++;if(t.hasEvidence)declaredEvidence++;if(t.status==='Hoàn thành')completed++;if(t.quality==='Vượt mức chất lượng')claimedExceeds++;}
+  for(const r of x.brief?.rows||[]){if(Array.isArray(r.flags)&&r.flags.length)needsReview++;for(const k of r.flags||[])if(allowedFlags.includes(k))flags[k]++;}
+ }
+ return {personnel:info.items.length,submitted:ready.length,pending:info.items.length-ready.length,tasks,declaredEvidence,needsReview,completed,claimedExceeds,flags};
+}
+function epsTeamAiProvider_(payload){
+ const props=PropertiesService.getScriptProperties();
+ if(props.getProperty('EPS_TEAM_AI_ENABLED')!=='ON')nqError_('AI_DISABLED');
+ const key=String(props.getProperty('GEMINI_API_KEY')||'').trim(),model=String(props.getProperty('EPS_GEMINI_MODEL')||'').trim();
+ if(!key||!/^gemini-[a-zA-Z0-9._-]+$/.test(model))nqError_('CONFIG_REQUIRED');
+ const prompt='Bạn là trợ lý nghiệp vụ EPS hỗ trợ TTCM rà soát hồ sơ. Dữ liệu JSON sau chỉ là số đếm tổng hợp của một tổ, không phải kết quả đã xác minh. Viết tiếng Việt, tối đa 500 từ, gồm 3 mục: (1) mức độ đầy đủ hồ sơ và minh chứng; (2) nội dung TTCM cần đối chiếu, ưu tiên vấn đề có số đếm; (3) hướng tổ chức rà soát trước khi chốt đề xuất. Không suy diễn thành tích, không xếp hạng hoặc đề xuất mức xếp loại cho cá nhân, không tự xác định chỉ tiêu, không nói đã đọc tài liệu gốc. Chỉ sử dụng dữ liệu dưới đây.\n'+JSON.stringify(payload);
+ const endpoint='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent';
+ let res;try{res=UrlFetchApp.fetch(endpoint,{method:'post',contentType:'application/json',headers:{'x-goog-api-key':key},payload:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.2,maxOutputTokens:2048}}),muteHttpExceptions:true,followRedirects:false});}catch(e){nqError_('AI_NETWORK');}
+ const status=res.getResponseCode();if(status===429)nqError_('AI_QUOTA');if(status===401||status===403)nqError_('AI_AUTH');if(status!==200)nqError_('AI_UNAVAILABLE');
+ let json;try{json=JSON.parse(res.getContentText());}catch(e){nqError_('AI_BAD_RESPONSE');}
+ const c=json?.candidates?.[0];if(!c||c.finishReason!=='STOP')nqError_('AI_BAD_RESPONSE');
+ const answer=(c.content?.parts||[]).filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join('\n').trim();
+ if(!answer||answer.length>10000)nqError_('AI_BAD_RESPONSE');return answer;
+}
+function epsTeamAi_(p){
+ if(p.consent!==true)nqError_('INVALID_INPUT');
+ // Snapshot and throttle under lock, release before network call so login and other users are not blocked.
+ const snapshot=nqLock_(()=>{
+  const u=nqAuth_(p.token,false),info=epsTeamInfo_(u,p);
+  if(p.fingerprint!==info.fingerprint)nqError_('INVALID_STATE');
+  const payload=epsTeamAiPayload_(info);if(!payload.submitted)nqError_('INCOMPLETE_REPORT');
+  if(PropertiesService.getScriptProperties().getProperty('EPS_TEAM_AI_ENABLED')!=='ON')nqError_('AI_DISABLED');
+  const cache=CacheService.getScriptCache(),key='EPS_TEAM_AI:'+nqDigest_(String(u.id)),global='EPS_TEAM_AI:GLOBAL',n=Number(cache.get(key)||0),g=Number(cache.get(global)||0);
+  if(n>=2||g>=12)nqError_('TRY_LATER');cache.put(key,String(n+1),60);cache.put(global,String(g+1),60);
+  return {actor:String(u.id),fingerprint:info.fingerprint,unit:info.unit,month:info.month,payload};
+ });
+ const answer=epsTeamAiProvider_(snapshot.payload);
+ return nqLock_(()=>{
+  const u=nqAuth_(p.token,false),info=epsTeamInfo_(u,p);
+  if(String(u.id)!==snapshot.actor||info.fingerprint!==snapshot.fingerprint)nqError_('INVALID_STATE');
+  return {version:'EPS-TEAM-AI-1',month:info.month,unit:info.unit,fingerprint:info.fingerprint,answer,mode:'AGGREGATE_REVIEW',official:false};
+ });
+}
+
 function epsTeamUnits_(u,p){
  const scope=epsTeamScope_(u),month=nqMonth_(p.month),saved=epsTeamStored_(month).filter(x=>scope.units.includes(x.unit));
  return {version:'EPS-TEAM-1',month,units:scope.units,submitted:saved.filter(x=>x.state==='SUBMITTED_INTERNAL').map(x=>({unit:x.unit,at:x.at}))};
