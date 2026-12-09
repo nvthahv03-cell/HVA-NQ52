@@ -174,8 +174,8 @@ function syncNQ52Personnel(){
     const dbFile=DriveApp.getFileById(book.getId());
     nq52Restricted_(dbFile,'DATABASE');
     if(!nq52HasParent_(dbFile,folder.getId()))throw new Error('DATABASE_KHONG_NAM_TRONG_THU_MUC_NQ52');
-    let sh=book.getSheetByName('NQ52_PERSONNEL');
-    if(!sh)sh=book.insertSheet('NQ52_PERSONNEL');
+    let sh=epsDbSheet_(book,'NQ52_PERSONNEL');
+    if(!sh)sh=book.insertSheet('EPS_PERSONNEL');
     const h=NQ52_DIRECTORY_HEADERS, n=h.length;
     if(!sh.getLastRow()){
       sh.getRange(1,1,1,n).setValues([h]).setBackground('#103E62').setFontColor('#FFFFFF').setFontWeight('bold').setWrap(true);
@@ -239,7 +239,7 @@ function nq52AccountDirectory_(){
   const file=DriveApp.getFileById(book.getId());
   nq52Restricted_(file,'DATABASE');
   if(!nq52HasParent_(file,folder.getId()))throw new Error('DATABASE_OUTSIDE_PROJECT');
-  const sh=book.getSheetByName('NQ52_PERSONNEL');
+  const sh=epsDbSheet_(book,'NQ52_PERSONNEL');
   if(!sh||sh.getLastRow()<2)throw new Error('PERSONNEL_SYNC_REQUIRED');
   const h=NQ52_DIRECTORY_HEADERS;
   const head=sh.getRange(1,1,1,h.length).getDisplayValues()[0];
@@ -318,8 +318,8 @@ function provisionNQ52PilotAccount(){
     const u=matches[0];
     if(nqRoles_(u).length)throw new Error('PILOT_MUST_HAVE_NO_PRIVILEGED_ROLES');
     if(users.some(nqActive_)||u.firebaseUid)throw new Error('EXISTING_ACTIVE_ACCOUNT_REVIEW');
-    const book=nqBook_();let sh=book.getSheetByName('NQ52_CREDENTIALS');
-    if(!sh){sh=book.insertSheet('NQ52_CREDENTIALS');sh.getRange(1,1,1,NQ.TABLES.NQ52_CREDENTIALS.length).setValues([NQ.TABLES.NQ52_CREDENTIALS]);sh.setFrozenRows(1);}
+    const book=nqBook_();let sh=epsDbSheet_(book,'NQ52_CREDENTIALS');
+    if(!sh){sh=book.insertSheet('EPS_CREDENTIALS');sh.getRange(1,1,1,NQ.TABLES.NQ52_CREDENTIALS.length).setValues([NQ.TABLES.NQ52_CREDENTIALS]);sh.setFrozenRows(1);}
     nqCheckHeader_(sh,'NQ52_CREDENTIALS');
     if(nqRows_('NQ52_CREDENTIALS').length)throw new Error('EXISTING_CREDENTIALS_REVIEW');
     if(!props.getProperty('NQ52_AUTH_PEPPER'))props.setProperty('NQ52_AUTH_PEPPER',nqId_()+nqId_());

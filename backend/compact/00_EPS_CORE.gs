@@ -27,11 +27,40 @@ function nqError_(code){throw new Error(code);}
 function nqProp_(name){const v=PropertiesService.getScriptProperties().getProperty(name);if(!v)nqError_('CONFIG_REQUIRED');return v;}
 let nqBookHandle_=null;
 function nqBook_(){if(!nqBookHandle_)nqBookHandle_=SpreadsheetApp.openById(nqProp_('NQ52_SHEET_ID'));return nqBookHandle_;}
+
+/** Physical sheet names EPS_*; existing logical keys and credential properties remain stable.
+ * Reject both names existing together, rather than choosing a possibly wrong data store.
+ */
+const EPS_DATABASE_NAMES_=['HVA_EPS_DATABASE','HVA_NQ52_DATABASE'];
+const EPS_EXTRA_TABLES_=['NQ52_CONFIG','NQ52_PERSONNEL'];
+function epsPhysicalSheetName_(name){
+  if(!Object.prototype.hasOwnProperty.call(NQ.TABLES,name)&&!EPS_EXTRA_TABLES_.includes(name))nqError_('UNKNOWN_TABLE');
+  return name.replace(/^NQ52_/,'EPS_');
+}
+function epsDbSheet_(book,name){
+  const current=book.getSheetByName(epsPhysicalSheetName_(name)),legacy=book.getSheetByName(name);
+  if(current&&legacy)nqError_('SCHEMA_MISMATCH');
+  return current||legacy||null;
+}
+function EPS_CHECK_DATABASE_NAMES(){
+  const book=nqBook_();nq52CheckDatabaseName_(book);
+  const keys=[...Object.keys(NQ.TABLES),...EPS_EXTRA_TABLES_];
+  const tables=keys.map(name=>{
+    const sh=epsDbSheet_(book,name);if(!sh||sh.getLastRow()<1)nqError_('SETUP_REQUIRED');
+    if(Object.prototype.hasOwnProperty.call(NQ.TABLES,name))nqCheckHeader_(sh,name);
+    if(name==='NQ52_CONFIG')nq52CheckConfig_(book);
+    return {logical:name,physical:sh.getName(),sheetId:sh.getSheetId(),rows:sh.getLastRow()-1};
+  });
+  // Only metadata, never credentials, cell contents or Script Property values.
+  const result={status:'PASS',database:book.getName(),tables,readyForRename:tables.length===10,renamed:book.getName()===EPS_DATABASE_NAMES_[0]&&tables.every(t=>t.physical===epsPhysicalSheetName_(t.logical)),productionReady:false};
+  console.log(JSON.stringify(result));return result;
+}
+
 function setupNQ52(){
   const book=nqBook_();
   Object.keys(NQ.TABLES).forEach(name=>{
-    let sh=book.getSheetByName(name);
-    if(!sh)sh=book.insertSheet(name);
+    let sh=epsDbSheet_(book,name);
+    if(!sh)sh=book.insertSheet(epsPhysicalSheetName_(name));
     if(sh.getLastRow()===0){sh.getRange(1,1,1,NQ.TABLES[name].length).setValues([NQ.TABLES[name]]);sh.setFrozenRows(1);}
     else nqCheckHeader_(sh,name);
   });
@@ -41,7 +70,7 @@ function nqCheckHeader_(sh,name){
   const expected=NQ.TABLES[name], actual=sh.getRange(1,1,1,expected.length).getDisplayValues()[0];
   if(expected.some((v,i)=>v!==actual[i]))nqError_('SCHEMA_MISMATCH');
 }
-function nqSheet_(name){if(!NQ.TABLES[name])nqError_('UNKNOWN_TABLE');const sh=nqBook_().getSheetByName(name);if(!sh)nqError_('SETUP_REQUIRED');nqCheckHeader_(sh,name);return sh;}
+function nqSheet_(name){if(!NQ.TABLES[name])nqError_('UNKNOWN_TABLE');const sh=epsDbSheet_(nqBook_(),name);if(!sh)nqError_('SETUP_REQUIRED');nqCheckHeader_(sh,name);return sh;}
 function nqRows_(name){
   const sh=nqSheet_(name), keys=NQ.TABLES[name], last=sh.getLastRow();if(last<2)return [];
   return sh.getRange(2,1,last-1,keys.length).getValues().map((row,i)=>{
@@ -192,10 +221,10 @@ function initializeNQ52() {
       nq52CheckDatabaseName_(book);
       nq52Restricted_(DriveApp.getFileById(id), 'DATABASE');
     } else {
-      if (root.getFilesByName('HVA_NQ52_DATABASE').hasNext() || folders['01_CO_SO_DU_LIEU'].getFilesByName('HVA_NQ52_DATABASE').hasNext()) {
+      if (EPS_DATABASE_NAMES_.some(name=>root.getFilesByName(name).hasNext()||folders['01_CO_SO_DU_LIEU'].getFilesByName(name).hasNext())) {
         throw new Error('DA_CO_DATABASE: KIEM_TRA_FILE_VA_CAU_HINH_NQ52_SHEET_ID, KHONG_TAO_TRUNG');
       }
-      book = SpreadsheetApp.create('HVA_NQ52_DATABASE');
+      book = SpreadsheetApp.create('HVA_EPS_DATABASE');
       id = book.getId();
       // Luu ID ngay de co the chay lai khi khoi tao bi gian doan.
       props.setProperty('NQ52_SHEET_ID', id);
@@ -212,15 +241,15 @@ function initializeNQ52() {
     // Tai su dung sheet mac dinh chi khi bang tinh moi hoac khoi tao do dang.
     const sheets = book.getSheets();
     if (sheets.length === 1 && sheets[0].getLastRow() === 0 &&
-        !book.getSheetByName('NQ52_USERS') &&
+        !epsDbSheet_(book,'NQ52_USERS') &&
         !Object.prototype.hasOwnProperty.call(NQ.TABLES, sheets[0].getName()) &&
         sheets[0].getName() !== 'NQ52_CONFIG') {
-      sheets[0].setName('NQ52_USERS');
+      sheets[0].setName('EPS_USERS');
     }
 
     // Kiem tra cac tieu de da ton tai truoc khi bo sung sheet.
     Object.keys(NQ.TABLES).forEach(function (name) {
-      const sh = book.getSheetByName(name);
+      const sh = epsDbSheet_(book,name);
       if (sh && sh.getLastRow() > 0) nqCheckHeader_(sh, name);
     });
     nq52CheckConfig_(book);
@@ -229,7 +258,7 @@ function initializeNQ52() {
     setupNQ52();
 
     Object.keys(NQ.TABLES).forEach(function (name) {
-      nq52FormatHeader_(book.getSheetByName(name), NQ.TABLES[name]);
+      nq52FormatHeader_(epsDbSheet_(book,name), NQ.TABLES[name]);
     });
 
     nq52SetupConfig_(book);
@@ -248,8 +277,8 @@ function initializeNQ52() {
 }
 
 function nq52CheckDatabaseName_(book) {
-  if (book.getName() !== 'HVA_NQ52_DATABASE') {
-    throw new Error('DUNG KHOI TAO: NQ52_SHEET_ID khong tro den bang tinh HVA_NQ52_DATABASE.');
+  if (!EPS_DATABASE_NAMES_.includes(book.getName())) {
+    throw new Error('DUNG KHOI TAO: NQ52_SHEET_ID khong tro den bang tinh HVA_EPS_DATABASE hoac ten cu duoc ho tro.');
   }
 }
 
@@ -272,7 +301,7 @@ function nq52FormatHeader_(sh, headers) {
 }
 
 function nq52CheckConfig_(book) {
-  const sh = book.getSheetByName('NQ52_CONFIG');
+  const sh = epsDbSheet_(book,'NQ52_CONFIG');
   if (!sh || sh.getLastRow() === 0) return;
   const expected = ['key', 'value', 'description'];
   const actual = sh.getRange(1, 1, 1, 3).getDisplayValues()[0];
@@ -283,8 +312,8 @@ function nq52CheckConfig_(book) {
 
 function nq52SetupConfig_(book) {
   const headers = ['key', 'value', 'description'];
-  let sh = book.getSheetByName('NQ52_CONFIG');
-  if (!sh) sh = book.insertSheet('NQ52_CONFIG');
+  let sh = epsDbSheet_(book,'NQ52_CONFIG');
+  if (!sh) sh = book.insertSheet('EPS_CONFIG');
   nq52CheckConfig_(book);
   if (sh.getLastRow() === 0) sh.getRange(1, 1, 1, 3).setValues([headers]);
 
@@ -314,14 +343,14 @@ function nq52SetupConfig_(book) {
 
 function nq52DatabaseStatus_(book) {
   const tables = Object.keys(NQ.TABLES).map(function (name) {
-    const sh = book.getSheetByName(name);
+    const sh = epsDbSheet_(book,name);
     if (!sh) throw new Error('THIEU_SHEET: ' + name);
     nqCheckHeader_(sh, name);
     return {name: name, rows: Math.max(0, sh.getLastRow() - 1)};
   });
-  if (!book.getSheetByName('NQ52_CONFIG')) throw new Error('THIEU_SHEET: NQ52_CONFIG');
+  if (!epsDbSheet_(book,'NQ52_CONFIG')) throw new Error('THIEU_SHEET: NQ52_CONFIG');
   nq52CheckConfig_(book);
-  tables.push({name:'NQ52_CONFIG', rows:Math.max(0, book.getSheetByName('NQ52_CONFIG').getLastRow()-1)});
+  tables.push({name:'NQ52_CONFIG', rows:Math.max(0, epsDbSheet_(book,'NQ52_CONFIG').getLastRow()-1)});
   return {
     ok: true,
     status: 'SCHEMA_OK',

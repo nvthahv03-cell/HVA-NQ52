@@ -135,8 +135,8 @@ function EPS_TEST_FULL(){
   if(book&&root)test('DB03','Cơ sở dữ liệu',()=>{const folders=root.getFoldersByName('01_CO_SO_DU_LIEU');if(!folders.hasNext())return false;const folder=folders.next();if(folders.hasNext())return false;nq52Restricted_(folder,'01_CO_SO_DU_LIEU');return nq52HasParent_(DriveApp.getFileById(book.getId()),folder.getId());});
   else blocked('DB03','Cơ sở dữ liệu','Chưa xác định được thư mục hoặc bảng tính.');
   if(book){
-    Object.keys(NQ.TABLES).forEach((name,i)=>test('SCHEMA'+(i+1),'Cấu trúc bảng',()=>{const sh=book.getSheetByName(name);if(!sh||sh.getLastRow()<1)return false;nqCheckHeader_(sh,name);return true;}));
-    test('DB04','Cơ sở dữ liệu',()=>{const sh=book.getSheetByName('NQ52_CONFIG');if(!sh||sh.getLastRow()<1)return false;nq52CheckConfig_(book);return true;});
+    Object.keys(NQ.TABLES).forEach((name,i)=>test('SCHEMA'+(i+1),'Cấu trúc bảng',()=>{const sh=epsDbSheet_(book,name);if(!sh||sh.getLastRow()<1)return false;nqCheckHeader_(sh,name);return true;}));
+    test('DB04','Cơ sở dữ liệu',()=>{const sh=epsDbSheet_(book,'NQ52_CONFIG');if(!sh||sh.getLastRow()<1)return false;nq52CheckConfig_(book);return true;});
     test('DB05','Cơ sở dữ liệu',()=>book.getSpreadsheetTimeZone()===NQ.TZ);
   }else blocked('DB04','Cơ sở dữ liệu','Không thể kiểm tra schema khi chưa mở được bảng tính.');
   test('NS01','Nhân sự',()=>{source=nq52ReadPersonnel_();return source.people.length>0&&!source.issues.some(x=>x.blocking);});
@@ -186,7 +186,7 @@ function EPS_TEST_FULL(){
   test('API01','Router',()=>{const x=JSON.parse(doGet().getContent());return x.ok===true&&x.data.service==='HVA-NQ52'&&x.data.assessmentDraftVersion===NQ52_QD32_DRAFT_VERSION&&x.data.monthlyDraftVersion===NQ52_MONTHLY_DRAFT_VERSION&&x.data.leadershipVersion===NQ52_LEADERSHIP_VERSION;});
   test('API02','Router',()=>{const x=JSON.parse(doPost({postData:{contents:'{INVALID'}}).getContent());return x.ok===false&&x.code==='INVALID_REQUEST';});
   // No doPost calls with valid input, no auth/hash operations against live accounts.
-  blocked('AUTH01','Nghiệm thu','Đăng nhập và đổi mật khẩu chung EDOS chưa tích hợp; LOCAL_PILOT không thay thế xác thực chung.');
+  blocked('AUTH01','Nghiệm thu','Đăng nhập EPS độc lập đã có; cần nghiệm thu đầy đủ đổi mật khẩu, từ chối mật khẩu cũ và bảo mật vận hành.');
   blocked('AUTH02','Nghiệm thu','Chưa kiểm thử tài khoản và phiên thật, thu hồi phiên, quyền từng vai trò trên trình duyệt.');
   blocked('UI01','Nghiệm thu','Chưa kiểm thử trang chủ và toàn bộ thao tác trên giao diện.');
   blocked('FLOW01','Nghiệm thu','Chưa chạy luồng ghi dữ liệu giao nhiệm vụ, báo cáo, họp, nhập lịch sử trên cơ sở dữ liệu thử.');
@@ -194,7 +194,7 @@ function EPS_TEST_FULL(){
   blocked('AI03','Nghiệm thu','Chưa kết nối mô hình AI thực tế; các ca trên chỉ kiểm tra logic.');
   blocked('DEP01','Nghiệm thu','Chưa xác nhận phiên bản Web App đã triển khai và kiểm thử từ website.');
   const totals={PASS:0,FAIL:0,BLOCKED:0};checks.forEach(x=>totals[x.status]++);
-  const summary={system:'HVA - EPS',testVersion:'EPS-FULL-READONLY-2',mode:'READ_ONLY_AND_SYNTHETIC',status:totals.FAIL?'FAIL':totals.BLOCKED?'BLOCKED':'PASS',productionReady:false,elapsedMs:Date.now()-started,totals};
+  const summary={system:'HVA - EPS',testVersion:'EPS-FULL-READONLY-3',mode:'READ_ONLY_AND_SYNTHETIC',status:totals.FAIL?'FAIL':totals.BLOCKED?'BLOCKED':'PASS',productionReady:false,elapsedMs:Date.now()-started,totals};
   // Only aggregate statistics and generic status, never records, IDs or properties.
   const stats={personnelSourceCount:source?source.people.length:null,pendingAccounts:accountPlan?accountPlan.pending.length:null,rolePlanIssueCount:rolePlan?rolePlan.issues.length:null};
   console.log(JSON.stringify(summary));console.log(JSON.stringify(stats));console.log(JSON.stringify({missing04,permissionDiagnostic}));checks.forEach(x=>console.log(x.id+' | '+x.status+' | '+x.group+' | '+x.message));
