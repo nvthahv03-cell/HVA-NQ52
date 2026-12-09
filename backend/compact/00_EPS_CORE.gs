@@ -72,8 +72,13 @@ function nqCheckHeader_(sh,name){
 }
 function nqSheet_(name){if(!NQ.TABLES[name])nqError_('UNKNOWN_TABLE');const sh=epsDbSheet_(nqBook_(),name);if(!sh)nqError_('SETUP_REQUIRED');nqCheckHeader_(sh,name);return sh;}
 function nqRows_(name){
-  const sh=nqSheet_(name), keys=NQ.TABLES[name], last=sh.getLastRow();if(last<2)return [];
-  return sh.getRange(2,1,last-1,keys.length).getValues().map((row,i)=>{
+  const keys=NQ.TABLES[name];if(!keys)nqError_('UNKNOWN_TABLE');
+  const sh=epsDbSheet_(nqBook_(),name);if(!sh)nqError_('SETUP_REQUIRED');
+  const last=sh.getLastRow();if(last<1)nqError_('SCHEMA_MISMATCH');
+  // A single read for header and records; schema keys are literal strings.
+  const rows=sh.getRange(1,1,last,keys.length).getValues();
+  if(keys.some((k,i)=>rows[0][i]!==k))nqError_('SCHEMA_MISMATCH');
+  return rows.slice(1).map((row,i)=>{
     const obj={_row:i+2};keys.forEach((k,j)=>obj[k]=row[j]);return obj;
   }).filter(x=>x.id!=='');
 }
@@ -457,8 +462,8 @@ function epsOwnCredential_(id){const c=nqPwdRecord_(id);return c&&String(c.versi
 function epsInitialMatches_(stored,password){const s=/^\d{4}$/.test(stored)?'HVA@'+stored:stored;return /^HVA@\d{4}$/.test(s)&&nqPwdEqual_(s,password);}
 function epsCredentialMode_(a,c){return c?'PERSONAL':a&&a.flag==='0'?'INITIAL':'RECOVERY';}
 function epsSessionDigest_(token){const mode=epsAuthMode_();if(mode==='LOCKED')nqError_('AUTH_REQUIRED');return nqDigest_(mode==='EPS_PERSONNEL'?'EPS_PERSONNEL:'+token:token);}
-function epsUserFor_(username,id){
-  const users=nqRows_('NQ52_USERS').filter(u=>String(u.username).trim().toLowerCase()===username);
+function epsUserFor_(username,id,userSnapshot){
+  const users=(userSnapshot||nqRows_('NQ52_USERS')).filter(u=>String(u.username).trim().toLowerCase()===username);
   if(users.length!==1||(id!==undefined&&String(users[0].id)!==String(id)))nqError_('AUTH_REQUIRED');
   const u=users[0],p=nq52AccountDirectory_().filter(x=>String(x.id)===String(u.id)&&String(x.username).trim().toLowerCase()===username);
   if(!nqActive_(u)||p.length!==1||!nq52AccountEligible_(p[0])||String(p[0].unit)!==String(u.unit)||String(p[0].group)!==String(u.group))nqError_('AUTH_REQUIRED');
@@ -473,23 +478,28 @@ function epsPasswordMode_(p){
 function epsPersonnelLogin_(p){
   const username=nqText_(p.username,80,true).toLowerCase(),password=nqTextRawPassword_(p.password);
   if(/^test_/.test(username))nqError_('INVALID_CREDENTIALS');
-  nqPwdPepper_();
-  return nqLock_(()=>{
+  const started=Date.now(),timing={};nqPwdPepper_();
+  const result=nqLock_(()=>{
+    timing.lockWaitMs=Date.now()-started;const readStarted=Date.now();
     if(epsAuthMode_()!=='EPS_PERSONNEL')nqError_('CONFIG_REQUIRED');
     let u;try{u=epsUserFor_(username);}catch(_){nqError_('INVALID_CREDENTIALS');}
     const a=epsPersonnelAccount_(username,true);if(!a)nqError_('INVALID_CREDENTIALS');
     const c=epsOwnCredential_(u.id),mode=epsCredentialMode_(a,c);
     if(mode==='RECOVERY')nqError_('RECOVERY_REQUIRED');
-    if(mode==='PERSONAL'?!nqPwdCheck_(c,password):!epsInitialMatches_(a.initial,password))nqError_('INVALID_CREDENTIALS');
+    timing.readMs=Date.now()-readStarted;const verifyStarted=Date.now();
+    const verified=mode==='PERSONAL'?nqPwdCheck_(c,password):epsInitialMatches_(a.initial,password);
+    timing.verifyMs=Date.now()-verifyStarted;if(!verified)nqError_('INVALID_CREDENTIALS');const writeStarted=Date.now();
     const token=nqId_()+nqId_();
     nqWrite_('NQ52_SESSIONS',{id:epsSessionDigest_(token),userId:u.id,expiresAt:Date.now()+NQ.SESSION_MS,revoked:false});
     nqAudit_(u.id,'EPS_PERSONNEL_LOGIN',u.id,{});
+    timing.writeMs=Date.now()-writeStarted;
     return {token,user:nqPublic_({...u,mustChange:mode==='INITIAL'||nqBool_(u.mustChange)}),authMode:'EPS_PERSONNEL'};
   });
+  timing.totalMs=Date.now()-started;console.log(JSON.stringify({stage:'EPS_LOGIN_TIMING_V1',...timing}));return result;
 }
 function epsPersonnelActor_(s,allowChange){
-  const old=nqUser_(s.userId);if(!old)nqError_('AUTH_REQUIRED');
-  const username=String(old.username).trim().toLowerCase(),u=epsUserFor_(username,s.userId),a=epsPersonnelAccount_(username,false);
+  const users=nqRows_('NQ52_USERS'),old=users.find(x=>String(x.id)===String(s.userId));if(!old)nqError_('AUTH_REQUIRED');
+  const username=String(old.username).trim().toLowerCase(),u=epsUserFor_(username,s.userId,users),a=epsPersonnelAccount_(username,false);
   if(!a)nqError_('AUTH_REQUIRED');
   const mode=epsCredentialMode_(a,epsOwnCredential_(u.id));if(mode==='RECOVERY')nqError_('AUTH_REQUIRED');
   u.mustChange=mode==='INITIAL'||nqBool_(u.mustChange);

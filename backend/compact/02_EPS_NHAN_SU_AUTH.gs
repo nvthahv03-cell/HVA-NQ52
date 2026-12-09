@@ -239,13 +239,11 @@ function nq52AccountDirectory_(){
   const file=DriveApp.getFileById(book.getId());
   nq52Restricted_(file,'DATABASE');
   if(!nq52HasParent_(file,folder.getId()))throw new Error('DATABASE_OUTSIDE_PROJECT');
-  const sh=epsDbSheet_(book,'NQ52_PERSONNEL');
-  if(!sh||sh.getLastRow()<2)throw new Error('PERSONNEL_SYNC_REQUIRED');
-  const h=NQ52_DIRECTORY_HEADERS;
-  const head=sh.getRange(1,1,1,h.length).getDisplayValues()[0];
-  if(h.some((k,i)=>head[i]!==k))throw new Error('PERSONNEL_SCHEMA_MISMATCH');
-  const people=sh.getRange(2,1,sh.getLastRow()-1,h.length).getDisplayValues()
-    .filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])));
+  const sh=epsDbSheet_(book,'NQ52_PERSONNEL'),last=sh?sh.getLastRow():0;
+  if(last<2)throw new Error('PERSONNEL_SYNC_REQUIRED');
+  const h=NQ52_DIRECTORY_HEADERS,rows=sh.getRange(1,1,last,h.length).getDisplayValues();
+  if(h.some((k,i)=>rows[0][i]!==k))throw new Error('PERSONNEL_SCHEMA_MISMATCH');
+  const people=rows.slice(1).filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])));
   const ids=new Set(),names=new Set();
   people.forEach(p=>{
     const id=String(p.id).trim(),username=String(p.username).trim().toLowerCase();
