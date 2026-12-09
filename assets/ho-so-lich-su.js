@@ -125,3 +125,44 @@ export async function parseHistoryXlsx(file,month){
  const csv=rows.map(r=>r.values.map(s=>'"'+s.replace(/"/g,'""')+'"').join(',')).join('\r\n');
  const parsed=parseHistoryCsv(csv,month);parsed.forEach((r,i)=>r.line=rows[i+1].n);return parsed;
 }
+
+
+/** Read-only reports. Uses only aggregate rows already authorized by getHistoryPeriod. */
+export function historyReportModel(data){
+ const keys=['HTXSNV','HTTNV','HTNV','KHTNV'],months=data.school.map(r=>r.month);
+ if(!months.length||months.length>12||months.some(m=>!/^\d{4}-(0[1-9]|1[0-2])$/.test(m))||new Set(months).size!==months.length)throw Error('Kỳ báo cáo không hợp lệ.');
+ const blank=m=>({month:m,hasData:false,HTXSNV:0,HTTNV:0,HTNV:0,KHTNV:0,total:0,conflicts:0,invalid:0});
+ const count=v=>{const n=Number(v??0);if(!Number.isSafeInteger(n)||n<0)throw Error('Số liệu báo cáo không hợp lệ.');return n;};
+ const sum=rows=>{const r=blank('');for(const x of rows){r.hasData||=x.hasData===true;for(const k of [...keys,'conflicts','invalid'])r[k]+=count(x[k]);}r.total=keys.reduce((n,k)=>n+r[k],0);return r;};
+ const normalize=(r,m)=>{const v=sum([r||blank(m)]);v.month=m;return v;};
+ const school=months.map(m=>normalize(data.school.find(r=>r.month===m),m));
+ const names=[...new Set([...(data.eligibleUnits||[]),...data.units.map(u=>u.unit)])].sort((a,b)=>a.localeCompare(b,'vi'));
+ const units=names.map(unit=>({unit,months:months.map(m=>normalize(data.units.find(u=>u.unit===unit)?.months.find(r=>r.month===m),m))}));
+ const quarterGroups=[...new Set(months.map(m=>Math.ceil(Number(m.slice(5))/3)))].map(q=>({q,months:months.filter(m=>Math.ceil(Number(m.slice(5))/3)===q)}));
+ const period=m=>m?'Tháng '+m.slice(5)+'/'+m.slice(0,4):'Cộng kỳ';
+ const row=(unit,label,r)=>{if(!r.hasData)return [unit,label,...Array(12).fill(null),'Chưa có dữ liệu'];const p=(a,b)=>b?a/b:null;return [unit,label,r.total,...keys.map(k=>r[k]),...keys.map(k=>p(r[k],r.total)),p(r.HTXSNV,r.HTTNV),p(r.HTXSNV,r.HTXSNV+r.HTTNV),r.conflicts+r.invalid,'Hồ sơ nhập chưa xác minh'];};
+ const scope=data.scope==='SCHOOL_AUTHORIZED'?'Toàn trường (phạm vi được phép)':'Phạm vi tổ / bộ phận';
+ const sheets=[{name:'TONG_HOP_THANG',title:'TỔNG HỢP THEO THÁNG',rows:[...school.map(r=>row(scope,period(r.month),r)),row(scope,'Cộng kỳ',sum(school))]},
+ {name:'TONG_HOP_TO',title:'TỔNG HỢP THEO TỔ / BỘ PHẬN',rows:units.map(u=>row(u.unit,'Cộng kỳ',sum(u.months)))},
+ {name:'CHI_TIET_TO_THANG',title:'CHI TIẾT TỪNG TỔ THEO THÁNG',rows:units.flatMap(u=>u.months.map(r=>row(u.unit,period(r.month),r)))},
+ {name:'TONG_HOP_QUY',title:'TỔNG HỢP THEO QUÝ',rows:quarterGroups.flatMap(({q,months:ms})=>{const label='Quý '+q+(ms.length!==3?' (chưa đủ 3 tháng)':'');return [row(scope,label,sum(school.filter(r=>ms.includes(r.month)))),...units.map(u=>row(u.unit,label,sum(u.months.filter(r=>ms.includes(r.month)))))];})},
+ ...months.map(m=>({name:'T'+m.slice(5),title:'KẾT QUẢ '+period(m).toUpperCase(),rows:[row(scope,period(m),school.find(r=>r.month===m)),...units.map(u=>row(u.unit,period(m),u.months.find(r=>r.month===m)))]}))];
+ return {scope,start:months[0],end:months.at(-1),sheets,headers:['Tổ / bộ phận','Kỳ đánh giá','Tổng lượt','HTXSNV','HTTNV','HTNV','KHTNV','% XS/Tổng','% Tốt/Tổng','% HT/Tổng','% KHT/Tổng','XS/Tốt','XS/(XS+Tốt)','Cần đối chiếu','Trạng thái']};
+}
+export function makeHistoryReportXlsx(data){
+ const model=historyReportModel(data),sheets=model.sheets;
+ const styles=xmlHead+'<styleSheet xmlns="'+NS+'"><fonts count="3"><font><sz val="11"/><name val="Calibri"/><color rgb="FF203B3A"/></font><font><b/><sz val="11"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font><font><b/><sz val="16"/><name val="Calibri"/><color rgb="FF115E59"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF0FAF7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD5E5E3"/></left><right style="thin"><color rgb="FFD5E5E3"/></right><top style="thin"><color rgb="FFD5E5E3"/></top><bottom style="thin"><color rgb="FFD5E5E3"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+[0,3].map(fill=>'<xf numFmtId="0" fontId="0" fillId="'+fill+'" borderId="1" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>').join('')+[0,3].map(fill=>'<xf numFmtId="10" fontId="0" fillId="'+fill+'" borderId="1" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>').join('')+'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+ const files={'[Content_Types].xml':xmlHead+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>',
+ '_rels/.rels':xmlHead+'<Relationships xmlns="'+PKG+'"><Relationship Id="rId1" Type="'+REL+'/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+ 'xl/workbook.xml':xmlHead+'<workbook xmlns="'+NS+'" xmlns:r="'+REL+'"><sheets>'+sheets.map((s,i)=>'<sheet name="'+s.name+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>',
+ 'xl/_rels/workbook.xml.rels':xmlHead+'<Relationships xmlns="'+PKG+'">'+sheets.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+REL+'/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="'+REL+'/styles" Target="styles.xml"/></Relationships>',
+ 'xl/styles.xml':styles};
+ for(const [i,s] of sheets.entries()){
+  const intro=['HVA - EPS | '+s.title,'TRƯỜNG THPT HÒA VANG | '+model.scope+' | '+model.start+' đến '+model.end,'Dữ liệu lịch sử chưa xác minh; chưa đủ căn cứ xác định hạn mức. Cộng kỳ = lượt người-tháng. Ô trống: chưa có dữ liệu hoặc mẫu số bằng 0.'];
+  const top=intro.map((v,j)=>'<row r="'+(j+1)+'" ht="'+(j===0?30:23)+'" customHeight="1">'+cell('A'+(j+1),v,j===0?6:0)+'</row>').join('');
+  const header='<row r="4" ht="34" customHeight="1">'+model.headers.map((v,j)=>cell(String.fromCharCode(65+j)+'4',v,1)).join('')+'</row>';
+  const body=s.rows.map((r,j)=>'<row r="'+(j+5)+'" ht="32" customHeight="1">'+r.map((v,k)=>{const ref=String.fromCharCode(65+k)+(j+5),style=(k>=7&&k<=12?4:2)+(j%2);return v===null?'<c r="'+ref+'" s="'+style+'"/>':typeof v==='number'?'<c r="'+ref+'" s="'+style+'"><v>'+v+'</v></c>':cell(ref,v,style);}).join('')+'</row>').join('');
+  files['xl/worksheets/sheet'+(i+1)+'.xml']=xmlHead+'<worksheet xmlns="'+NS+'"><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+[36,26,13,12,12,12,12,15,15,15,15,14,17,16,32].map((w,k)=>'<col min="'+(k+1)+'" max="'+(k+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+top+header+body+'</sheetData><autoFilter ref="A4:O'+(s.rows.length+4)+'"/><mergeCells count="3"><mergeCell ref="A1:O1"/><mergeCell ref="A2:O2"/><mergeCell ref="A3:O3"/></mergeCells></worksheet>';
+ }
+ return zipStore(files);
+}
