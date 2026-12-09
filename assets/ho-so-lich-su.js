@@ -187,3 +187,40 @@ export function personalHistoryModel(person){
  return model;
 }
 export function makePersonalHistoryXlsx(person){return makeHistoryWorkbook(personalHistoryModel(person));}
+
+
+export const historyGroupLabels={CBQL:'Cán bộ quản lý',GV:'Giáo viên',NV:'Nhân viên'};
+export function historyScopedAggregate(people,months,kind,selection=''){
+ if(!Array.isArray(people)||!Array.isArray(months)||!months.length||!['school','unit','group'].includes(kind))throw Error('Dữ liệu thống kê không hợp lệ.');
+ if(new Set(people.map(p=>String(p.id))).size!==people.length)throw Error('Trùng mã nhân sự.');
+ if(kind==='group'&&people.some(p=>typeof p.group!=='string'))throw Error('Cần cập nhật Backend để thống kê nhóm đánh giá.');
+ const keys=['HTXSNV','HTTNV','HTNV','KHTNV','total','conflicts','invalid'];
+ const empty=month=>({month,hasData:false,...Object.fromEntries(keys.map(k=>[k,0]))});
+ const school=months.map(empty),buckets=new Map();
+ const bucket=name=>{if(!buckets.has(name))buckets.set(name,months.map(empty));return buckets.get(name);};
+ const add=(a,b)=>{a.hasData||=b.hasData;for(const k of keys)a[k]+=b[k];};
+ for(const p of people){
+  const group=historyGroupLabels[p.group]||'Chưa xác định nhóm';
+  const currentUnit=p.unit||'Chưa xác định tổ / bộ phận';
+  const defaultName=kind==='group'?group:currentUnit;
+  if(!selection||selection===defaultName)bucket(defaultName);
+  const rows=personalHistoryRows(p);
+  for(const [i,m] of months.entries()){
+   const row=rows.find(r=>r.month===m);if(!row)continue;
+   const record=p.months.find(r=>r.month===m);
+   const name=kind==='group'?group:(record?.unit||currentUnit);
+   if(selection&&selection!==name)continue;
+   add(school[i],row);add(bucket(name)[i],row);
+  }
+ }
+ return {scope:'UNIT_AUTHORIZED',school,eligibleUnits:[...buckets.keys()],units:[...buckets].map(([unit,months])=>({unit,months})),official:false};
+}
+export function makeScopedHistoryXlsx(data,kind,scopeLabel){
+ const model=historyReportModel(data),old=model.scope;model.scope=scopeLabel;
+ if(kind==='group')model.headers[0]='Nhóm đánh giá';
+ for(const s of model.sheets){
+  if(kind==='group')s.title=s.title.replace(/TỔ \/ BỘ PHẬN|TỪNG TỔ/g,'NHÓM ĐÁNH GIÁ');
+  s.rows=s.rows.map(r=>r[0]===old?[scopeLabel,...r.slice(1)]:r);
+ }
+ return makeHistoryWorkbook(model);
+}

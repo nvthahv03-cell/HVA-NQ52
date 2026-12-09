@@ -195,13 +195,13 @@ function epsHistoryPeoplePeriod_(u,p){
   const key=JSON.stringify([id,month]);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(r);
  }
  const classes=['HTXSNV','HTTNV','HTNV','KHTNV'];
- const people=[...scope].map(([id,t])=>({id,name:String(t.name||''),unit:String(t.unit||''),months:months.map(month=>{
+ const people=[...scope].map(([id,t])=>({id,name:String(t.name||''),unit:String(t.unit||''),group:String(t.group||''),months:months.map(month=>{
   const rows=buckets.get(JSON.stringify([id,month]))||[];
   if(!rows.length)return {month,status:'MISSING',classification:null};
   if(rows.length!==1)return {month,status:'CONFLICT',classification:null};
   const r=rows[0];let classification=null;try{classification=nqJSON_(r.data).classification;}catch(_){}
   if(String(r.state)!=='IMPORTED_UNVERIFIED'||!classes.includes(classification))return {month,status:'INVALID',classification:null};
-  return {month,status:'RECORDED',classification};
+  return {month,status:'RECORDED',classification,unit:String(r.unit||t.unit||'Chưa xác định')};
  })})).sort((a,b)=>a.id===self?-1:b.id===self?1:a.unit.localeCompare(b.unit,'vi')||a.name.localeCompare(b.name,'vi'));
  return {start,end,people,official:false,source:'IMPORTED_UNVERIFIED'};
 }
