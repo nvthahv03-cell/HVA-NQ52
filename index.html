@@ -415,6 +415,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:650px){#workspaceBody .eps-review-tabs{grid-template-columns:1fr}#workspaceBody .eps-review-banner{padding:16px}#workspaceBody .eps-review-banner h2{font-size:19px}}
 
 #workspaceBody .eps-nq52-panel h3,#workspaceBody .eps-nq52-panel h4{color:#5142A6}#workspaceBody .eps-nq52-panel .nq-table th{background:#5142A6;color:#fff}#workspaceBody .eps-nq-warning{color:#a32822!important;font-weight:650}
+
+#workspaceBody .eps-team-card{border:1px solid #c7d6ef;box-shadow:0 3px 12px rgba(30,78,216,.06)}
+#workspaceBody .eps-team-card h3{color:#1e4ed8;font-size:19px}
+#workspaceBody .eps-team-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+#workspaceBody .eps-team-toolbar button{font:inherit;font-weight:700;font-size:14px;border-radius:8px;padding:11px 15px;cursor:pointer;min-height:42px;border:1px solid #1e4ed8}
+#workspaceBody .eps-team-primary{background:#1e4ed8;color:#fff}
+#workspaceBody .eps-team-secondary{background:#fff;color:#1e4ed8}
+#workspaceBody .eps-team-toolbar button:disabled{opacity:.5;cursor:not-allowed}
+#workspaceBody .eps-team-toolbar select{max-width:300px;min-height:42px;border:1px solid #aebdd8;border-radius:8px;padding:8px;color:#17385c;background:white}
+#workspaceBody .eps-team-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+#workspaceBody .eps-team-table textarea{width:100%;min-width:100px;padding:7px;box-sizing:border-box;border:1px solid #bbcce0;border-radius:5px;resize:vertical}
+#workspaceBody .eps-team-table select{min-width:86px;width:100%;padding:6px;border:1px solid #bbcce0;border-radius:5px;background:white}
+#workspaceBody .eps-team-card>div>label{display:grid;gap:6px;margin:12px 0}
+#workspaceBody .eps-team-card>div>label>textarea{width:100%;padding:8px;border:1px solid #bbcce0;border-radius:6px;box-sizing:border-box}
+#workspaceBody .eps-team-status{font-weight:650;color:#1e4ed8}
+@media(max-width:680px){#workspaceBody .eps-team-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style></head>
 <body>
 <section id="auth" class="dtht-auth" aria-label="Đăng nhập HVA - EPS">
@@ -815,6 +832,82 @@ function epsRenderNq52Pilot(panel,model,pilot){
  const c=el('details','','workspace-record');c.append(el('summary','Đề xuất rà soát thử nghiệm thuộc phạm vi VC/CC'));c.append(el('p','Số liệu thử nghiệm riêng, kế thừa từ EPS; không cộng trùng với bảng đề xuất đã ghi nhận.','workspace-note'));const t=el('table','','nq-table eps-proposal-compact'),h=el('thead'),r=el('tr'),b=el('tbody');['Tổ / bộ phận','Hồ sơ thử',...keys].forEach(v=>r.append(el('th',v)));h.append(r);t.append(h);for(const [name,v] of byUnit){const tr=el('tr');[name,v.n,...keys.map(k=>v.proposed[k])].forEach(x=>tr.append(el('td',String(x))));b.append(tr);}t.append(b);c.append(t);panel.append(c);
 }
 
+
+function epsTeamWorkspace(month,user,token,current){
+ const card=recordCard('TRỢ LÝ EPS – RÀ SOÁT VÀ ĐỀ XUẤT TOÀN TỔ');card.classList.add('eps-team-card');
+ const intro=el('p','Đọc các hồ sơ tự đánh giá đã gửi nội bộ trong phạm vi tổ. Trợ lý kiểm tra minh chứng theo quy tắc, chưa sử dụng AI tạo sinh và không tự chọn người xuất sắc. TTCM tự xác định mức đề xuất, ghi căn cứ và gửi BGH.','workspace-note');card.append(intro);
+ const bar=el('div','','eps-team-toolbar'),open=el('button','✦ MỞ TRỢ LÝ EPS – RÀ SOÁT TOÀN TỔ','eps-team-primary'),unit=el('select'),load=el('button','ĐỌC HỒ SƠ TỔ','eps-team-secondary'),status=el('p','Chọn mở Trợ lý để xem các tổ được cấp quyền.','eps-team-status'),body=el('div');
+ for(const b of [open,load])b.type='button';unit.setAttribute('aria-label','Chọn tổ / bộ phận');unit.hidden=load.hidden=true;bar.append(open,unit,load);card.append(bar,status,body);
+ let seq=0,list=null,info=null,busy=false;
+ const valid=()=>current()&&card.isConnected;
+ const request=(a,p={})=>api(a,{token,month,...p});
+ function error(e){status.textContent=e.message==='UNKNOWN_ACTION'?'Cần triển khai Backend Apps Script phiên bản có nghiệp vụ đề xuất tổ.':workError(e);status.classList.add('eps-nq-warning');}
+ function state(s){status.textContent=s;status.classList.remove('eps-nq-warning');}
+ async function initialize(){
+  if(busy)return;busy=true;open.disabled=true;const n=++seq;state('Đang tải danh mục tổ – Thầy/cô vui lòng không thao tác!');
+  try{const v=await request('getTeamUnits');if(!valid()||n!==seq)return;if(v.version!=='EPS-TEAM-1'||v.month!==month||!Array.isArray(v.units))throw Error('SERVER_ERROR');list=v;unit.replaceChildren();for(const name of v.units){const submitted=v.submitted?.some(x=>x.unit===name),o=el('option',name+(submitted?' · Đã gửi BGH':''));o.value=name;unit.append(o);}unit.hidden=load.hidden=false;if(!v.units.length){state('Không có tổ trong phạm vi quản lý.');return;}if(v.units.includes(user.unit))unit.value=user.unit;state('Đã tải danh mục. Chọn tổ để rà soát.');}
+  catch(e){if(valid()&&n===seq)error(e);}finally{busy=false;if(valid())open.disabled=false;}
+  if(valid()&&list?.units?.length)await readTeam();
+ }
+ async function readTeam(){
+  if(busy||!unit.value)return;busy=true;const n=++seq;load.disabled=unit.disabled=open.disabled=true;info=null;body.replaceChildren();state('Đang rà soát hồ sơ toàn tổ – Thầy/cô vui lòng không thao tác!');
+  try{const v=await request('getTeamReview',{unit:unit.value});if(!valid()||n!==seq)return;if(v.version!=='EPS-TEAM-1'||v.month!==month||v.unit!==unit.value||v.official!==false||!Array.isArray(v.items))throw Error('SERVER_ERROR');info=v;render(v);}
+  catch(e){if(valid()&&n===seq)error(e);}finally{busy=false;if(valid()){load.disabled=unit.disabled=open.disabled=false;}}
+ }
+ function render(v){
+  body.replaceChildren();const ready=v.items.filter(x=>x.ready).length,targets=v.items.filter(x=>!x.separate),submitted=v.saved?.state==='SUBMITTED_INTERNAL',editable=v.canSubmit&&!submitted;
+  const savedEntries=new Map((v.saved?.entries||[]).map(x=>[String(x.id),x]));
+  state(v.unit+' · '+ready+'/'+v.items.length+' hồ sơ đã gửi, còn hiệu lực'+(submitted?' · Đã gửi BGH':v.saved?' · Có bản nháp':''));
+  if(v.saved&&!v.saved.fresh)body.append(el('p','Hồ sơ nguồn hoặc danh sách tổ đã thay đổi sau khi lập đề xuất. Không sử dụng bảng cũ làm kết quả; cần đối chiếu lại.','workspace-note eps-nq-warning'));
+  if(submitted)body.append(el('p','Đã gửi BGH lúc '+v.saved.at+' · Bảng đề xuất nội bộ đã khóa. Chưa phải quyết định xếp loại.','workspace-note'));
+  const keys=['HTXSNV','HTTNV','HTNV','KHTNV'],counts=el('div','','eps-team-counts'),table=el('table','','nq-table eps-proposal-compact eps-team-table'),head=el('thead'),hr=el('tr'),tb=el('tbody'),wrap=el('div','','nq-table-wrap');
+  ['STT','Họ và tên','Hồ sơ','GV tự đề xuất','Trợ lý: căn cứ cần rà soát','TTCM đề xuất','Lý do / nhận xét'].forEach(h=>hr.append(el('th',h)));head.append(hr);table.append(head,tb);body.append(counts);
+  const fields=[];
+  v.items.forEach((x,i)=>{
+   const row=el('tr'),prior=savedEntries.get(String(x.id)),same=prior&&prior.reportId===x.reportId&&prior.fingerprint===x.fingerprint;
+   const flags={MISSING:'Chưa có hồ sơ',DRAFT:'Chưa gửi nội bộ',STALE:'Hồ sơ đã sửa – cần gửi lại',CONFLICT:'Trùng hồ sơ',OUT_OF_SCOPE:'Ngoài quyền',READY:'Đã gửi nội bộ'};
+   [i+1,x.name,flags[x.status]||x.status,classLabels[x.selfClass]||'—'].forEach(t=>row.append(el('td',String(t))));
+   const evidence=el('td');
+   if(x.ready){const d=el('details'),b=x.brief;d.append(el('summary',b?b.withEvidence+'/'+b.total+' nhiệm vụ có khai minh chứng; '+b.needsReview+' cần rà soát':(x.tasks?.length||0)+' nhiệm vụ tự khai'));if(x.comment)d.append(el('p',x.comment));for(const t of x.tasks||[]){const r=el('div','','workspace-record');fieldLine(r,'Nhiệm vụ '+t.row,t.title);fieldLine(r,'Kết quả',t.result);fieldLine(r,'Chất lượng tự khai',t.quality);fieldLine(r,'Trạng thái',t.status);fieldLine(r,'Minh chứng',t.hasEvidence?'Có khai, chưa xác minh':'Chưa khai');d.append(r);}if(b)renderEvidenceBrief(d,b);evidence.append(d);}
+   else evidence.append(el('span','Chưa đủ hồ sơ'));
+   row.append(evidence);const choice=el('td'),reasonCell=el('td');
+   if(x.separate){choice.append(el('span','BGH xét riêng'));reasonCell.append(el('span','Không tự xét tổ trưởng'));}
+   else if(editable&&x.ready){
+    const s=el('select');s.setAttribute('aria-label','Mức đề xuất – '+x.name);for(const [value,label] of [['','Chưa chọn'],...keys.map(k=>[k,k])]){const o=el('option',label);o.value=value;s.append(o);}
+    s.value=same?prior.classification:'';const reason=el('textarea');reason.rows=2;reason.maxLength=1000;reason.placeholder='Căn cứ đề xuất';reason.setAttribute('aria-label','Lý do – '+x.name);reason.value=same?prior.reason:'';
+    choice.append(s);reasonCell.append(reason);fields.push({id:String(x.id),s,reason});s.onchange=refreshCounts;reason.oninput=refreshCounts;
+   }else{choice.append(el('span',prior?classLabels[prior.classification]||prior.classification:'Chưa đề xuất'));reasonCell.append(el('span',prior?.reason||'—'));}
+   row.append(choice,reasonCell);tb.append(row);
+  });wrap.append(table);body.append(wrap);
+  const comment=el('textarea');comment.rows=3;comment.maxLength=2000;comment.placeholder='Nhận xét chung của tổ và căn cứ thống nhất';comment.value=v.saved?.comment||'';comment.disabled=!editable;const cl=el('label','Nhận xét chung của tổ');cl.append(comment);body.append(cl);
+  const actions=el('div','','eps-team-toolbar'),save=el('button','LƯU NHÁP ĐỀ XUẤT','eps-team-secondary'),send=el('button','✓ CHỐT ĐỀ XUẤT – GỬI BGH','eps-team-primary');save.type=send.type='button';if(editable){actions.append(save,send);body.append(actions);}else body.append(el('p','Tài khoản BGH tra cứu đề xuất của tổ tại đây; không thay tổ trưởng lập hoặc chốt đề xuất.','workspace-note'));
+  const collect=()=>fields.filter(f=>f.s.value&&f.reason.value.trim()).map(f=>({id:f.id,classification:f.s.value,reason:f.reason.value.trim()}));
+  function refreshCounts(){
+   const vals=editable?fields.filter(f=>f.s.value).map(f=>f.s.value):(v.saved?.entries||[]).map(f=>f.classification);
+   counts.replaceChildren();for(const [k,n] of [['Tổng tổ viên',v.items.length],['Đã gửi hồ sơ',ready],...keys.map(k=>[k,vals.filter(x=>x===k).length]),['Chưa chọn',Math.max(0,targets.length-vals.length)],['BGH xét riêng',v.items.filter(x=>x.separate).length]]){const b=el('div','','eps-personal-metric');b.append(el('span',k),el('strong',String(n)));counts.append(b);}
+   save.disabled=!editable||busy;send.disabled=!editable||busy||targets.some(t=>!t.ready)||collect().length!==targets.length||!targets.length||!comment.value.trim();
+  }
+  comment.oninput=refreshCounts;
+  async function persist(step){
+   if(busy||!valid()||!editable||info!==v)return;
+   if(fields.some(f=>f.s.value&&!f.reason.value.trim()||!f.s.value&&f.reason.value.trim())){state('Cần chọn mức và ghi đủ lý do cho các dòng đã nhập.');return;}
+   if(step==='SUBMIT'&&!confirm('Chốt bảng đề xuất của '+v.unit+' và gửi BGH? Bảng sẽ khóa; đây không phải kết luận chính thức.'))return;
+   busy=true;save.disabled=send.disabled=load.disabled=unit.disabled=open.disabled=true;state('Đang lưu đề xuất – Thầy/cô vui lòng không thao tác!');
+   try{await request('saveTeamProposal',{unit:v.unit,step,fingerprint:v.fingerprint,entries:collect(),comment:comment.value.trim()});if(!valid())return;state(step==='SUBMIT'?'Đã gửi BGH.':'Đã lưu nháp.');busy=false;await readTeam();}
+   catch(e){if(valid())error(e);}finally{busy=false;if(valid()){load.disabled=unit.disabled=open.disabled=false;refreshCounts();}}
+  }
+  save.onclick=()=>persist('SAVE');send.onclick=()=>persist('SUBMIT');refreshCounts();
+ }
+ open.onclick=initialize;load.onclick=readTeam;unit.onchange=()=>{info=null;body.replaceChildren();state('Bấm Đọc hồ sơ tổ để tải danh sách mới.');};
+}
+function epsInternalSelfSend(parent,user,report,ctx){
+ if(!['GV','NV'].includes(user.group))return;
+ const box=localCard(parent,'GỬI HỒ SƠ ĐÁNH GIÁ NỘI BỘ');
+ const sent=report?.data?.internalSubmission;
+ box.append(el('p',sent?'Đã có lần gửi hồ sơ nội bộ. Nếu thay đổi nội dung, hãy lưu rồi gửi lại để TTCM nhận phiên bản mới.':'Hoàn thiện và lưu cả Tự báo cáo, Tự đánh giá trước khi gửi. Đây không phải nộp kết quả chính thức theo NQ52.','workspace-note'));
+ actionButton(box,'GỬI HỒ SƠ NỘI BỘ ĐẾN TTCM / TTVP',async()=>{if(!confirm('Gửi phiên bản hồ sơ đã lưu đến người quản lý để rà soát nội bộ?'))return;await ctx.write('submitInternalSelf',{},'Đã ghi nhận gửi hồ sơ đánh giá nội bộ.');});
+}
+
 function epsReviewNavigation(month){
  const host=$('workspaceBody'),nav=el('section','','eps-review-nav');
  nav.dataset.view='internal';
@@ -1129,6 +1222,7 @@ async function loadModule(message=''){
       const rows=await read('listReports');if(!current())return;
       if(id==='05'){
         const nqPanel=epsReviewNavigation(month);let nqModel=null;
+        epsTeamWorkspace(month,u,token,current);
         try{const summary=await read('getMonthlySummary');if(!current())return;epsPlanningWorkspace(summary,month,u);epsProposalWorkspace(summary,month);nqModel=epsRenderNq52(nqPanel,summary.nq52Preview,month);}catch(e){if(!current())return;workspaceNote('Không tải được bảng tổng hợp đề xuất tháng: '+workError(e));if(!nqModel)epsRenderNq52(nqPanel,null,month);}
         const items=rows.filter(x=>String(x.userId)!==String(u.id)&&['SUBMITTED','REVIEWED'].includes(x.state));
         if(items.length){const details=el('details','','workspace-record');details.append(el('summary','Hồ sơ đã gửi / đã rà soát ('+items.length+')'));$('workspaceBody').append(details);items.forEach(r=>details.append(reportCard(r,true)));}
@@ -1144,7 +1238,7 @@ async function loadModule(message=''){
           const module=await import('./assets/tu-bao-cao.js?v=4');if(!current())return;
           await module.openMonthlyReport($('workspaceBody'),{user:u,month,report,tasks,ready:monthlyDraftReady,write:ctx.write,current,navigate:(id)=>{selectedModule=id;render();},errorText:workError});
         }else {
-          const tasks=ownRecords(await read('listTasks'),u);if(!current())return;const profile=leadershipReady?await read('assessmentProfile'):{form:u.group==='CBQL'?'M5A':'M03'};if(!current())return;if(['M02','M5A'].includes(profile.form)){const m=await import('./assets/tu-danh-gia-quan-ly.js?v=1');if(!current())return;m.openLeadershipDraft($('workspaceBody'),{user:u,month,report,tasks,profile,ready:leadershipReady,write:ctx.write,errorText:workError});if(current())$('workspaceStatus').textContent=message||'Đã tải biểu mẫu quản lý.';return;}if(profile.form!=='M03'){workspaceNote('Chưa xác định biểu mẫu theo chức vụ pháp lý. Liên hệ quản trị.');return;}const helper=await import('./assets/tu-bao-cao.js?v=4');if(!current())return;originalEvaluationWorkspace($('workspaceBody'),u,month,report,tasks,ctx,helper.summarizeMonthlyDraft,helper.reviewMonthlyDraft,helper.reviewProposedClass);
+          const tasks=ownRecords(await read('listTasks'),u);if(!current())return;const profile=leadershipReady?await read('assessmentProfile'):{form:u.group==='CBQL'?'M5A':'M03'};if(!current())return;if(['M02','M5A'].includes(profile.form)){const m=await import('./assets/tu-danh-gia-quan-ly.js?v=1');if(!current())return;m.openLeadershipDraft($('workspaceBody'),{user:u,month,report,tasks,profile,ready:leadershipReady,write:ctx.write,errorText:workError});epsInternalSelfSend($('workspaceBody'),u,report,ctx);if(current())$('workspaceStatus').textContent=message||'Đã tải biểu mẫu quản lý.';return;}if(profile.form!=='M03'){workspaceNote('Chưa xác định biểu mẫu theo chức vụ pháp lý. Liên hệ quản trị.');return;}const helper=await import('./assets/tu-bao-cao.js?v=4');if(!current())return;originalEvaluationWorkspace($('workspaceBody'),u,month,report,tasks,ctx,helper.summarizeMonthlyDraft,helper.reviewMonthlyDraft,helper.reviewProposedClass);epsInternalSelfSend($('workspaceBody'),u,report,ctx);
         }
       }
     }else if(id==='06'){
