@@ -141,3 +141,39 @@ function nqSaveMonthlyDraft_(u,p){
 }
 
 // ===== END SOURCE: 08_BAO_CAO.gs =====
+
+
+function epsHistoryPeriodCounts_(records,start,end){
+  const valid=m=>typeof m==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(m);
+  if(!valid(start)||!valid(end)||start>end||start.slice(0,4)!==end.slice(0,4))throw Error('INVALID_MONTH');
+  const classes=['HTXSNV','HTTNV','HTNV','KHTNV'],months=[];
+  for(let i=Number(start.slice(5));i<=Number(end.slice(5));i++)months.push(start.slice(0,4)+'-'+String(i).padStart(2,'0'));
+  const init=()=>({HTXSNV:0,HTTNV:0,HTNV:0,KHTNV:0,conflicts:0,invalid:0});
+  const totals=new Map(months.map(m=>[m,init()])),units=new Map(),keys=new Map();
+  for(const r of records){
+    if(!totals.has(r.month)||!r.userId)continue;
+    const k=JSON.stringify([r.month,r.userId]);if(!keys.has(k))keys.set(k,[]);keys.get(k).push(r);
+  }
+  function bucket(unit,month){if(!units.has(unit))units.set(unit,new Map(months.map(m=>[m,init()])));return units.get(unit).get(month);}
+  for(const arr of keys.values()){
+    const r=arr[0],t=totals.get(r.month),unit=String(r.unit||'Chưa xác định tổ / bộ phận'),u=bucket(unit,r.month);
+    if(arr.length!==1){t.conflicts++;u.conflicts++;continue;}
+    if(r.state!=='IMPORTED_UNVERIFIED'||!classes.includes(r.classification)){t.invalid++;u.invalid++;continue;}
+    t[r.classification]++;u[r.classification]++;
+  }
+  function present(m,c){const total=classes.reduce((n,k)=>n+c[k],0);return {month:m,...c,total,hasData:total>0||c.conflicts>0||c.invalid>0};}
+  return {months,school:months.map(m=>present(m,totals.get(m))),units:[...units].sort((a,b)=>a[0].localeCompare(b[0],'vi')).map(([unit,byMonth])=>({unit,months:months.map(m=>present(m,byMonth.get(m)))})),official:false,source:'IMPORTED_UNVERIFIED'};
+}
+function nqHistoryPeriod_(u,p){
+  if(!['BGH','DECIDER','TTCM','TTVP'].some(role=>nqHas_(u,role)))nqError_('FORBIDDEN');
+  const start=nqMonth_(p.start),end=nqMonth_(p.end);
+  if(start>end||start.slice(0,4)!==end.slice(0,4))nqError_('INVALID_MONTH');
+  const people=nqRows_('NQ52_USERS'),scope=new Map(people.filter(t=>nqCanManageTarget_(u,t)||nqHas_(u,'DECIDER')&&String(t.group)!=='CBQL'&&!nqOwned_(u,{userId:t.id})).map(t=>[String(t.id),t]));
+  // Retain existing record-level authorization. Do not expand authority for CBQL.
+  const records=nqRows_('NQ52_HISTORY').filter(r=>String(r.month)>=start&&String(r.month)<=end&&scope.has(String(r.userId))&&nqCanRead_(u,r)).map(r=>({month:String(r.month),userId:String(r.userId),unit:String(r.unit),state:String(r.state),classification:nqJSON_(r.data).classification}));
+  const result=epsHistoryPeriodCounts_(records,start,end);
+  result.scope=nqHas_(u,'BGH')||nqHas_(u,'DECIDER')?'SCHOOL_AUTHORIZED':'UNIT_AUTHORIZED';
+  result.eligibleUnits=[...new Set([...scope.values()].map(t=>String(t.unit)))].sort((a,b)=>a.localeCompare(b,'vi'));
+  result.notes='Hồ sơ nhập lịch sử chưa xác minh; không phải kết quả chính thức, không dùng làm hạn mức. Phạm vi theo quyền hiện hành; CBQL chưa có luồng thẩm quyền riêng.';
+  return result;
+}

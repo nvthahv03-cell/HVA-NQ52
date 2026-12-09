@@ -56,6 +56,7 @@ function doPost(e){
         case 'listMeetings':return nqListMeetings_(u,p);
         case 'createMeetingDraft':return nqCreateMeeting_(u,p);
         case 'listHistory':return nqListRecords_(u,p,'NQ52_HISTORY');
+        case 'getHistoryPeriod':return nqHistoryPeriod_(u,p);
         case 'importHistory':return nqImportHistory_(u,p);
         case 'getMonthlySummary':return nqSummary_(u,p);
         default:nqError_('UNKNOWN_ACTION');
