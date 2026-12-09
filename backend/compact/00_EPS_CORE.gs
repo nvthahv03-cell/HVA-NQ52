@@ -95,17 +95,18 @@ function nqPwdPolicy_(p){return typeof p==='string'&&p.length>=6&&p.length<=128&
 function nqPwdNew_(id,password,old){const salt=nqId_()+nqId_();return {...(old||{}),id,salt,hash:nqPwdHash_(password,salt,NQ52_PWD_ROUNDS),rounds:NQ52_PWD_ROUNDS,version:nqId_(),updatedAt:nqNow_()};}
 function nqFindSession_(token){
   if(typeof token!=='string'||token.length!==72)nqError_('AUTH_REQUIRED');
-  const s=nqRows_('NQ52_SESSIONS').find(x=>x.id===nqDigest_(token));
+  const s=nqRows_('NQ52_SESSIONS').find(x=>x.id===epsSessionId_(token));
   if(!s||nqBool_(s.revoked)||Number(s.expiresAt)<=Date.now())nqError_('AUTH_REQUIRED');
   return s;
 }
 function nqAuth_(token,allowChange){
-  const s=nqFindSession_(token),u=nqUser_(s.userId);
+  const s=nqFindSession_(token),u=epsAuthMode_()==='EDOS_SHARED'?epsSharedUser_(epsSharedIdentity_(token),s.userId):nqUser_(s.userId);
   if(!nqActive_(u))nqError_('AUTH_REQUIRED');
   if(!allowChange&&nqBool_(u.mustChange))nqError_('PASSWORD_CHANGE_REQUIRED');
   return u;
 }
 function nqLogin_(p){
+  if(epsAuthMode_()==='EDOS_SHARED')return epsSharedLogin_(p);
   const timing={};const started=Date.now();
   const username=nqText_(p.username,100,true).toLowerCase(),password=nqTextRawPassword_(p.password);
   if(nqProp_('NQ52_AUTH_MODE')!=='LOCAL_PILOT')nqError_('CONFIG_REQUIRED');
@@ -129,6 +130,7 @@ function nqLogin_(p){
 function nqTextRawPassword_(v){if(typeof v!=='string'||!v.length||v.length>256)nqError_('INVALID_CREDENTIALS');return v;}
 function nqRevokeAll_(id){nqRows_('NQ52_SESSIONS').filter(s=>String(s.userId)===String(id)&&!nqBool_(s.revoked)).forEach(s=>{s.revoked=true;nqWrite_('NQ52_SESSIONS',s);});}
 function nqChangePassword_(p){
+  if(epsAuthMode_()==='EDOS_SHARED')return epsSharedChange_(p);
   const old=nqTextRawPassword_(p.oldPassword),next=nqTextRawPassword_(p.newPassword);
   if(!nqPwdPolicy_(next)||next===old)nqError_('PASSWORD_POLICY');
   // Verify and derive outside lock; check credential version again under lock.
@@ -400,3 +402,66 @@ function nq52ProjectFolders_(root) {
 }
 
 // ===== END SOURCE: 03_SETUP.gs =====
+
+// ===== EDOS shared authentication (staged; no auto-activation) =====
+const EPS_EDOS_AUTH_URL_='https://script.google.com/macros/s/AKfycbzZBemNxnkqhIT2iz0CdtdFJqhlOu8LgZMzmnNjMxSGZRrz-ULuvEZb7MbKoufelWNY/exec';
+function epsAuthMode_(){
+  const m=PropertiesService.getScriptProperties().getProperty('NQ52_AUTH_MODE');
+  return ['LOCAL_PILOT','EDOS_SHARED'].includes(m)?m:'LOCKED';
+}
+function epsEdosCall_(action,fields){
+  try{
+    const res=UrlFetchApp.fetch(EPS_EDOS_AUTH_URL_,{method:'post',contentType:'application/json',payload:JSON.stringify({action,...(fields||{})}),followRedirects:true,muteHttpExceptions:true});
+    if(res.getResponseCode()!==200)nqError_('CONFIG_REQUIRED');
+    const x=JSON.parse(res.getContentText());if(!x||typeof x!=='object')nqError_('CONFIG_REQUIRED');return x;
+  }catch(_){nqError_('CONFIG_REQUIRED');}
+}
+function epsEdosReady_(){try{const x=epsEdosCall_('epsAuthHealth');return x.ok===true&&x.success===true&&x.ready===true&&x.version==='EDOS-EPS-SESSION-1';}catch(_){return false;}}
+function epsSharedIdentity_(token){
+  if(typeof token!=='string'||!/^[0-9a-f-]{72}$/i.test(token))nqError_('AUTH_REQUIRED');
+  const x=epsEdosCall_('epsValidateSession',{sessionToken:token});
+  if(x.ok!==true||x.success!==true||x.version!=='EDOS-EPS-SESSION-1'||typeof x.username!=='string'||!x.username||typeof x.mustChange!=='boolean'||/^test_/.test(x.username))nqError_('AUTH_REQUIRED');
+  return {username:x.username.trim().toLowerCase(),mustChange:x.mustChange};
+}
+function epsSessionId_(token){const m=epsAuthMode_();if(m==='LOCKED')nqError_('AUTH_REQUIRED');return nqDigest_(m==='EDOS_SHARED'?'EDOS_SHARED:'+token:token);}
+function epsSharedUser_(identity,userId){
+  const all=nqRows_('NQ52_USERS').filter(u=>String(u.username).trim().toLowerCase()===identity.username);
+  if(all.length!==1||!nqActive_(all[0])||(userId!==undefined&&String(all[0].id)!==String(userId)))nqError_('AUTH_REQUIRED');
+  const u=all[0];
+  // Keep approved EPS roles; never consume roles from browser or EDOS login response.
+  const dir=nq52AccountDirectory_().filter(p=>String(p.id)===String(u.id)&&String(p.username).trim().toLowerCase()===identity.username);
+  if(dir.length!==1||!nq52AccountEligible_(dir[0])||String(dir[0].unit)!==String(u.unit)||String(dir[0].group)!==String(u.group))nqError_('AUTH_REQUIRED');
+  return {...u,mustChange:identity.mustChange};
+}
+function epsSharedLogin_(p){
+  const username=nqText_(p.username,80,true).toLowerCase(),password=nqTextRawPassword_(p.password);
+  if(/^test_/.test(username))nqError_('INVALID_CREDENTIALS');
+  if(!epsEdosReady_())nqError_('CONFIG_REQUIRED');
+  // Avoid forwarding passwords for unmatched / inactive accounts; no login response data stored.
+  const preliminary=nqRows_('NQ52_USERS').filter(u=>String(u.username).trim().toLowerCase()===username&&nqActive_(u));
+  if(preliminary.length!==1)nqError_('INVALID_CREDENTIALS');
+  const x=epsEdosCall_('login',{tenDangNhap:username,matKhau:password});
+  if(x.ok!==true||typeof x.sessionToken!=='string'||typeof x.hetHanLuc!=='number'||!Number.isFinite(x.hetHanLuc)||x.hetHanLuc<=Date.now())nqError_('INVALID_CREDENTIALS');
+  const token=x.sessionToken,identity=epsSharedIdentity_(token);
+  if(identity.username!==username)nqError_('AUTH_REQUIRED');
+  return nqLock_(()=>{if(epsAuthMode_()!=='EDOS_SHARED')nqError_('CONFIG_REQUIRED');const u=epsSharedUser_(identity,preliminary[0].id);
+    const id=epsSessionId_(token);if(nqRows_('NQ52_SESSIONS').some(s=>s.id===id))nqError_('AUTH_REQUIRED');
+    nqWrite_('NQ52_SESSIONS',{id,userId:u.id,expiresAt:Math.min(x.hetHanLuc,Date.now()+6*3600000),revoked:false});
+    nqAudit_(u.id,'EDOS_LOGIN',u.id,{});return {token,user:nqPublic_(u),authMode:'EDOS_SHARED'};
+  });
+}
+function epsSharedChange_(p){
+  const old=nqTextRawPassword_(p.oldPassword),next=nqTextRawPassword_(p.newPassword);
+  if(next.length<6||next.length>24||!/[A-Z]/.test(next)||!/[0-9]/.test(next)||!/[@!]/.test(next)||old===next)nqError_('PASSWORD_POLICY');
+  nqAuth_(p.token,true);
+  const x=epsEdosCall_('changePassword',{sessionToken:p.token,matKhauCu:old,matKhauMoi:next});
+  if(x.ok!==true||x.success!==true||x.passwordChanged!==true||x.sessionRevoked!==true)nqError_('PASSWORD_CHANGE_FAILED');
+  // EDOS version invalidates all old shared sessions even if local revocation fails.
+  nqLock_(()=>{const s=nqFindSession_(p.token);s.revoked=true;nqWrite_('NQ52_SESSIONS',s);});
+  return {loginAgain:true};
+}
+// Editor-only. Does not alter data or enable authentication.
+function EPS_CHECK_EDOS_BRIDGE(){
+  const result={mode:epsAuthMode_(),bridgeReady:epsEdosReady_(),activeAccounts:nqRows_('NQ52_USERS').filter(nqActive_).length};
+  console.log(JSON.stringify(result));return result;
+}
