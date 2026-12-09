@@ -60,6 +60,10 @@ function doPost(e){
         case 'getHistoryPeoplePeriod':return epsHistoryPeoplePeriod_(u,p);
         case 'importHistory':return nqImportHistory_(u,p);
         case 'getMonthlySummary':return nqSummary_(u,p);
+        case 'getTeamUnits':return epsTeamUnits_(u,p);
+        case 'getTeamReview':return epsTeamInfo_(u,p);
+        case 'saveTeamProposal':return epsTeamSave_(u,p);
+        case 'submitInternalSelf':return epsInternalSubmitSelf_(u,p);
         default:nqError_('UNKNOWN_ACTION');
       }
     }));
