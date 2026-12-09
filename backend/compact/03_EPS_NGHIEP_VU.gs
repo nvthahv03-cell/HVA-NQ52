@@ -157,6 +157,74 @@ function epsNq52ScopePreview_(u,month,users,reports){
  return {version:'EPS-NQ52-PREVIEW-1',month,scope,official:false,basis:'CV1757_VC_CC_CURRENT_DIRECTORY',groups:[...map.values()],details,unmatchedActive};
 }
 
+
+const EPS_TEAM_HEADERS_=['key','month','unit','state','by','at','data'];
+function epsTeamSheet_(create){
+ const book=nqBook_();let sh=book.getSheetByName('EPS_TEAM_PROPOSALS');
+ if(!sh&&create){sh=book.insertSheet('EPS_TEAM_PROPOSALS');sh.getRange(1,1,1,EPS_TEAM_HEADERS_.length).setValues([EPS_TEAM_HEADERS_]);sh.setFrozenRows(1);}
+ if(sh&&(sh.getLastRow()<1||sh.getRange(1,1,1,EPS_TEAM_HEADERS_.length).getDisplayValues()[0].some((v,i)=>v!==EPS_TEAM_HEADERS_[i])))nqError_('SCHEMA_MISMATCH');return sh;
+}
+function epsTeamStored_(month){
+ const sh=epsTeamSheet_(false);if(!sh||sh.getLastRow()<2)return [];
+ return sh.getRange(2,1,sh.getLastRow()-1,EPS_TEAM_HEADERS_.length).getDisplayValues().map((a,i)=>({...Object.fromEntries(EPS_TEAM_HEADERS_.map((k,j)=>[k,a[j]])),row:i+2})).filter(x=>x.month===month);
+}
+function epsTeamScope_(u){
+ const full=nqHas_(u,'BGH')||nqHas_(u,'DECIDER'),manager=nqHas_(u,'TTCM')&&String(u.group)==='GV'||nqHas_(u,'TTVP')&&String(u.group)==='NV'&&String(u.unit)==='Văn phòng';
+ if(!full&&!manager)nqError_('FORBIDDEN');
+ const people=nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&['GV','NV'].includes(String(t.group))&&(full||String(t.unit)===String(u.unit)&&String(t.group)===String(u.group)));
+ return {full,manager,people,units:[...new Set(people.map(t=>String(t.unit)))].filter(Boolean).sort()};
+}
+function epsTeamInfo_(u,p){
+ const month=nqMonth_(p.month),scope=epsTeamScope_(u),unit=nqText_(p.unit,150,true);
+ if(!scope.units.includes(unit))nqError_('FORBIDDEN');
+ const people=scope.people.filter(t=>String(t.unit)===unit),reports=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month),records=epsTeamStored_(month).filter(r=>r.unit===unit);
+ if(records.length>1||new Set(people.map(t=>String(t.id))).size!==people.length)nqError_('CONFIG_REQUIRED');
+ const canSubmit=scope.manager&&unit===String(u.unit),items=people.map(t=>{
+  const id=String(t.id),separate=nqHas_(t,'TTCM')||nqHas_(t,'TTVP'),base={id,name:String(t.name),unit,separate,ready:false,status:'MISSING',selfClass:'',reportId:'',fingerprint:'',brief:null,comment:'',tasks:[]};
+  const rr=reports.filter(r=>String(r.userId)===id);if(rr.length!==1)return {...base,status:rr.length?'CONFLICT':'MISSING'};
+  const r=rr[0];if(String(r.unit)!==unit||!nqCanRead_(u,r))return {...base,status:'OUT_OF_SCOPE'};
+  const d=nqJSON_(r.data),pr=d.pilotReview,internal=d.internalSubmission;
+  if(!['SUBMITTED','REVIEWED'].includes(r.state)&&!pr&&!internal)return {...base,status:'DRAFT'};
+  const fingerprint=nqReviewFingerprint_(r,d),freshPilot=!!pr&&pr.fingerprint===fingerprint&&['REQUESTED','REVIEWED','COLLECTIVE_NOTED','DECISION_DRAFT'].includes(pr.state),freshInternal=!!internal&&internal.fingerprint===fingerprint;
+  if(!['SUBMITTED','REVIEWED'].includes(r.state)&&!freshPilot&&!freshInternal)return {...base,status:'STALE'};
+  const tasks=Array.isArray(d.monthlyDraft?.items)?d.monthlyDraft.items:[],brief=typeof nqEvidenceBrief==='function'?nqEvidenceBrief(tasks):null;
+  return {...base,ready:true,status:'READY',selfClass:String(d.self?.proposedClass||''),reportId:String(r.id),fingerprint,brief,comment:[d.self?.strength,d.self?.weakness,d.self?.solution].filter(Boolean).join('\n'),tasks:tasks.map((v,i)=>({row:i+1,title:String(v.title||''),result:String(v.result||''),quality:String(v.selfQuality||''),status:String(v.taskStatus||''),hasEvidence:!!(v.evidenceNote||v.evidenceUrl)}))};
+ });
+ const saved=records.length?{...records[0],data:nqJSON_(records[0].data)}:null;
+ const fingerprint=nqDigest_(JSON.stringify(items.map(x=>[x.id,x.status,x.fingerprint,x.separate]).sort((a,b)=>a[0].localeCompare(b[0]))));
+ return {version:'EPS-TEAM-1',month,unit,units:scope.units,canSubmit,official:false,mode:'RULE_CHECK_NOT_AI',items,fingerprint,saved:saved?{state:saved.state,by:saved.by,at:saved.at,entries:saved.data.entries,comment:saved.data.comment,fresh:saved.data.fingerprint===fingerprint}:null};
+}
+function epsTeamUnits_(u,p){
+ const scope=epsTeamScope_(u),month=nqMonth_(p.month),saved=epsTeamStored_(month).filter(x=>scope.units.includes(x.unit));
+ return {version:'EPS-TEAM-1',month,units:scope.units,submitted:saved.filter(x=>x.state==='SUBMITTED_INTERNAL').map(x=>({unit:x.unit,at:x.at}))};
+}
+function epsInternalSubmitSelf_(u,p){
+ if(!['GV','NV'].includes(String(u.group)))nqError_('FORBIDDEN');
+ const month=nqMonth_(p.month),records=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month&&String(r.userId)===String(u.id));
+ if(records.length!==1)nqError_('INCOMPLETE_REPORT');const r=records[0];nqState_(r,['DRAFT']);if(!nqOwned_(u,r))nqError_('FORBIDDEN');
+ const d=nqJSON_(r.data),profile=nqFormProfile_(u),a=profile.form==='M02'?d.leadershipDraft:d.assessmentDraft;
+ if(!['M02','M03'].includes(profile.form)||!a?.complete||!d.monthlyDraft?.items?.length||d.monthlyDraft.confirmTruth!==true||!d.self?.strength||!d.self?.weakness||!d.self?.solution||!d.self?.proposedClass)nqError_('INCOMPLETE_REPORT');
+ nqClass_(d.self.proposedClass,true);
+ const fingerprint=nqReviewFingerprint_(r,d);if(d.internalSubmission?.fingerprint===fingerprint)return {official:false,alreadySent:true};
+ d.internalSubmission={fingerprint,at:nqNow_(),official:false};if(JSON.stringify(d).length>45000)nqError_('REPORT_TOO_LARGE');nqUpdateRecord_('NQ52_REPORTS',r,d,'DRAFT');nqAudit_(u.id,'INTERNAL_SELF_SUBMIT',r.id,{month,official:false});return {official:false,alreadySent:false};
+}
+function epsTeamSave_(u,p){
+ const info=epsTeamInfo_(u,p);if(!info.canSubmit)nqError_('FORBIDDEN');
+ if(p.fingerprint!==info.fingerprint)nqError_('INVALID_STATE');
+ if(!['SAVE','SUBMIT'].includes(p.step)||!Array.isArray(p.entries)||p.entries.length>150)nqError_('INVALID_INPUT');
+ const targets=info.items.filter(x=>!x.separate),map=new Map(targets.map(x=>[x.id,x])),seen=new Set();
+ const entries=p.entries.map(x=>{if(!x||typeof x.id!=='string'||seen.has(x.id)||!map.has(x.id))nqError_('INVALID_INPUT');seen.add(x.id);const t=map.get(x.id);if(!t.ready)nqError_('INCOMPLETE_REPORT');return {id:x.id,classification:nqClass_(x.classification,true),reason:nqText_(x.reason,1000,true),reportId:t.reportId,fingerprint:t.fingerprint};});
+ const comment=nqText_(p.comment,2000,p.step==='SUBMIT');
+ if(p.step==='SUBMIT'&&(targets.some(t=>!t.ready)||entries.length!==targets.length||!targets.length))nqError_('INCOMPLETE_REPORT');
+ const existing=epsTeamStored_(info.month).filter(r=>r.unit===info.unit);if(existing.length>1)nqError_('CONFIG_REQUIRED');
+ if(existing[0]?.state==='SUBMITTED_INTERNAL')nqError_('INVALID_STATE');
+ const data=JSON.stringify({version:'EPS-TEAM-1',entries,comment,fingerprint:info.fingerprint,official:false});if(data.length>45000)nqError_('REPORT_TOO_LARGE');
+ const sh=epsTeamSheet_(true),state=p.step==='SUBMIT'?'SUBMITTED_INTERNAL':'DRAFT',key=info.month+'|'+info.unit,at=nqNow_();
+ const vals=[key,info.month,info.unit,state,String(u.id),at,data].map(nqCell_);
+ const range=sh.getRange(existing[0]?.row||sh.getLastRow()+1,1,1,vals.length);range.setNumberFormats([vals.map(()=> '@')]);range.setValues([vals]);
+ nqAudit_(u.id,'EPS_TEAM_'+p.step,key,{month:info.month,unit:info.unit,count:entries.length,official:false});return {state,at,count:entries.length,official:false};
+}
+
 function nqSummary_(u,p){
   if(!nqHas_(u,'BGH')&&!nqHas_(u,'TTCM')&&!nqHas_(u,'DECIDER')&&!nqHas_(u,'TTVP'))nqError_('FORBIDDEN');
   const month=nqMonth_(p.month), people=nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&(nqCanManageTarget_(u,t)||nqHas_(u,'DECIDER')&&String(t.group)!=='CBQL'&&String(t.id)!==String(u.id)));
