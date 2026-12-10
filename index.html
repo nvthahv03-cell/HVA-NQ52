@@ -1107,7 +1107,7 @@ function renderPilotReview(info,rows,meetings,ctx,own){
 
 function epsHistoryRatio(n,d){return d>0?(100*n/d).toLocaleString('vi-VN',{maximumFractionDigits:1})+'%':'—';}
 function epsHistoryTable(parent,title,rows,withUnit=false){
- const c=localCard(parent,title),wrap=el('div','','nq-table-wrap'),table=el('table','','nq-table eps-history-table'),head=el('thead'),h=el('tr');
+ const c=localCard(parent,title);if(!rows.length){c.append(el('p','Chưa có dữ liệu trong kỳ tra cứu.','muted'));return c;}const wrap=el('div','','nq-table-wrap'),table=el('table','','nq-table eps-history-table'),head=el('thead'),h=el('tr');
  const cols=[...(withUnit?['Tổ / Bộ phận']:[]),'Tháng','Xuất sắc','Tốt','Hoàn thành','Không HT','Tổng hồ sơ','% XS / Tổng','% Tốt / Tổng','% HT / Tổng','% KHT / Tổng','XS / Tốt','XS / (XS + Tốt)','Cần đối chiếu'];
  cols.forEach(x=>h.append(el('th',x)));head.append(h);table.append(head);const body=el('tbody');
  rows.forEach(r=>{const tr=el('tr');const period=r.month?('Tháng '+r.month.slice(5)+'/'+r.month.slice(0,4)):'Cộng kỳ';const values=[...(withUnit?[r.unit]:[]),period,...(r.hasData?[r.HTXSNV,r.HTTNV,r.HTNV,r.KHTNV,r.total,...['HTXSNV','HTTNV','HTNV','KHTNV'].map(k=>epsHistoryRatio(r[k],r.total)),epsHistoryRatio(r.HTXSNV,r.HTTNV),epsHistoryRatio(r.HTXSNV,r.HTXSNV+r.HTTNV),r.conflicts+r.invalid]:['—','—','—','—','Chưa có dữ liệu','—','—','—','—','—','—','—'])];values.forEach(x=>tr.append(el('td',String(x))));if(!r.month)tr.className='eps-history-total';body.append(tr);});table.append(body);wrap.append(table);c.append(wrap);return c;
