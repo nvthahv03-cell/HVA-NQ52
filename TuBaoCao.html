@@ -10,8 +10,39 @@
 .preview-sheet table{min-width:1200px}.preview-sheet{overflow-x:auto}.preview-sheet th{background:#edf2f7}.report-check-count{color:#173c60;font-weight:650;margin:0 0 8px}.report-task summary:focus-visible{outline:2px solid #185d93;outline-offset:-2px}
 @container(max-width:800px){#steps{grid-template-columns:repeat(2,minmax(0,1fr))}.report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel[data-panel="3"]>div,.panel[data-panel="4"]>div{grid-template-columns:1fr}}
 @container(max-width:480px){.report-grid,.grid-cols-3{grid-template-columns:1fr}.half{grid-column:1/-1}.report-action-buttons{width:100%}.report-action-buttons button{flex:1;min-width:0}.report-actions{position:static}.report-check{flex-wrap:wrap}.report-task-body{padding:12px}}
-.report-issues{margin-top:18px;border-top:1px solid #dce4ed;padding-top:14px}.report-issues h3{font-size:17px}.m01-detail{min-width:1600px!important}.m01-summary{min-width:1100px!important}.m01-sign{min-width:0!important}.m01-sign th{height:90px;border:0!important;background:white!important}.group-label{background:#edf2f7;font-weight:700}</style><main class="page-pad max-w-6xl mx-auto px-5 py-4">
-    <div class="report-intro"><b>Mẫu 01TKNV · Phụ lục III Quyết định 32 (tham chiếu)</b><p>Kiểm tra nhiệm vụ, khai kết quả và minh chứng một lần; dữ liệu đã lưu được chuyển sang Tự đánh giá.</p></div><section class="grid grid-cols-2 md:grid-cols-4 gap-2 no-print" id="steps" aria-label="Các bước tự báo cáo">
+.report-issues{margin-top:18px;border-top:1px solid #dce4ed;padding-top:14px}.report-issues h3{font-size:17px}.m01-detail{min-width:1600px!important}.m01-summary{min-width:1100px!important}.m01-sign{min-width:0!important}.m01-sign th{height:90px;border:0!important;background:white!important}.group-label{background:#edf2f7;font-weight:700}
+/* EPS03: compact monthly report surface; existing data and workflow unchanged. */
+.eps-report-header{background:#1E4ED8;color:#fff;border-radius:12px;padding:17px 20px;margin:0 0 14px;box-shadow:0 3px 10px #1E4ED815}
+.eps-report-header .eps-report-brand{font-size:12px;letter-spacing:.06em;font-weight:750;margin-bottom:6px}
+.eps-report-header h2{font-size:20px;line-height:1.35;color:white;margin:0 0 4px}
+.eps-report-header p{font-size:14px;color:#eef3ff;margin:0 0 6px}
+.eps-report-header b{font-size:12px;color:#e0e8ff;font-weight:550}
+#steps .step{border-radius:9px;padding:10px 12px;background:#fff;color:#314b68}
+#steps .step.active{background:#edf3ff;color:#1745a0;border-color:#8ca9ed;box-shadow:inset 0 -2px #1e4ed8}
+#steps .step.active .step-number{background:#1e4ed8}
+#reportStepHelp{background:#f7f9fc;color:#344c65;padding:9px 12px;line-height:1.45}
+#personName{font-size:18px;color:#1745a0}
+#statusBadge{background:#edf3ff;color:#1745a0;padding:8px 12px;border-radius:7px;border:1px solid #d5e1f7}
+#personGroup{display:inline-block;margin-top:5px;padding:3px 8px;border-radius:6px}
+#workspace .panel h2,#workspace .panel h3{color:#1745a0}
+#workspace .panel[data-panel="1"] .grid-cols-3>div{border:1px solid #dce6f3;background:#f6f9ff;border-radius:9px}
+#workspace .panel[data-panel="1"] .grid-cols-3 .text-xl{color:#1745a0;font-size:28px;line-height:1.3;font-variant-numeric:tabular-nums}
+#sourceList .report-line{border:1px solid #e0e7f1;border-radius:8px;padding:10px 12px;gap:10px}
+#sourceList .report-line>div{flex:1 1 210px;min-width:0}
+#sourceList .report-line button{background:#fff;color:#1745a0;border-color:#b5c8eb;min-height:36px}
+.report-task>summary{background:#f5f8fd;color:#1745a0}
+.report-task[open]{border-color:#b5c8eb}
+.report-section-label{background:#edf3ff;border:0;border-radius:6px;color:#1745a0;padding:8px 10px;margin-top:2px}
+.report-grid .field{border-color:#cbd7e6}.report-grid .field:focus-visible{outline-color:#1e4ed8}
+#summaryCards{display:grid;gap:4px}#summaryCards .report-line{border-bottom:1px solid #e1e8f2;padding:7px 8px;margin:0!important}
+#summaryCards .report-line:nth-child(4),#summaryCards .report-line:nth-child(8),#summaryCards .report-line:nth-child(12){background:#edf3ff;color:#1745a0;border:0;border-radius:6px;font-weight:700}
+#summaryCards .report-line strong{color:#1745a0}
+#reportSave,#addTaskBtn{background:#1e4ed8;border-color:#1e4ed8;color:#fff}
+#reportNext,#reportAssess{background:#edf3ff;border-color:#a8bceb;color:#1745a0}
+.report-actions button:not(:disabled):hover,#sourceList button:not(:disabled):hover{filter:brightness(.96)}
+@container(max-width:480px){.eps-report-header{padding:13px 14px}.eps-report-header h2{font-size:17px}#steps .step{font-size:12px;padding:8px;gap:6px}#workspace .panel[data-panel="1"] .grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#workspace .panel[data-panel="1"] .grid-cols-3>div{padding:8px}#workspace .panel[data-panel="1"] .grid-cols-3 .text-xl{font-size:21px}}
+</style><main class="page-pad max-w-6xl mx-auto px-5 py-4">
+    <div class="report-intro eps-report-header"><div class="eps-report-brand">HVA – EPS</div><h2>TỰ BÁO CÁO KẾT QUẢ THỰC HIỆN NHIỆM VỤ</h2><p>Khai kết quả và minh chứng một lần, dùng lại dữ liệu đã lưu khi tự đánh giá.</p><b>Mẫu 01TKNV · Phụ lục III Quyết định 32 (tham chiếu)</b></div><section class="grid grid-cols-2 md:grid-cols-4 gap-2 no-print" id="steps" aria-label="Các bước tự báo cáo">
       <button class="step active border rounded-xl px-3 py-2.5 text-left text-[11px] font-bold" data-step="1"><span class="step-number">1</span>Kiểm tra nhiệm vụ</button>
       <button class="step border rounded-xl px-3 py-2.5 text-left text-[11px] font-bold bg-white" data-step="2"><span class="step-number">2</span>Khai kết quả</button>
       <button class="step border rounded-xl px-3 py-2.5 text-left text-[11px] font-bold bg-white" data-step="3"><span class="step-number">3</span>Tổng hợp tháng</button>
