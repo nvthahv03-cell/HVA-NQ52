@@ -1007,9 +1007,11 @@ function epsProposalRoster(people,rows,pilot,month){
  const label=el('label','Chọn tổ / bộ phận');label.append(select);controls.append(label);card.append(controls);
  const result=el('div');card.append(result);
  const render=()=>{
-  result.replaceChildren();const t=el('table','','nq-table eps-proposal-compact'),h=el('thead'),tr=el('tr'),body=el('tbody'),wrap=el('div','','nq-table-wrap');
-  ['STT','Họ và tên','Tổ / bộ phận','Trạng thái hồ sơ','Căn cứ tự khai','TTCM đề xuất','Thao tác'].forEach(v=>tr.append(el('th',v)));h.append(tr);t.append(h);
+  result.replaceChildren();
   const list=people.filter(p=>!select.value||String(p.unit)===select.value);
+  if(!list.length){result.append(el('p','Không có tổ viên trong phạm vi được cấp quyền.','workspace-note'));return;}
+  const t=el('table','','nq-table eps-proposal-compact'),h=el('thead'),tr=el('tr'),body=el('tbody'),wrap=el('div','','nq-table-wrap');
+  ['STT','Họ và tên','Tổ / bộ phận','Trạng thái hồ sơ','Căn cứ tự khai','TTCM đề xuất','Thao tác'].forEach(v=>tr.append(el('th',v)));h.append(tr);t.append(h);
   list.forEach((p,i)=>{
    const matches=rows.filter(r=>String(r.userId)===String(p.id)&&String(r.month)===month),r=matches.length===1?matches[0]:null;
    const x=r?pilot?.items?.find(z=>z.own===false&&String(z.id)===String(r.id)):null;
@@ -1027,7 +1029,7 @@ function epsProposalRoster(people,rows,pilot,month){
     if(pilot?.enabled&&x?.canReview&&x.state==='REQUESTED'){const button=el('button','Lập đề xuất thử','ghost');button.type='button';button.onclick=()=>{const target=[...$('workspaceBody').querySelectorAll('[data-eps-pilot-id]')].find(e=>e.dataset.epsPilotId===String(x.id));if(target)target.scrollIntoView({behavior:'smooth',block:'start'});};action.append(button);}
    }else action.append(el('span','Chờ hồ sơ'));
    row.append(action);body.append(row);
-  });t.append(body);wrap.append(t);result.append(wrap);if(!list.length)result.append(el('p','Không có tổ viên trong phạm vi được cấp quyền.','workspace-note'));
+  });t.append(body);wrap.append(t);result.append(wrap);
  };select.onchange=render;render();
 }
 
