@@ -90,6 +90,7 @@ function epsAssignBatch_(u,p){
  p.items.forEach(item=>{
    if(!item||typeof item!=='object'||Array.isArray(item))nqError_('INVALID_INPUT');
    const d=epsAssignmentFields_(u,item,month),k=epsAssignmentKey_(d.title);
+   if(d.category==='C'&&d.milestone.includes('TTCM xác định mốc và sản phẩm cụ thể trước khi phát hành.'))nqError_('INVALID_INPUT');
    if(d.carryFromId){
      const prior=allTasks.find(r=>String(r.id)===d.carryFromId);
      if(!prior||String(prior.month)>=month||prior.state==='CANCELLED')nqError_('INVALID_STATE');
