@@ -722,7 +722,26 @@ function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token){
   const currentMonth=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7);
   const retroMonth=month<currentMonth;
   const duplicate=(p,t)=>plan.some(x=>String(x.userId)===String(p.id)&&x.title.trim().toLowerCase()===t.trim().toLowerCase())||rows.some(x=>String(x.userId)===String(p.id)&&x.state!=='CANCELLED'&&String(x.data?.title||'').trim().toLowerCase()===t.trim().toLowerCase());
-  function suggestA(){if(retroMonth)return;people.filter(p=>p.group==='GV').forEach(p=>assignmentTemplates.filter(t=>t[0]==='A').forEach(t=>{if(!duplicate(p,t[1]))plan.push({userId:p.id,name:p.name,category:'A',title:t[1],deliverable:t[2],acceptance:t[3],deadline:monthEnd,milestone:'',retro:false,source:'Danh mục mẫu GV – TTCM rà soát trước khi phát hành'});}));}
+  function suggestA(){
+    if(retroMonth)return;
+    const unresolved=people.filter(p=>p.group==='GV'&&p.assignmentReady!==true);
+    noteA.textContent=unresolved.length?'Cần đồng bộ hoặc đối chiếu phân công của '+unresolved.length+' GV trước khi tự sinh nhiệm vụ A.':'Danh mục A được đề xuất từ phân công nhân sự đã đồng bộ; TTCM rà soát ngoại lệ.';
+    people.filter(p=>p.group==='GV'&&p.assignmentReady===true).forEach(p=>{
+      const tasks=assignmentTemplates.filter(t=>t[0]==='A').map(t=>t.slice());
+      const add=(title,result,criteria,basis)=>tasks.push(['A',title,result,criteria,basis||'']);
+      const teaching=tasks.find(t=>t[1]==='Thực hiện kế hoạch dạy học');
+      if(teaching)teaching[2]=p.teachingAssignment;
+      add('Sinh hoạt chuyên môn','Thực hiện kế hoạch sinh hoạt tổ '+p.unit,'Đầy đủ nội dung và kết quả theo kế hoạch');
+      if(p.homeroom)add('Công tác chủ nhiệm lớp '+p.homeroom,'Thực hiện công tác chủ nhiệm theo phân công hiện hành','Thực hiện kế hoạch chủ nhiệm, theo dõi và hỗ trợ học sinh',p.assignmentNote||'');
+      const position=epsRecipientFold(p.position);
+      if(position==='ttcm'||position==='to truong chuyen mon')add('Công tác tổ trưởng chuyên môn','Điều hành hoạt động tổ '+p.unit,'Đúng kế hoạch, tiến độ và trách nhiệm');
+      if(position==='tpcm'||position==='to pho chuyen mon')add('Công tác tổ phó chuyên môn','Thực hiện nhiệm vụ tổ phó theo phân công','Hoàn thành nhiệm vụ được phân công');
+      String(p.extraAssignment||'').split(';').map(x=>x.trim()).filter(x=>x&&epsRecipientFold(x)!=='gvcn').forEach(x=>add(x,'Thực hiện nhiệm vụ kiêm nhiệm được phân công','Có kết quả đối chiếu theo phân công'));
+      if(p.digitalTeam)add('Công tác chuyển đổi số','Thực hiện nhiệm vụ được phân công trong Tổ công tác CĐS: '+p.digitalTeam,'Có kết quả theo phân công, không tính trùng','163/QĐ-THPTHV ngày 14/08/2026');
+      if(p.industryDataTeam)add('Công tác cơ sở dữ liệu ngành','Thực hiện nhiệm vụ được phân công: '+p.industryDataTeam,'Dữ liệu đúng, đủ, sạch, sống; không tính trùng','174/QĐ-THPTHV ngày 21/08/2026');
+      tasks.forEach(t=>{if(!duplicate(p,t[1]))plan.push({userId:p.id,name:p.name,category:'A',title:t[1],deliverable:t[2],acceptance:t[3],deadline:monthEnd,milestone:'',retro:false,source:(p.assignmentBasis+'; '+(t[4]||'')+'; vị trí hiện hành: '+p.position).slice(0,1000)});});
+    });
+  }
   suggestA();
   function openGroup(key){if(publishing)return;group.value=key;filterTemplates();template.value='';title.value=deliverable.value=acceptance.value=milestone.value=source.value=finalDeadline.value='';deadline.value=key==='A'?monthEnd:'';section.textContent=tabs.find(t=>t[0]===key)[1];finalDeadline.parentElement.style.display=key==='C'?'':'none';f.style.display='grid';noteA.style.display=key==='A'?'':'none';f.scrollIntoView({block:'start',behavior:'smooth'});}
   tabButtons.forEach((b,key)=>b.onclick=()=>{if(key==='A'&&!retroMonth){list.scrollIntoView({block:'start',behavior:'smooth'});return;}openGroup(key);});
