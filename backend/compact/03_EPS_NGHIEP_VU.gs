@@ -42,7 +42,16 @@ function nqListPeople_(u){
       personnelReady:ready,position:ready?String(p.position||''):'',subject:ready?String(p.subject||''):'',
       homeroom:ready&&nq52PersonnelMembership_(p.homeroom)?String(p.homeroom):'',
       liaison:ready&&nq52PersonnelMembership_(p.liaison)?String(p.liaison):'',
-      extendedLiaison:ready&&nq52PersonnelMembership_(p.extendedLiaison)?String(p.extendedLiaison):''};
+      extendedLiaison:ready&&nq52PersonnelMembership_(p.extendedLiaison)?String(p.extendedLiaison):'',
+      assignmentReady:ready&&!!p.assignmentBasis&&!!p.teachingAssignment,
+      teachingAssignment:ready?String(p.teachingAssignment||''):'',
+      hsgAssignment:ready?String(p.hsgAssignment||''):'',
+      extraAssignment:ready?String(p.extraAssignment||''):'',
+      decisionPosition:ready?String(p.decisionPosition||''):'',
+      assignmentBasis:ready?String(p.assignmentBasis||''):'',
+      assignmentNote:ready?String(p.assignmentNote||''):'',
+      digitalTeam:ready&&nq52PersonnelMembership_(p.digitalTeam)?String(p.digitalTeam):'',
+      industryDataTeam:ready&&nq52PersonnelMembership_(p.industryDataTeam)?String(p.industryDataTeam):''};
   });
   if(rows.some(t=>!Number.isInteger(t.sourceOrder)||t.sourceOrder<7)||new Set(rows.map(t=>t.sourceOrder)).size!==rows.length)nqError_('CONFIG_REQUIRED');
   return rows.sort((a,b)=>a.sourceOrder-b.sourceOrder);
