@@ -283,7 +283,7 @@ function epsTeamAi_(p){
   if(n>=2||g>=12)nqError_('TRY_LATER');cache.put(key,String(n+1),60);cache.put(global,String(g+1),60);
   return {actor:String(u.id),fingerprint:info.fingerprint,unit:info.unit,month:info.month,payload};
  });
- const answer=epsTeamAiProvider_(snapshot.payload);
+ const answer=snapshot.payload.submitted<5 ? 'Chưa đủ 5 hồ sơ đã gửi để phân tích bằng AI bên ngoài. TTCM tiếp tục rà soát trực tiếp hồ sơ và minh chứng trên EPS.' : epsTeamAiProvider_(snapshot.payload);
  return nqLock_(()=>{
   const u=nqAuth_(p.token,false),info=epsTeamInfo_(u,p);
   if(String(u.id)!==snapshot.actor||info.fingerprint!==snapshot.fingerprint)nqError_('INVALID_STATE');
