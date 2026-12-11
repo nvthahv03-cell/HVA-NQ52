@@ -48,6 +48,9 @@ function doPost(e){
         case 'listTasks':return nqListRecords_(u,p,'NQ52_TASKS');
         case 'assignTask':return nqAssign_(u,p);
         case 'assignTaskBatch':return epsAssignBatch_(u,p);
+        case 'listAssignmentDrafts':return epsAssignmentDraftList_(u,p);
+        case 'saveAssignmentDraft':return epsAssignmentDraftSave_(u,p);
+        case 'listCarryProposals':return epsCarryProposals_(u,p);
         case 'acceptTask':return nqAcceptTask_(u,p);
         case 'saveTaskResult':return nqTaskResult_(u,p);
         case 'listReports':return nqListRecords_(u,p,'NQ52_REPORTS');
