@@ -279,8 +279,10 @@ function epsTeamAi_(p){
   if(p.fingerprint!==info.fingerprint)nqError_('INVALID_STATE');
   const payload=epsTeamAiPayload_(info);if(!payload.submitted)nqError_('INCOMPLETE_REPORT');
   if(PropertiesService.getScriptProperties().getProperty('EPS_TEAM_AI_ENABLED')!=='ON')nqError_('AI_DISABLED');
-  const cache=CacheService.getScriptCache(),key='EPS_TEAM_AI:'+nqDigest_(String(u.id)),global='EPS_TEAM_AI:GLOBAL',n=Number(cache.get(key)||0),g=Number(cache.get(global)||0);
-  if(n>=2||g>=12)nqError_('TRY_LATER');cache.put(key,String(n+1),60);cache.put(global,String(g+1),60);
+  if(payload.submitted>=5){
+   const cache=CacheService.getScriptCache(),key='EPS_TEAM_AI:'+nqDigest_(String(u.id)),global='EPS_TEAM_AI:GLOBAL',n=Number(cache.get(key)||0),g=Number(cache.get(global)||0);
+   if(n>=2||g>=12)nqError_('TRY_LATER');cache.put(key,String(n+1),60);cache.put(global,String(g+1),60);
+  }
   return {actor:String(u.id),fingerprint:info.fingerprint,unit:info.unit,month:info.month,payload};
  });
  const answer=snapshot.payload.submitted<5 ? 'Chưa đủ 5 hồ sơ đã gửi để phân tích bằng AI bên ngoài. TTCM tiếp tục rà soát trực tiếp hồ sơ và minh chứng trên EPS.' : epsTeamAiProvider_(snapshot.payload);
