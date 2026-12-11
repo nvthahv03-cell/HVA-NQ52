@@ -861,19 +861,19 @@ function epsTeamWorkspace(month,user,token,current){
  const intro=el('p','Đọc các hồ sơ tự đánh giá đã gửi nội bộ trong phạm vi tổ. Trợ lý kiểm tra minh chứng từng người trong EPS; có thể yêu cầu Gemini tham mưu rà soát từ số liệu tổng hợp, không tự chọn người xuất sắc. TTCM tự xác định mức đề xuất, ghi căn cứ và gửi BGH.','workspace-note');card.append(intro);
  const bar=el('div','','eps-team-toolbar'),open=el('button','✦ MỞ TRỢ LÝ EPS – RÀ SOÁT TOÀN TỔ','eps-team-primary'),unit=el('select'),load=el('button','ĐỌC HỒ SƠ TỔ','eps-team-secondary'),status=el('p','Chọn mở Trợ lý để xem các tổ được cấp quyền.','eps-team-status'),body=el('div');
  for(const b of [open,load])b.type='button';unit.setAttribute('aria-label','Chọn tổ / bộ phận');unit.hidden=load.hidden=true;bar.append(open,unit,load);card.append(bar,status,body);
- let seq=0,list=null,info=null,busy=false;
+ let seq=0,list=null,info=null,busy=false,canDiscard=()=>true;
  const valid=()=>current()&&card.isConnected;
  const request=(a,p={})=>api(a,{token,month,...p});
  function error(e){status.textContent=e.message==='UNKNOWN_ACTION'?'Cần triển khai Backend Apps Script phiên bản có nghiệp vụ đề xuất tổ.':workError(e);status.classList.add('eps-nq-warning');}
  function state(s){status.textContent=s;status.classList.remove('eps-nq-warning');}
  async function initialize(){
-  if(busy)return;busy=true;open.disabled=true;const n=++seq;state('Đang tải danh mục tổ – Thầy/cô vui lòng không thao tác!');
+  if(busy||!canDiscard())return;busy=true;open.disabled=true;const n=++seq;state('Đang tải danh mục tổ – Thầy/cô vui lòng không thao tác!');
   try{const v=await request('getTeamUnits');if(!valid()||n!==seq)return;if(v.version!=='EPS-TEAM-1'||v.month!==month||!Array.isArray(v.units))throw Error('SERVER_ERROR');list=v;unit.replaceChildren();for(const name of v.units){const submitted=v.submitted?.some(x=>x.unit===name),o=el('option',name+(submitted?' · Đã gửi BGH':''));o.value=name;unit.append(o);}unit.hidden=load.hidden=false;if(!v.units.length){state('Không có tổ trong phạm vi quản lý.');return;}if(v.units.includes(user.unit))unit.value=user.unit;state('Đã tải danh mục. Chọn tổ để rà soát.');}
   catch(e){if(valid()&&n===seq)error(e);}finally{busy=false;if(valid())open.disabled=false;}
-  if(valid()&&list?.units?.length)await readTeam();
+  if(valid()&&list?.units?.length){canDiscard=()=>true;await readTeam();}
  }
  async function readTeam(){
-  if(busy||!unit.value)return;busy=true;const n=++seq;load.disabled=unit.disabled=open.disabled=true;info=null;body.replaceChildren();state('Đang rà soát hồ sơ toàn tổ – Thầy/cô vui lòng không thao tác!');
+  if(busy||!unit.value||!canDiscard())return;canDiscard=()=>true;busy=true;const n=++seq;load.disabled=unit.disabled=open.disabled=true;info=null;body.replaceChildren();state('Đang rà soát hồ sơ toàn tổ – Thầy/cô vui lòng không thao tác!');
   try{const v=await request('getTeamReview',{unit:unit.value});if(!valid()||n!==seq)return;if(v.version!=='EPS-TEAM-1'||v.month!==month||v.unit!==unit.value||v.official!==false||!Array.isArray(v.items))throw Error('SERVER_ERROR');info=v;busy=false;render(v);}
   catch(e){if(valid()&&n===seq)error(e);}finally{busy=false;if(valid()){load.disabled=unit.disabled=open.disabled=false;}}
  }
@@ -926,18 +926,20 @@ function epsTeamWorkspace(month,user,token,current){
    counts.replaceChildren();for(const [k,n] of [['Tổng tổ viên',v.items.length],['Đã gửi hồ sơ',ready],...keys.map(k=>[k,vals.filter(x=>x===k).length]),['Chưa chọn',Math.max(0,targets.length-vals.length)],['BGH xét riêng',v.items.filter(x=>x.separate).length]]){const b=el('div','','eps-personal-metric');b.append(el('span',k),el('strong',String(n)));counts.append(b);}
    save.disabled=!editable||busy;send.disabled=!editable||busy||targets.some(t=>!t.ready)||collect().length!==targets.length||!targets.length||!comment.value.trim();
   }
+  const snapshot=()=>JSON.stringify([fields.map(f=>[f.id,f.s.value,f.reason.value]),comment.value]);
+  const initial=snapshot();canDiscard=()=>!editable||snapshot()===initial||confirm('Bảng đề xuất có thay đổi chưa lưu. Bỏ các thay đổi này?');
   comment.oninput=refreshCounts;
   async function persist(step){
    if(busy||!valid()||!editable||info!==v)return;
    if(fields.some(f=>f.s.value&&!f.reason.value.trim()||!f.s.value&&f.reason.value.trim())){state('Cần chọn mức và ghi đủ lý do cho các dòng đã nhập.');return;}
    if(step==='SUBMIT'&&!confirm('Chốt bảng đề xuất của '+v.unit+' và gửi BGH? Bảng sẽ khóa; đây không phải kết luận chính thức.'))return;
-   busy=true;save.disabled=send.disabled=load.disabled=unit.disabled=open.disabled=true;state('Đang lưu đề xuất – Thầy/cô vui lòng không thao tác!');
-   try{await request('saveTeamProposal',{unit:v.unit,step,fingerprint:v.fingerprint,entries:collect(),comment:comment.value.trim()});if(!valid())return;state(step==='SUBMIT'?'Đã gửi BGH.':'Đã lưu nháp.');busy=false;await readTeam();}
-   catch(e){if(valid())error(e);}finally{busy=false;if(valid()){load.disabled=unit.disabled=open.disabled=false;refreshCounts();}}
+   busy=true;save.disabled=send.disabled=load.disabled=unit.disabled=open.disabled=true;const controls=[comment,...fields.flatMap(f=>[f.s,f.reason])];controls.forEach(c=>c.disabled=true);state('Đang lưu đề xuất – Thầy/cô vui lòng không thao tác!');
+   try{await request('saveTeamProposal',{unit:v.unit,step,fingerprint:v.fingerprint,entries:collect(),comment:comment.value.trim()});if(!valid())return;state(step==='SUBMIT'?'Đã gửi BGH.':'Đã lưu nháp.');canDiscard=()=>true;busy=false;await readTeam();}
+   catch(e){if(valid())error(e);}finally{busy=false;if(valid()){load.disabled=unit.disabled=open.disabled=false;if(info===v){controls.forEach(c=>c.disabled=false);refreshCounts();}}}
   }
   save.onclick=()=>persist('SAVE');send.onclick=()=>persist('SUBMIT');refreshCounts();
  }
- open.onclick=initialize;load.onclick=readTeam;unit.onchange=()=>{info=null;body.replaceChildren();state('Bấm Đọc hồ sơ tổ để tải danh sách mới.');};
+ open.onclick=initialize;load.onclick=readTeam;unit.onchange=()=>{if(!canDiscard()){if(info)unit.value=info.unit;return;}canDiscard=()=>true;info=null;body.replaceChildren();state('Bấm Đọc hồ sơ tổ để tải danh sách mới.');};
 }
 function epsInternalSelfSend(parent,user,report,ctx){
  if(!['GV','NV'].includes(user.group))return;
