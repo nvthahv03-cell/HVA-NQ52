@@ -68,12 +68,15 @@ function epsAssignmentFields_(u,p,month){
  let finalDeadline=nqText_(p.finalDeadline,10,false);
  if(finalDeadline){if(category!=='C'||finalDeadline<deadline)nqError_('INVALID_DATE');nqDate_(finalDeadline,finalDeadline.slice(0,7));}
  const data={title:nqText_(p.title,300,true),category,deliverable:nqText_(p.deliverable,2000,true),acceptance:nqText_(p.acceptance,2000,true),deadline,milestone:nqText_(p.milestone,1000,false),assignedBy:String(u.id),retro,source:nqText_(p.source,1000,retro)};
+ if(category==='C'&&(!finalDeadline||!data.milestone))nqError_('INVALID_INPUT');
  if(finalDeadline)data.finalDeadline=finalDeadline;
+ const carryFromId=nqText_(p.carryFromId,100,false);
+ if(carryFromId){if(category!=='C')nqError_('INVALID_CATEGORY');data.carryFromId=carryFromId;}
  return data;
 }
 function epsAssignmentKey_(title){return String(title||'').trim().toLowerCase().replace(/\s+/g,' ');}
 function epsSameAssignment_(a,b){
- return ['title','category','deliverable','acceptance','deadline','milestone','assignedBy','retro','source','finalDeadline'].every(k=>(a[k]??'')===(b[k]??''));
+ return ['title','category','deliverable','acceptance','deadline','milestone','assignedBy','retro','source','finalDeadline','carryFromId','longTaskId'].every(k=>(a[k]??'')===(b[k]??''));
 }
 function epsAssignBatch_(u,p){
  const month=nqMonth_(p.month),t=nqActorTarget_(u,p.userId);
@@ -81,13 +84,23 @@ function epsAssignBatch_(u,p){
  const person=nq52AccountDirectory_().find(x=>String(x.id)===String(t.id));
  if(!person||!nq52AccountEligible_(person)||person.group!==String(t.group)||person.unit!==String(t.unit))nqError_('TARGET_NOT_ACTIVE');
  if(!Array.isArray(p.items)||!p.items.length||p.items.length>40)nqError_('INVALID_INPUT');
- const existing=nqRows_('NQ52_TASKS').filter(r=>String(r.month)===month&&String(r.userId)===String(t.id)&&r.state!=='CANCELLED');
+ const allTasks=nqRows_('NQ52_TASKS').filter(r=>String(r.userId)===String(t.id)),existing=allTasks.filter(r=>String(r.month)===month&&r.state!=='CANCELLED');
  const byTitle=new Map();existing.forEach(r=>{const k=epsAssignmentKey_(nqJSON_(r.data).title);if(!byTitle.has(k))byTitle.set(k,[]);byTitle.get(k).push(r);});
- const seen=new Set(),pending=[],already=[];
+ const seen=new Set(),roots=new Set(),pending=[],already=[];
  p.items.forEach(item=>{
    if(!item||typeof item!=='object'||Array.isArray(item))nqError_('INVALID_INPUT');
    const d=epsAssignmentFields_(u,item,month),k=epsAssignmentKey_(d.title);
-   if(seen.has(k))nqError_('DUPLICATE_TASK');seen.add(k);
+   if(d.carryFromId){
+     const prior=allTasks.find(r=>String(r.id)===d.carryFromId);
+     if(!prior||String(prior.month)>=month||prior.state==='CANCELLED')nqError_('INVALID_STATE');
+     const pd=nqJSON_(prior.data),root=String(pd.longTaskId||prior.id);
+     if(pd.category!=='C'||pd.finalDeadline!==d.finalDeadline||d.finalDeadline.slice(0,7)<month)nqError_('INVALID_STATE');
+     const latest=allTasks.filter(r=>String(r.month)<month&&String(nqJSON_(r.data).longTaskId||r.id)===root).sort((a,b)=>String(b.month).localeCompare(String(a.month)))[0];
+     if(!latest||String(latest.id)!==d.carryFromId)nqError_('INVALID_STATE');
+     d.longTaskId=root;
+     if(existing.some(r=>String(nqJSON_(r.data).longTaskId||r.id)===root&&epsAssignmentKey_(nqJSON_(r.data).title)!==k))nqError_('DUPLICATE_TASK');
+   }
+   if(seen.has(k)||d.longTaskId&&roots.has(d.longTaskId))nqError_('DUPLICATE_TASK');seen.add(k);if(d.longTaskId)roots.add(d.longTaskId);
    const old=byTitle.get(k)||[];
    if(old.length){if(old.length!==1||!epsSameAssignment_(nqJSON_(old[0].data),d))nqError_('DUPLICATE_TASK');already.push(nqPublicRecord_(old[0]));}
    else pending.push(nqNewRecord_(month,t,{...d,recordedAt:nqNow_()},'ASSIGNED'));
@@ -103,6 +116,55 @@ function epsAssignBatch_(u,p){
  return {created:pending.length,already:already.length,items:[...pending.map(nqPublicRecord_),...already]};
 }
 function nqAssign_(u,p){const result=epsAssignBatch_(u,{month:p.month,userId:p.userId,items:[p]});return result.items[0];}
+/** Drafts are private to the assigning manager, never read by GV as assigned tasks. */
+function epsAssignmentDraftSheet_(create){
+ const keys=['actor','month','userId','revision','updatedAt','items'];
+ const book=nqBook_();let sh=book.getSheetByName('EPS_ASSIGNMENT_DRAFTS');
+ if(!sh&&create){sh=book.insertSheet('EPS_ASSIGNMENT_DRAFTS');sh.getRange(1,1,1,keys.length).setValues([keys]);sh.setFrozenRows(1);}
+ if(sh&&(sh.getLastRow()<1||sh.getRange(1,1,1,keys.length).getDisplayValues()[0].some((v,i)=>v!==keys[i])))nqError_('SCHEMA_MISMATCH');
+ return sh;
+}
+function epsAssignmentDraftRows_(sh){
+ if(!sh||sh.getLastRow()<2)return [];
+ return sh.getRange(2,1,sh.getLastRow()-1,6).getDisplayValues().map((a,i)=>({actor:a[0],month:a[1],userId:a[2],revision:a[3],updatedAt:a[4],items:a[5],row:i+2}));
+}
+function epsAssignmentDraftList_(u,p){
+ const month=nqMonth_(p.month),people=nqListPeople_(u),ids=new Set(people.filter(x=>x.personnelReady).map(x=>String(x.id)));
+ const rows=epsAssignmentDraftRows_(epsAssignmentDraftSheet_(false)).filter(r=>r.actor===String(u.id)&&r.month===month&&ids.has(r.userId));
+ if(new Set(rows.map(r=>r.userId)).size!==rows.length)nqError_('CONFIG_REQUIRED');
+ const assigned=nqRows_('NQ52_TASKS').filter(r=>String(r.month)===month&&r.state!=='CANCELLED');
+ return rows.map(r=>({userId:r.userId,revision:r.revision,updatedAt:r.updatedAt,items:JSON.parse(r.items).filter(x=>!assigned.some(t=>String(t.userId)===r.userId&&epsAssignmentKey_(nqJSON_(t.data).title)===epsAssignmentKey_(x.title)))}));
+}
+function epsAssignmentDraftSave_(u,p){
+ const month=nqMonth_(p.month),t=nqActorTarget_(u,p.userId);
+ if(!nqCanManageTarget_(u,t))nqError_('FORBIDDEN');
+ const person=nq52AccountDirectory_().find(x=>String(x.id)===String(t.id));
+ if(!person||!nq52AccountEligible_(person)||person.group!==String(t.group)||person.unit!==String(t.unit))nqError_('TARGET_NOT_ACTIVE');
+ if(!Array.isArray(p.items)||p.items.length>40)nqError_('INVALID_INPUT');
+ const seen=new Set(),items=p.items.map(x=>{if(!x||typeof x!=='object'||Array.isArray(x))nqError_('INVALID_INPUT');const d=epsAssignmentFields_(u,x,month),k=epsAssignmentKey_(d.title);if(seen.has(k))nqError_('DUPLICATE_TASK');seen.add(k);delete d.assignedBy;return d;});
+ const payload=JSON.stringify(items);if(payload.length>45000)nqError_('REPORT_TOO_LARGE');
+ const sh=epsAssignmentDraftSheet_(true),rows=epsAssignmentDraftRows_(sh).filter(x=>x.actor===String(u.id)&&x.month===month&&x.userId===String(t.id));
+ if(rows.length>1)nqError_('CONFIG_REQUIRED');
+ const old=rows[0],rev=nqText_(p.revision,100,false);
+ if((old?.revision||'')!==rev)nqError_('INVALID_STATE');
+ const revision=nqId_(),updatedAt=nqNow_(),row=old?.row||sh.getLastRow()+1;
+ if(sh.getMaxRows()<row)sh.insertRowsAfter(sh.getMaxRows(),row-sh.getMaxRows());
+ sh.getRange(row,1,1,6).setNumberFormat('@').setValues([[String(u.id),month,String(t.id),revision,updatedAt,payload]]);
+ return {userId:String(t.id),revision,updatedAt,count:items.length};
+}
+/** Suggest a new monthly milestone only; the manager must review and publish. */
+function epsCarryProposals_(u,p){
+ const month=nqMonth_(p.month),people=nqListPeople_(u),ids=new Set(people.filter(x=>x.personnelReady).map(x=>String(x.id)));
+ if(month<Utilities.formatDate(new Date(),NQ.TZ,'yyyy-MM'))return [];
+ const rows=nqRows_('NQ52_TASKS').filter(r=>ids.has(String(r.userId))&&String(r.month)<=month),latest=new Map();
+ for(const r of rows){const d=nqJSON_(r.data);if(d.category!=='C'||!d.finalDeadline)continue;const root=String(d.longTaskId||r.id),k=String(r.userId)+'|'+root;const old=latest.get(k);if(!old||String(old.month)<String(r.month))latest.set(k,r);}
+ const end=month+'-'+String(new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),0)).getUTCDate()).padStart(2,'0'),out=[];
+ for(const r of latest.values()){const d=nqJSON_(r.data);if(String(r.month)>=month||r.state==='CANCELLED'||d.finalDeadline.slice(0,7)<month)continue;
+   if(rows.some(t=>String(t.month)===month&&String(t.userId)===String(r.userId)&&t.state!=='CANCELLED'&&epsAssignmentKey_(nqJSON_(t.data).title)===epsAssignmentKey_(d.title)))continue;
+   out.push({userId:String(r.userId),title:d.title,category:'C',deliverable:d.deliverable,acceptance:d.acceptance,deadline:d.finalDeadline<end?d.finalDeadline:end,finalDeadline:d.finalDeadline,milestone:'Rà soát tiến độ tháng '+month+'; TTCM xác định mốc và sản phẩm cụ thể trước khi phát hành.',source:d.source||'Kế thừa nhiệm vụ C đã giao tháng '+r.month,retro:false,carryFromId:String(r.id)});
+ }
+ return out;
+}
 function nqAcceptTask_(u,p){
   const r=nqRecord_('NQ52_TASKS',p.id);if(!nqOwned_(u,r))nqError_('FORBIDDEN');nqState_(r,['ASSIGNED']);const d=nqJSON_(r.data);d.acceptedAt=nqNow_();const out=nqUpdateRecord_('NQ52_TASKS',r,d,'ACCEPTED');nqAudit_(u.id,'TASK_ACCEPTED',r.id,{});return out;
 }
