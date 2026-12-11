@@ -34,8 +34,16 @@ function nqDate_(s,month){
 }
 function nqListPeople_(u){
   if(!nqHas_(u,'TTCM')&&!nqHas_(u,'BGH')&&!nqHas_(u,'TTVP'))nqError_('FORBIDDEN');
-  const directory=new Map(nq52AccountDirectory_().map(p=>[String(p.id),Number(p.sourceRow)]));
-  const rows=nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&nqCanManageTarget_(u,t)).map(t=>({id:String(t.id),name:String(t.name),unit:String(t.unit),group:String(t.group),sourceOrder:directory.get(String(t.id))}));
+  const directory=new Map(nq52AccountDirectory_().map(p=>[String(p.id),p]));
+  const rows=nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&nqCanManageTarget_(u,t)).map(t=>{
+    const p=directory.get(String(t.id));
+    const ready=!!p&&nq52AccountEligible_(p)&&String(p.unit)===String(t.unit)&&String(p.group)===String(t.group);
+    return {id:String(t.id),name:String(t.name),unit:String(t.unit),group:String(t.group),sourceOrder:Number(p&&p.sourceRow),
+      personnelReady:ready,position:ready?String(p.position||''):'',subject:ready?String(p.subject||''):'',
+      homeroom:ready&&nq52PersonnelMembership_(p.homeroom)?String(p.homeroom):'',
+      liaison:ready&&nq52PersonnelMembership_(p.liaison)?String(p.liaison):'',
+      extendedLiaison:ready&&nq52PersonnelMembership_(p.extendedLiaison)?String(p.extendedLiaison):''};
+  });
   if(rows.some(t=>!Number.isInteger(t.sourceOrder)||t.sourceOrder<7)||new Set(rows.map(t=>t.sourceOrder)).size!==rows.length)nqError_('CONFIG_REQUIRED');
   return rows.sort((a,b)=>a.sourceOrder-b.sourceOrder);
 }
