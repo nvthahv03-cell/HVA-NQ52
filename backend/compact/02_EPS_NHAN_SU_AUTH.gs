@@ -26,7 +26,8 @@ const NQ52_PERSONNEL_UNITS = [
 const NQ52_DIRECTORY_HEADERS = [
   'id','username','name','group','unitKey','unit','sourceUnit','position',
   'sourceRole','employmentStatus','contract','subject','homeroom',
-  'liaison','extendedLiaison','sourceRow','syncedAt','sourceState'
+  'liaison','extendedLiaison','sourceRow','syncedAt','sourceState',
+  'teachingAssignment','hsgAssignment','extraAssignment','decisionPosition','assignmentBasis','assignmentNote','digitalTeam','industryDataTeam'
 ];
 
 function nq52PersonnelNorm_(v) {
@@ -74,7 +75,7 @@ function nq52ReadPersonnel_() {
   if(!sh||sh.getLastRow()<6||sh.getLastColumn()<1)throw new Error('Khong tim thay cau truc NHAN_SU.');
   const headers=sh.getRange(6,1,1,sh.getLastColumn()).getDisplayValues()[0].map(nq52PersonnelNorm_);
   const required={name:'ho ten',username:'ten dang nhap',unit:'to/bo phan',position:'vi tri viec lam',role:'vai tro',status:'trang thai',contract:'hinh thuc hop dong'};
-  const optional={subject:'mon day',homeroom:'gvcn',liaison:'lien tich',extendedLiaison:'lien tich mo rong'};
+  const optional={subject:'mon day',homeroom:'gvcn',liaison:'lien tich',extendedLiaison:'lien tich mo rong',teachingAssignment:'day lop theo qd 191',hsgAssignment:'bd hsg theo qd 191',extraAssignment:'kiem nhiem theo qd 191',decisionPosition:'chuc vu theo qd 191',assignmentBasis:'can cu nhiem vu',assignmentNote:'ghi chu dieu chinh',digitalTeam:'to cong tac cds',industryDataTeam:'to phu trach csdl nganh'};
   const count=sh.getLastRow()-6, cols={}, issues=[];
   function readFields(fields,must){
     Object.keys(fields).forEach(function(k){
@@ -106,7 +107,8 @@ function nq52ReadPersonnel_() {
     if(!row.contract)issues.push({row:sourceRow,code:'CONTRACT_REVIEW_REQUIRED'});
     people.push({username,name:row.name,group,unitKey,unit,sourceUnit:row.unit,position:row.position,
       sourceRole:row.role,employmentStatus:row.status,contract:row.contract,subject:row.subject||'',
-      homeroom:row.homeroom||'',liaison:row.liaison||'',extendedLiaison:row.extendedLiaison||'',sourceRow});
+      homeroom:row.homeroom||'',liaison:row.liaison||'',extendedLiaison:row.extendedLiaison||'',sourceRow,
+      teachingAssignment:row.teachingAssignment||'',hsgAssignment:row.hsgAssignment||'',extraAssignment:row.extraAssignment||'',decisionPosition:row.decisionPosition||'',assignmentBasis:row.assignmentBasis||'',assignmentNote:row.assignmentNote||'',digitalTeam:row.digitalTeam||'',industryDataTeam:row.industryDataTeam||''});
   }
   return {people,issues};
 }
@@ -177,12 +179,19 @@ function syncNQ52Personnel(){
     let sh=epsDbSheet_(book,'NQ52_PERSONNEL');
     if(!sh)sh=book.insertSheet('EPS_PERSONNEL');
     const h=NQ52_DIRECTORY_HEADERS, n=h.length;
+    if(sh.getMaxColumns()<n)sh.insertColumnsAfter(sh.getMaxColumns(),n-sh.getMaxColumns());
     if(!sh.getLastRow()){
       sh.getRange(1,1,1,n).setValues([h]).setBackground('#103E62').setFontColor('#FFFFFF').setFontWeight('bold').setWrap(true);
       sh.setFrozenRows(1);
     }
     const actual=sh.getRange(1,1,1,n).getDisplayValues()[0];
-    if(h.some((k,i)=>actual[i]!==k))throw new Error('SCHEMA_MISMATCH: NQ52_PERSONNEL');
+    const legacy=h.indexOf('teachingAssignment');
+    if(h.some((k,i)=>actual[i]!==k&&(i<legacy||actual[i]!=='')))throw new Error('SCHEMA_MISMATCH: NQ52_PERSONNEL');
+    if(actual.slice(legacy).some((v,i)=>v!==h[legacy+i])){
+      if(actual.slice(legacy).some(Boolean))throw new Error('SCHEMA_MISMATCH: PARTIAL PERSONNEL EXTENSION');
+      if(sh.getLastRow()>1&&sh.getRange(2,legacy+1,sh.getLastRow()-1,n-legacy).getDisplayValues().some(row=>row.some(Boolean)))throw new Error('SCHEMA_MISMATCH: PERSONNEL EXTENSION HAS DATA');
+      sh.getRange(1,legacy+1,1,n-legacy).setValues([h.slice(legacy)]).setBackground('#103E62').setFontColor('#FFFFFF').setFontWeight('bold').setWrap(true);
+    }
     const last=sh.getLastRow(), rows=last>1?sh.getRange(2,1,last-1,n).getDisplayValues():[];
     const existing=new Map(), ids=new Set(), sourceKeys=new Set(source.people.map(p=>p.username));
     rows.forEach((r,i)=>{
@@ -241,9 +250,11 @@ function nq52AccountDirectory_(){
   if(!nq52HasParent_(file,folder.getId()))throw new Error('DATABASE_OUTSIDE_PROJECT');
   const sh=epsDbSheet_(book,'NQ52_PERSONNEL'),last=sh?sh.getLastRow():0;
   if(last<2)throw new Error('PERSONNEL_SYNC_REQUIRED');
-  const h=NQ52_DIRECTORY_HEADERS,rows=sh.getRange(1,1,last,h.length).getDisplayValues();
-  if(h.some((k,i)=>rows[0][i]!==k))throw new Error('PERSONNEL_SCHEMA_MISMATCH');
-  const people=rows.slice(1).filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])));
+  const h=NQ52_DIRECTORY_HEADERS,legacy=h.indexOf('teachingAssignment'),width=Math.min(sh.getMaxColumns(),h.length),rows=sh.getRange(1,1,last,width).getDisplayValues();
+  if(h.slice(0,legacy).some((k,i)=>rows[0][i]!==k)||h.slice(legacy).some((k,i)=>rows[0][legacy+i]&&rows[0][legacy+i]!==k))throw new Error('PERSONNEL_SCHEMA_MISMATCH');
+  const extended=h.every((k,i)=>rows[0][i]===k);
+  if(!extended&&rows[0].slice(legacy).some(Boolean))throw new Error('PERSONNEL_SCHEMA_MISMATCH');
+  const people=rows.slice(1).filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(h.map((k,i)=>[k,i<legacy||extended?(r[i]||''):''])));
   const ids=new Set(),names=new Set();
   people.forEach(p=>{
     const id=String(p.id).trim(),username=String(p.username).trim().toLowerCase();
