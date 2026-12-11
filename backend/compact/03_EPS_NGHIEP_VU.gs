@@ -59,16 +59,50 @@ function nqListPeople_(u){
 function nqListRecords_(u,p,table){
   const month=nqMonth_(p.month);return nqRows_(table).filter(r=>String(r.month)===month&&nqCanRead_(u,r)).map(nqPublicRecord_);
 }
-function nqAssign_(u,p){
-  const month=nqMonth_(p.month),t=nqActorTarget_(u,p.userId);if(!nqCanManageTarget_(u,t))nqError_('FORBIDDEN');
-  const category=nqText_(p.category,1,true);if(!['A','B','C'].includes(category))nqError_('INVALID_CATEGORY');
-  const retro=p.retro===true, current=Utilities.formatDate(new Date(),NQ.TZ,'yyyy-MM');
-  if(month<current&&!retro)nqError_('HISTORICAL_TASK_REQUIRES_SOURCE');
-  const data={title:nqText_(p.title,300,true),category,deliverable:nqText_(p.deliverable,2000,true),acceptance:nqText_(p.acceptance,2000,true),deadline:nqDate_(p.deadline,month),milestone:nqText_(p.milestone,1000,false),assignedBy:String(u.id),recordedAt:nqNow_(),retro,source:nqText_(p.source,1000,retro)};
-  if(nqRows_('NQ52_REPORTS').some(r=>String(r.month)===month&&String(r.userId)===String(t.id)&&r.state!=='DRAFT'))nqError_('REPORT_ALREADY_SUBMITTED');
-  if(nqRows_('NQ52_TASKS').some(r=>String(r.month)===month&&String(r.userId)===String(t.id)&&r.state!=='CANCELLED'&&nqJSON_(r.data).title.toLowerCase()===data.title.toLowerCase()))nqError_('DUPLICATE_TASK');
-  const r=nqNewRecord_(month,t,data,'ASSIGNED');nqWrite_('NQ52_TASKS',r);nqAudit_(u.id,'TASK_ASSIGNED',r.id,{retro,month,userId:t.id});return nqPublicRecord_(r);
+/** Validate a complete recipient batch before appending; router holds script lock. */
+function epsAssignmentFields_(u,p,month){
+ const category=nqText_(p.category,1,true);if(!['A','B','C'].includes(category))nqError_('INVALID_CATEGORY');
+ const retro=p.retro===true,current=Utilities.formatDate(new Date(),NQ.TZ,'yyyy-MM');
+ if(month<current&&!retro)nqError_('HISTORICAL_TASK_REQUIRES_SOURCE');
+ const deadline=nqDate_(p.deadline,month);
+ let finalDeadline=nqText_(p.finalDeadline,10,false);
+ if(finalDeadline){if(category!=='C'||finalDeadline<deadline)nqError_('INVALID_DATE');nqDate_(finalDeadline,finalDeadline.slice(0,7));}
+ const data={title:nqText_(p.title,300,true),category,deliverable:nqText_(p.deliverable,2000,true),acceptance:nqText_(p.acceptance,2000,true),deadline,milestone:nqText_(p.milestone,1000,false),assignedBy:String(u.id),retro,source:nqText_(p.source,1000,retro)};
+ if(finalDeadline)data.finalDeadline=finalDeadline;
+ return data;
 }
+function epsAssignmentKey_(title){return String(title||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function epsSameAssignment_(a,b){
+ return ['title','category','deliverable','acceptance','deadline','milestone','assignedBy','retro','source','finalDeadline'].every(k=>(a[k]??'')===(b[k]??''));
+}
+function epsAssignBatch_(u,p){
+ const month=nqMonth_(p.month),t=nqActorTarget_(u,p.userId);
+ if(!nqCanManageTarget_(u,t))nqError_('FORBIDDEN');
+ const person=nq52AccountDirectory_().find(x=>String(x.id)===String(t.id));
+ if(!person||!nq52AccountEligible_(person)||person.group!==String(t.group)||person.unit!==String(t.unit))nqError_('TARGET_NOT_ACTIVE');
+ if(!Array.isArray(p.items)||!p.items.length||p.items.length>40)nqError_('INVALID_INPUT');
+ const existing=nqRows_('NQ52_TASKS').filter(r=>String(r.month)===month&&String(r.userId)===String(t.id)&&r.state!=='CANCELLED');
+ const byTitle=new Map();existing.forEach(r=>{const k=epsAssignmentKey_(nqJSON_(r.data).title);if(!byTitle.has(k))byTitle.set(k,[]);byTitle.get(k).push(r);});
+ const seen=new Set(),pending=[],already=[];
+ p.items.forEach(item=>{
+   if(!item||typeof item!=='object'||Array.isArray(item))nqError_('INVALID_INPUT');
+   const d=epsAssignmentFields_(u,item,month),k=epsAssignmentKey_(d.title);
+   if(seen.has(k))nqError_('DUPLICATE_TASK');seen.add(k);
+   const old=byTitle.get(k)||[];
+   if(old.length){if(old.length!==1||!epsSameAssignment_(nqJSON_(old[0].data),d))nqError_('DUPLICATE_TASK');already.push(nqPublicRecord_(old[0]));}
+   else pending.push(nqNewRecord_(month,t,{...d,recordedAt:nqNow_()},'ASSIGNED'));
+ });
+ if(pending.length&&nqRows_('NQ52_REPORTS').some(r=>String(r.month)===month&&String(r.userId)===String(t.id)&&r.state!=='DRAFT'))nqError_('REPORT_ALREADY_SUBMITTED');
+ if(pending.length){
+   const sh=nqSheet_('NQ52_TASKS'),keys=NQ.TABLES.NQ52_TASKS,start=sh.getLastRow()+1,end=start+pending.length-1;
+   if(sh.getMaxRows()<end)sh.insertRowsAfter(sh.getMaxRows(),end-sh.getMaxRows());
+   const values=pending.map(r=>keys.map(k=>nqCell_(r[k]))),range=sh.getRange(start,1,values.length,keys.length);
+   range.setNumberFormat('@');range.setValues(values);SpreadsheetApp.flush();
+   nqAudit_(u.id,'TASK_BATCH_ASSIGNED',String(t.id),{month,count:pending.length,ids:pending.map(r=>r.id)});
+ }
+ return {created:pending.length,already:already.length,items:[...pending.map(nqPublicRecord_),...already]};
+}
+function nqAssign_(u,p){const result=epsAssignBatch_(u,{month:p.month,userId:p.userId,items:[p]});return result.items[0];}
 function nqAcceptTask_(u,p){
   const r=nqRecord_('NQ52_TASKS',p.id);if(!nqOwned_(u,r))nqError_('FORBIDDEN');nqState_(r,['ASSIGNED']);const d=nqJSON_(r.data);d.acceptedAt=nqNow_();const out=nqUpdateRecord_('NQ52_TASKS',r,d,'ACCEPTED');nqAudit_(u.id,'TASK_ACCEPTED',r.id,{});return out;
 }
@@ -268,6 +302,10 @@ function epsInternalSubmitSelf_(u,p){
  const d=nqJSON_(r.data),profile=nqFormProfile_(u),a=profile.form==='M02'?d.leadershipDraft:d.assessmentDraft;
  if(!['M02','M03'].includes(profile.form)||!a?.complete||!d.monthlyDraft?.items?.length||d.monthlyDraft.confirmTruth!==true||!d.self?.strength||!d.self?.weakness||!d.self?.solution||!d.self?.proposedClass)nqError_('INCOMPLETE_REPORT');
  nqClass_(d.self.proposedClass,true);
+ const assigned=nqRows_('NQ52_TASKS').filter(t=>String(t.userId)===String(u.id)&&String(t.month)===month&&t.state!=='CANCELLED');
+ const declared=d.monthlyDraft.items,sourceIds=declared.filter(x=>x.sourceId).map(x=>String(x.sourceId));
+ if(new Set(sourceIds).size!==sourceIds.length||assigned.length!==sourceIds.length||assigned.some(t=>!sourceIds.includes(String(t.id))))nqError_('TASK_RESULTS_INCOMPLETE');
+ if(declared.some(x=>!['Hoàn thành','Đang thực hiện','Chưa hoàn thành'].includes(x.taskStatus)||typeof x.completionRate!=='number'||x.completionRate<0||x.completionRate>100||(!x.sourceId&&!String(x.sourceRef||'').trim())||(x.taskStatus==='Hoàn thành'?(!String(x.result||'').trim()||x.completionRate!==100||!x.completedDate||!x.selfQuality||!String(x.evidenceUrl||x.evidenceNote||'').trim()):(!String(x.incompleteReason||'').trim()||x.completionRate===100))))nqError_('INCOMPLETE_REPORT');
  const fingerprint=nqReviewFingerprint_(r,d);if(d.internalSubmission?.fingerprint===fingerprint)return {official:false,alreadySent:true};
  d.internalSubmission={fingerprint,at:nqNow_(),official:false};if(JSON.stringify(d).length>45000)nqError_('REPORT_TOO_LARGE');nqUpdateRecord_('NQ52_REPORTS',r,d,'DRAFT');nqAudit_(u.id,'INTERNAL_SELF_SUBMIT',r.id,{month,official:false});return {official:false,alreadySent:false};
 }
