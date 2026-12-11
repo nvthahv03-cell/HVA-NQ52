@@ -47,6 +47,7 @@ function doPost(e){
         case 'listPeople':return nqListPeople_(u);
         case 'listTasks':return nqListRecords_(u,p,'NQ52_TASKS');
         case 'assignTask':return nqAssign_(u,p);
+        case 'assignTaskBatch':return epsAssignBatch_(u,p);
         case 'acceptTask':return nqAcceptTask_(u,p);
         case 'saveTaskResult':return nqTaskResult_(u,p);
         case 'listReports':return nqListRecords_(u,p,'NQ52_REPORTS');
