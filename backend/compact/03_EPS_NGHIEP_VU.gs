@@ -56,8 +56,31 @@ function nqListPeople_(u){
   if(rows.some(t=>!Number.isInteger(t.sourceOrder)||t.sourceOrder<7)||new Set(rows.map(t=>t.sourceOrder)).size!==rows.length)nqError_('CONFIG_REQUIRED');
   return rows.sort((a,b)=>a.sourceOrder-b.sourceOrder);
 }
+/** Read projection: monthly report is the canonical self-declared result; never rewrite task rows or count a draft as approval. */
+function epsProjectTaskResults_(tasks,reports){
+ const byOwner=new Map(),conflicts=new Set();
+ for(const r of reports){const k=String(r.userId)+'|'+String(r.month);if(byOwner.has(k)){conflicts.add(k);continue;}byOwner.set(k,r);}
+ return tasks.map(t=>{
+   if(t.state==='CANCELLED')return t;
+   const k=String(t.userId)+'|'+String(t.month),r=byOwner.get(k);
+   if(conflicts.has(k))return {...t,resultSource:'CONFLICT'};
+   if(!r)return t;
+   const report=typeof r.data==='string'?nqJSON_(r.data):r.data,items=report?.monthlyDraft?.items;
+   if(!Array.isArray(items))return t;
+   const matches=items.filter(x=>x.sourceId&&String(x.sourceId)===String(t.id));
+   if(matches.length>1)return {...t,resultSource:'CONFLICT'};
+   if(!matches.length)return t;
+   const item=matches[0],status=({ 'Hoàn thành':'COMPLETED','Đang thực hiện':'PARTIAL','Chưa hoàn thành':'NOT_COMPLETED' })[item.taskStatus]||'';
+   const result={status,description:String(item.result||''),evidence:[item.evidenceUrl,item.evidenceNote].filter(Boolean).join(' · '),completedDate:item.completedDate||'',completionRate:item.completionRate??null,recordedAt:report.monthlyDraft.updatedAt||'',selfDeclared:true};
+   return {...t,resultSource:'MONTHLY_REPORT',reportResultStatus:status,reportResultRecorded:!!status&&!!(String(item.result||'').trim()||String(item.incompleteReason||'').trim()),data:{...t.data,result}};
+ });
+}
 function nqListRecords_(u,p,table){
-  const month=nqMonth_(p.month);return nqRows_(table).filter(r=>String(r.month)===month&&nqCanRead_(u,r)).map(nqPublicRecord_);
+ const month=nqMonth_(p.month),rows=nqRows_(table).filter(r=>String(r.month)===month&&nqCanRead_(u,r)).map(nqPublicRecord_);
+ if(table!=='NQ52_TASKS'||!rows.length)return rows;
+ const ids=new Set(rows.map(t=>String(t.userId)));
+ const reports=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month&&ids.has(String(r.userId))&&nqCanRead_(u,r));
+ return epsProjectTaskResults_(rows,reports);
 }
 /** Validate a complete recipient batch before appending; router holds script lock. */
 function epsAssignmentFields_(u,p,month){
@@ -172,6 +195,7 @@ function nqAcceptTask_(u,p){
 function nqTaskResult_(u,p){
   const r=nqRecord_('NQ52_TASKS',p.id);if(!nqOwned_(u,r))nqError_('FORBIDDEN');nqState_(r,['ACCEPTED','IN_PROGRESS','RESULT_RECORDED']);
   if(nqRows_('NQ52_REPORTS').some(x=>String(x.userId)===String(u.id)&&String(x.month)===String(r.month)&&x.state!=='DRAFT'))nqError_('REPORT_LOCKED');
+  if(nqRows_('NQ52_REPORTS').some(x=>String(x.userId)===String(u.id)&&String(x.month)===String(r.month)&&nqJSON_(x.data).monthlyDraft?.items?.some(v=>String(v.sourceId)===String(r.id))))nqError_('REPORT_LOCKED');
   const d=nqJSON_(r.data), status=nqText_(p.resultStatus,30,true);
   if(!['COMPLETED','PARTIAL','NOT_COMPLETED'].includes(status))nqError_('INVALID_RESULT');
   d.result={status,description:nqText_(p.description,4000,true),evidence:nqText_(p.evidence,2000,false),recordedAt:nqNow_()};
