@@ -194,15 +194,21 @@ function nqAcceptTask_(u,p){
 }
 function nqTaskResult_(u,p){
   const r=nqRecord_('NQ52_TASKS',p.id);if(!nqOwned_(u,r))nqError_('FORBIDDEN');nqState_(r,['ACCEPTED','IN_PROGRESS','RESULT_RECORDED']);
-  if(nqRows_('NQ52_REPORTS').some(x=>String(x.userId)===String(u.id)&&String(x.month)===String(r.month)&&x.state!=='DRAFT'))nqError_('REPORT_LOCKED');
-  if(nqRows_('NQ52_REPORTS').some(x=>String(x.userId)===String(u.id)&&String(x.month)===String(r.month)&&nqJSON_(x.data).monthlyDraft?.items?.some(v=>String(v.sourceId)===String(r.id))))nqError_('REPORT_LOCKED');
+  const report=epsUniqueMonthlyReport_(u,String(r.month));
+  if(report&&(report.state!=='DRAFT'||nqJSON_(report.data).monthlyDraft?.items?.some(v=>String(v.sourceId)===String(r.id))))nqError_('REPORT_LOCKED');
   const d=nqJSON_(r.data), status=nqText_(p.resultStatus,30,true);
   if(!['COMPLETED','PARTIAL','NOT_COMPLETED'].includes(status))nqError_('INVALID_RESULT');
   d.result={status,description:nqText_(p.description,4000,true),evidence:nqText_(p.evidence,2000,false),recordedAt:nqNow_()};
   const out=nqUpdateRecord_('NQ52_TASKS',r,d,'RESULT_RECORDED');nqAudit_(u.id,'TASK_RESULT',r.id,{});return out;
 }
+/** Canonical monthly draft: fail closed on duplicate records; never pick a winner implicitly. */
+function epsUniqueMonthlyReport_(u,month){
+ const rows=nqRows_('NQ52_REPORTS').filter(x=>String(x.userId)===String(u.id)&&String(x.month)===month);
+ if(rows.length>1)nqError_('CONFIG_REQUIRED');
+ return rows[0];
+}
 function nqReportDraft_(u,p){
-  const month=nqMonth_(p.month);let r=nqRows_('NQ52_REPORTS').find(x=>String(x.userId)===String(u.id)&&String(x.month)===month);
+  const month=nqMonth_(p.month);let r=epsUniqueMonthlyReport_(u,month);
   if(r)nqState_(r,['DRAFT']);
   const data=r?nqJSON_(r.data):{};
   // Optional versioned M03 draft; separate from all reviewed or official scores.
@@ -444,7 +450,7 @@ function nqSummary_(u,p){
 const NQ52_MONTHLY_DRAFT_VERSION='MONTHLY-DRAFT-2';
 function nqSaveMonthlyDraft_(u,p){
  const month=nqMonth_(p.month),input=p.monthlyDraft;if(!input||input.version!==NQ52_MONTHLY_DRAFT_VERSION||!Array.isArray(input.items)||input.items.length>80)nqError_('INVALID_INPUT');
- let r=nqRows_('NQ52_REPORTS').find(x=>String(x.userId)===String(u.id)&&String(x.month)===month);if(r)nqState_(r,['DRAFT']);
+ let r=epsUniqueMonthlyReport_(u,month);if(r)nqState_(r,['DRAFT']);
  const tasks=nqRows_('NQ52_TASKS').filter(t=>String(t.userId)===String(u.id)&&String(t.month)===month&&t.state!=='CANCELLED'),map=new Map(tasks.map(t=>[String(t.id),t])),seen=new Set();
  function date(v){const s=nqText_(v,10,false);if(!s)return '';if(!/^\d{4}-\d{2}-\d{2}$/.test(s))nqError_('INVALID_DATE');const d=new Date(s+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==s)nqError_('INVALID_DATE');return s;}
  function choice(v,opts){const s=nqText_(v,70,false);if(s&&!opts.includes(s))nqError_('INVALID_INPUT');return s;}
