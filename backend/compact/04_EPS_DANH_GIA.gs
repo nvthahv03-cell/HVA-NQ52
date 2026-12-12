@@ -67,7 +67,8 @@ function nqReviewFingerprint_(r,d){
 }
 function nqPilotReview_(u,p){
  if(PropertiesService.getScriptProperties().getProperty('NQ52_REVIEW_REHEARSAL')!=='ON')nqError_('CONFIG_REQUIRED');
- const r=nqRecord_('NQ52_REPORTS',p.id);nqState_(r,['DRAFT']);if(String(r.month)!==nqMonth_(p.month))nqError_('INVALID_STATE');
+ const r=nqRecord_('NQ52_REPORTS',p.id);if(!nqCanRead_(u,r))nqError_('FORBIDDEN');nqState_(r,['DRAFT']);if(String(r.month)!==nqMonth_(p.month))nqError_('INVALID_STATE');
+ epsUniqueMonthlyReport_({id:r.userId},String(r.month));
  const d=nqJSON_(r.data),step=nqText_(p.step,30,true),prior=d.pilotReview||{},fingerprint=nqReviewFingerprint_(r,d),target=nqUser_(r.userId);
  if(!target||!nqActive_(target)||String(target.group)==='CBQL')nqError_('FORBIDDEN'); // CBQL requires separate authority mapping.
  let next;
@@ -96,7 +97,10 @@ function nqPilotReview_(u,p){
 function nqPilotReviewInfo_(u,p){
  const enabled=PropertiesService.getScriptProperties().getProperty('NQ52_REVIEW_REHEARSAL')==='ON',month=nqMonth_(p.month);
  const policy=nqHas_(u,'BGH')?nqSchoolPolicyStatus_():null;
- if(!enabled)return {enabled:false,items:[],policy};const items=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month&&r.state==='DRAFT'&&nqCanRead_(u,r)).map(r=>{const d=nqJSON_(r.data),pr=d.pilotReview,t=nqUser_(r.userId),own=nqOwned_(u,r);if(!t||!nqActive_(t)||String(t.group)==='CBQL'||(!own&&!pr))return null;const fresh=!!pr&&pr.fingerprint===nqReviewFingerprint_(r,d);return {id:String(r.id),name:String(t.name),unit:String(t.unit),own,state:pr?(fresh?pr.state:'STALE'):'NOT_REQUESTED',canReview:!own&&nqCanReview_(u,r),canCollective:!own&&nqHas_(u,'BGH')&&nqCanReview_(u,r),canDecide:!own&&nqCanDecide_(u,r),review:pr?.review||null,collective:pr?.collective||null,decision:pr?.decision||null,evidenceBrief:nqMayShowEvidenceBrief_(own,nqCanReview_(u,r),nqCanDecide_(u,r),fresh,pr?.state)&&typeof nqEvidenceBrief==='function'&&Array.isArray(d.monthlyDraft?.items)?nqEvidenceBrief(d.monthlyDraft.items):null};}).filter(Boolean);
+ if(!enabled)return {enabled:false,items:[],policy};
+ const rows=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month),counts=new Map();for(const r of rows){const id=String(r.userId);counts.set(id,(counts.get(id)||0)+1);}
+ const visible=rows.filter(r=>r.state==='DRAFT'&&nqCanRead_(u,r));if(visible.some(r=>counts.get(String(r.userId))>1))nqError_('CONFIG_REQUIRED');
+ const items=visible.map(r=>{const d=nqJSON_(r.data),pr=d.pilotReview,t=nqUser_(r.userId),own=nqOwned_(u,r);if(!t||!nqActive_(t)||String(t.group)==='CBQL'||(!own&&!pr))return null;const fresh=!!pr&&pr.fingerprint===nqReviewFingerprint_(r,d);return {id:String(r.id),name:String(t.name),unit:String(t.unit),own,state:pr?(fresh?pr.state:'STALE'):'NOT_REQUESTED',canReview:!own&&nqCanReview_(u,r),canCollective:!own&&nqHas_(u,'BGH')&&nqCanReview_(u,r),canDecide:!own&&nqCanDecide_(u,r),review:pr?.review||null,collective:pr?.collective||null,decision:pr?.decision||null,evidenceBrief:nqMayShowEvidenceBrief_(own,nqCanReview_(u,r),nqCanDecide_(u,r),fresh,pr?.state)&&typeof nqEvidenceBrief==='function'&&Array.isArray(d.monthlyDraft?.items)?nqEvidenceBrief(d.monthlyDraft.items):null};}).filter(Boolean);
  return {enabled:true,items,policy};
 }
 
