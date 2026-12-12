@@ -129,7 +129,7 @@ function epsAssignBatch_(u,p){
    if(old.length){if(old.length!==1||!epsSameAssignment_(nqJSON_(old[0].data),d))nqError_('DUPLICATE_TASK');already.push(nqPublicRecord_(old[0]));}
    else pending.push(nqNewRecord_(month,t,{...d,recordedAt:nqNow_()},'ASSIGNED'));
  });
- if(pending.length&&nqRows_('NQ52_REPORTS').some(r=>String(r.month)===month&&String(r.userId)===String(t.id)&&r.state!=='DRAFT'))nqError_('REPORT_ALREADY_SUBMITTED');
+ if(pending.length){const report=epsUniqueMonthlyReport_(t,month);if(report&&report.state!=='DRAFT')nqError_('REPORT_ALREADY_SUBMITTED');}
  if(pending.length){
    const sh=nqSheet_('NQ52_TASKS'),keys=NQ.TABLES.NQ52_TASKS,start=sh.getLastRow()+1,end=start+pending.length-1;
    if(sh.getMaxRows()<end)sh.insertRowsAfter(sh.getMaxRows(),end-sh.getMaxRows());
@@ -425,7 +425,7 @@ function nqSummary_(u,p){
   if(!nqHas_(u,'BGH')&&!nqHas_(u,'TTCM')&&!nqHas_(u,'DECIDER')&&!nqHas_(u,'TTVP'))nqError_('FORBIDDEN');
   const month=nqMonth_(p.month), people=nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&(nqCanManageTarget_(u,t)||nqHas_(u,'DECIDER')&&String(t.group)!=='CBQL'&&String(t.id)!==String(u.id)));
   const reports=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month), buckets={};
-  people.forEach(t=>{const key=String(t.group)+'|'+String(t.unit);const b=buckets[key]||(buckets[key]={group:String(t.group),unit:String(t.unit),active:0,draft:0,submitted:0,reviewed:0,proposed:{HTXSNV:0,HTTNV:0,HTNV:0,KHTNV:0}});b.active++;const r=reports.find(x=>String(x.userId)===String(t.id));if(!r)return;if(r.state==='DRAFT')b.draft++;if(r.state==='SUBMITTED'||r.state==='REVIEWED')b.submitted++;if(r.state==='REVIEWED'){b.reviewed++;const c=nqJSON_(r.data).review?.proposedClass;if(c&&Object.hasOwn(b.proposed,c))b.proposed[c]++;}});
+  people.forEach(t=>{const key=String(t.group)+'|'+String(t.unit);const b=buckets[key]||(buckets[key]={group:String(t.group),unit:String(t.unit),active:0,draft:0,submitted:0,reviewed:0,proposed:{HTXSNV:0,HTTNV:0,HTNV:0,KHTNV:0}});b.active++;const rr=reports.filter(x=>String(x.userId)===String(t.id));if(rr.length>1)nqError_('CONFIG_REQUIRED');const r=rr[0];if(!r)return;if(String(r.unit)!==String(t.unit)||!nqCanRead_(u,r))nqError_('CONFIG_REQUIRED');if(r.state==='DRAFT')b.draft++;if(r.state==='SUBMITTED'||r.state==='REVIEWED')b.submitted++;if(r.state==='REVIEWED'){b.reviewed++;const c=nqJSON_(r.data).review?.proposedClass;if(c&&Object.hasOwn(b.proposed,c))b.proposed[c]++;}});
   // Internal assessment planning population, not NQ52 eligibility.
   // Preserve existing review scopes: CBQL counts only, never disclose their reports here.
   const full=nqHas_(u,'BGH')||nqHas_(u,'DECIDER'),population=new Map(),ids=new Set();
