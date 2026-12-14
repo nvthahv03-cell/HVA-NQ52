@@ -109,7 +109,7 @@ function nqSchoolPolicyStatus_(){
  const raw=PropertiesService.getScriptProperties().getProperty('NQ52_SCHOOL_POLICY')||'{}';let p;try{p=JSON.parse(raw);}catch(_){return {invalid:true,checks:[]};}
  if(!p||typeof p!=='object'||Array.isArray(p))return {invalid:true,checks:[]};
  const fields=[['regulationReference','Quy chế nhà trường và số văn bản'],['effectiveDate','Ngày hiệu lực'],['productCatalogueReference','Danh mục công việc, sản phẩm và quy đổi'],['eligibilityReference','Danh sách đối tượng, chức vụ và ngoại lệ'],['authorityReference','Thẩm quyền quản lý, xét duyệt và quyết định'],['assessmentCalendarReference','Lịch thực hiện, biên bản và hạn báo cáo'],['similarGroupsReference','Danh sách nhóm nhiệm vụ tương đồng']];
- const checks=fields.map(([key,label])=>({key,label,provided:typeof p[key]==='string'&&!!p[key].trim()&&(key!=='effectiveDate'||/^\d{4}-\d{2}-\d{2}$/.test(p[key]))}));
+ const checks=fields.map(([key,label])=>({key,label,provided:typeof p[key]==='string'&&!!p[key].trim()&&(key!=='effectiveDate'||(/^\d{4}-\d{2}-\d{2}$/.test(p[key])&&Number.isFinite(Date.parse(p[key]))&&new Date(p[key]).toISOString().slice(0,10)===p[key]&&p[key].slice(0,4)!=='0000'))}));
  return {checks,invalid:false,verified:false,officialEnabled:false};
 }
 function nqQuotaReference_(excellent,good){
