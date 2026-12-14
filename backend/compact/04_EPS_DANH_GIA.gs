@@ -47,6 +47,9 @@ function nqFormProfile_(u){
  if(form==='M5A'&&!(String(u.group)==='CBQL'&&nqHas_(u,'BGH')))nqError_('CONFIG_REQUIRED');
  return {form,explicit,official:false};
 }
+function nqValidCalendarDate_(value){
+ return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&value.slice(0,4)!=='0000'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
+}
 function nqLeadershipDraft_(u,p){
  const profile=nqFormProfile_(u),form=profile.form,d=p.leadershipDraft;
  if(!['M02','M5A'].includes(form))nqError_('FORBIDDEN');
@@ -56,7 +59,7 @@ function nqLeadershipDraft_(u,p){
  const complete=items.every(x=>x.score!==null);
  const month=nqMonth_(p.month);let r=epsUniqueMonthlyReport_(u,month);if(r)nqState_(r,['DRAFT']);const data=r?nqJSON_(r.data):{};
  data.leadershipDraft={version:NQ52_LEADERSHIP_VERSION,form,items,complete,selfA:complete?Math.round(items.reduce((a,x)=>a+x.score,0)*100)/100:null,basis,taskNarrative:nqText_(d.taskNarrative,8000,false),partyRole:nqText_(d.partyRole,300,false),unionRole:nqText_(d.unionRole,300,false),position:nqText_(d.position,300,false),birthDate:nqText_(d.birthDate,10,false),official:false,updatedAt:nqNow_()};
- if(data.leadershipDraft.birthDate&&!/^\d{4}-\d{2}-\d{2}$/.test(data.leadershipDraft.birthDate))nqError_('INVALID_DATE');
+ if(data.leadershipDraft.birthDate&&!nqValidCalendarDate_(data.leadershipDraft.birthDate))nqError_('INVALID_DATE');
  data.self={strength:nqText_(p.strength,5000,false),weakness:nqText_(p.weakness,5000,false),solution:nqText_(p.solution,5000,false),proposedClass:nqClass_(p.proposedClass,false),updatedAt:nqNow_()};
  if(JSON.stringify(data).length>45000)nqError_('REPORT_TOO_LARGE');
  if(!r){r=nqNewRecord_(month,u,data,'DRAFT');nqWrite_('NQ52_REPORTS',r);}else nqUpdateRecord_('NQ52_REPORTS',r,data,'DRAFT');nqAudit_(u.id,'LEADERSHIP_DRAFT',r.id,{form});return nqPublicRecord_(r);
