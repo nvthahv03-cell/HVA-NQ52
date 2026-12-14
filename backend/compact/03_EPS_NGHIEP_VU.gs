@@ -152,12 +152,23 @@ function epsAssignmentDraftRows_(sh){
  if(!sh||sh.getLastRow()<2)return [];
  return sh.getRange(2,1,sh.getLastRow()-1,6).getDisplayValues().map((a,i)=>({actor:a[0],month:a[1],userId:a[2],revision:a[3],updatedAt:a[4],items:a[5],row:i+2}));
 }
+/** Do not discard a manager's draft merely because another issued task has the same title. */
+function epsRemainingAssignmentDraft_(actor,items,assigned){
+ if(!Array.isArray(items))nqError_('CORRUPT_DATA');
+ return items.filter(x=>{
+   const matches=assigned.filter(t=>epsAssignmentKey_(nqJSON_(t.data).title)===epsAssignmentKey_(x.title));
+   if(matches.length!==1)return true;
+   const d=nqJSON_(matches[0].data),candidate={...x,assignedBy:String(actor)};
+   if(candidate.carryFromId&&candidate.carryFromId===d.carryFromId)candidate.longTaskId=d.longTaskId;
+   return !epsSameAssignment_(d,candidate);
+ });
+}
 function epsAssignmentDraftList_(u,p){
  const month=nqMonth_(p.month),people=nqListPeople_(u),ids=new Set(people.filter(x=>x.personnelReady).map(x=>String(x.id)));
  const rows=epsAssignmentDraftRows_(epsAssignmentDraftSheet_(false)).filter(r=>r.actor===String(u.id)&&r.month===month&&ids.has(r.userId));
  if(new Set(rows.map(r=>r.userId)).size!==rows.length)nqError_('CONFIG_REQUIRED');
  const assigned=nqRows_('NQ52_TASKS').filter(r=>String(r.month)===month&&r.state!=='CANCELLED');
- return rows.map(r=>({userId:r.userId,revision:r.revision,updatedAt:r.updatedAt,items:JSON.parse(r.items).filter(x=>!assigned.some(t=>String(t.userId)===r.userId&&epsAssignmentKey_(nqJSON_(t.data).title)===epsAssignmentKey_(x.title)))}));
+ return rows.map(r=>({userId:r.userId,revision:r.revision,updatedAt:r.updatedAt,items:epsRemainingAssignmentDraft_(u.id,JSON.parse(r.items),assigned.filter(t=>String(t.userId)===r.userId))}));
 }
 function epsAssignmentDraftSave_(u,p){
  const month=nqMonth_(p.month),t=nqActorTarget_(u,p.userId);
