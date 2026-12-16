@@ -1,4 +1,4 @@
-# HVA - EPS | Hạng mục 01: Đăng nhập và đổi mật khẩu
+# EPS | Hạng mục 01: Đăng nhập và đổi mật khẩu
 
 Trạng thái: thiết kế kết nối và kế hoạch kiểm thử, chưa nghiệm thu. Không phải bản vá chạy thật.
 

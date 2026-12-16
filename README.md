@@ -1,4 +1,4 @@
-# HVA–NQ52
+# EPS
 
 Nền tảng số hỗ trợ tự báo cáo, tự đánh giá và theo dõi hiệu quả thực hiện nhiệm vụ hằng tháng của Trường THPT Hòa Vang. Bản thử nghiệm, chưa nghiệm thu chấm điểm hoặc xếp loại chính thức.
 

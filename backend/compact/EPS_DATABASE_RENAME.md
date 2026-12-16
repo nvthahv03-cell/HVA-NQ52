@@ -1,4 +1,4 @@
-# Chuẩn hóa tên cơ sở dữ liệu HVA - EPS
+# Chuẩn hóa tên cơ sở dữ liệu EPS
 Giai đoạn 1: bản tương thích. Chưa đổi tên dữ liệu trên Drive.
 - Chép lại 00_EPS_CORE.gs, 01_EPS_ROUTER.gs, 02_EPS_NHAN_SU_AUTH.gs và 05_EPS_TRO_LY_AI.gs trong dự án đang chạy. Giữ nguyên 03,04 nếu đã cập nhật các nghiệp vụ trước.
 - Chạy EPS_CHECK_DATABASE_NAMES; phải có 10 bảng, không trùng alias, cùng ID sheet. Chạy EPS_TEST_FULL để đối chiếu với kết quả trước. Không chạy setup, không tạo lại database, không cấp lại quyền.

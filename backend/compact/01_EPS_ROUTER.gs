@@ -1,11 +1,11 @@
-/** HVA–EPS | Bộ mã gom nhóm từ 9305cd3d9fa1b10bde00ea0937587073782c861c.
+/** EPS | Bộ mã gom nhóm từ 9305cd3d9fa1b10bde00ea0937587073782c861c.
  * Chỉ dùng thay thế bộ 13 file gốc, không nạp đồng thời. Giữ nguyên nghiệp vụ và chế độ xác thực hiện có.
-  * Tên nhận diện: HVA - EPS. Giữ định danh NQ52 nội bộ để tương thích dữ liệu, API và Script Properties hiện có.
+  * Tên nhận diện: EPS. Giữ định danh NQ52 nội bộ để tương thích dữ liệu, API và Script Properties hiện có.
  * Chưa tích hợp xác thực chung EDOS; không dùng để mở vận hành chính thức.
 */
 
 // ===== BEGIN SOURCE: 01_ROUTER.gs | d934886b25683c887f0595d22931b1d27aaca3d7 =====
-/** HVA - EPS | 01_ROUTER.gs
+/** EPS | 01_ROUTER.gs
  * JSON POST only for private operations. Never pass tokens or passwords in URLs.
  * Apps Script Web App, execute as owner. No EDOS dependency.
  */
@@ -13,7 +13,7 @@ function nqOut_(ok,data,code){
   return ContentService.createTextOutput(JSON.stringify(ok?{ok:true,data}:{ok:false,code})).setMimeType(ContentService.MimeType.JSON);
 }
 function doGet(){
-  return nqOut_(true,{service:'HVA-NQ52',systemName:'HVA - EPS',databaseNameCompatibility:'EPS_ALIAS_V1',version:'0.2.0',stage:'DEVELOPMENT',assessmentDraftVersion:typeof NQ52_QD32_DRAFT_VERSION==='undefined'?null:NQ52_QD32_DRAFT_VERSION,monthlyDraftVersion:typeof NQ52_MONTHLY_DRAFT_VERSION==='undefined'?null:NQ52_MONTHLY_DRAFT_VERSION,leadershipVersion:typeof NQ52_LEADERSHIP_VERSION==='undefined'?null:NQ52_LEADERSHIP_VERSION,authMode:epsAuthMode_()});
+  return nqOut_(true,{service:'HVA-NQ52',systemName:'EPS',databaseNameCompatibility:'EPS_ALIAS_V1',version:'0.2.0',stage:'DEVELOPMENT',assessmentDraftVersion:typeof NQ52_QD32_DRAFT_VERSION==='undefined'?null:NQ52_QD32_DRAFT_VERSION,monthlyDraftVersion:typeof NQ52_MONTHLY_DRAFT_VERSION==='undefined'?null:NQ52_MONTHLY_DRAFT_VERSION,leadershipVersion:typeof NQ52_LEADERSHIP_VERSION==='undefined'?null:NQ52_LEADERSHIP_VERSION,authMode:epsAuthMode_()});
 }
 function nqThrottleLogin_(p){
   const name=typeof p.username==='string'?p.username.trim().toLowerCase().slice(0,100):'';

@@ -1,4 +1,4 @@
-# HVA–EPS — Chuẩn tham mưu đánh giá dựa trên minh chứng (bản đề xuất 01)
+# EPS — Chuẩn tham mưu đánh giá dựa trên minh chứng (bản đề xuất 01)
 
 Phạm vi: hỗ trợ giáo viên, tổ trưởng, lãnh đạo rà soát hồ sơ tháng. Không thay thế người có thẩm quyền; không tự động xếp loại, quyết định thu nhập, áp dụng hạn mức hoặc ghi kết quả chính thức. Đây là đặc tả huấn luyện và bộ ca kiểm tra; chưa fine-tune hay kết nối một mô hình AI.
 

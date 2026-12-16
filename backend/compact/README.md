@@ -1,4 +1,4 @@
-# HVA–EPS – Bộ Backend tinh gọn (6 tệp)
+# EPS – Bộ Backend tinh gọn (6 tệp)
 
 Nguồn: commit `9305cd3d9fa1b10bde00ea0937587073782c861c`. Đây là bộ đóng gói lại nguyên văn 13 mô-đun; chưa kết nối xác thực EDOS hay mô hình AI. Không phải bản đã nghiệm thu GAS.
 
@@ -26,4 +26,4 @@ Không đổi API, tên hàm, Sheet hoặc cấu hình xác thực. Chế độ 
 
 
 ### Cập nhật nhận diện 09/12/2026
-Sáu tệp đã chuẩn hóa chú thích HVA - EPS và tên hiển thị cấu hình mặc định. Không đổi định danh kỹ thuật NQ52, tên Sheet, thuộc tính, tên database, API hoặc tên hàm. Không sửa giá trị SYSTEM_NAME đã tồn tại trong cơ sở dữ liệu. Đây là bản đóng gói bảo toàn logic, chưa tích hợp xác thực EDOS; không triển khai chính thức. Các mốc SHA nguồn ghi trong từng mô-đun là mốc đối chiếu trước chỉnh sửa nhận diện.
+Sáu tệp đã chuẩn hóa chú thích EPS và tên hiển thị cấu hình mặc định. Không đổi định danh kỹ thuật NQ52, tên Sheet, thuộc tính, tên database, API hoặc tên hàm. Không sửa giá trị SYSTEM_NAME đã tồn tại trong cơ sở dữ liệu. Đây là bản đóng gói bảo toàn logic, chưa tích hợp xác thực EDOS; không triển khai chính thức. Các mốc SHA nguồn ghi trong từng mô-đun là mốc đối chiếu trước chỉnh sửa nhận diện.

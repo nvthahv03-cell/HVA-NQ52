@@ -1,11 +1,11 @@
-/** HVA–EPS | Bộ mã gom nhóm từ 9305cd3d9fa1b10bde00ea0937587073782c861c.
+/** EPS | Bộ mã gom nhóm từ 9305cd3d9fa1b10bde00ea0937587073782c861c.
  * Chỉ dùng thay thế bộ 13 file gốc, không nạp đồng thời. Giữ nguyên nghiệp vụ và chế độ xác thực hiện có.
-  * Tên nhận diện: HVA - EPS. Giữ định danh NQ52 nội bộ để tương thích dữ liệu, API và Script Properties hiện có.
+  * Tên nhận diện: EPS. Giữ định danh NQ52 nội bộ để tương thích dữ liệu, API và Script Properties hiện có.
  * Chưa tích hợp xác thực chung EDOS; không dùng để mở vận hành chính thức.
 */
 
 // ===== BEGIN SOURCE: 11_TRO_LY_MINH_CHUNG.gs | f010d9aa4f734b258a2958d19bf968192397ddfa =====
-/** HVA - EPS: independent, read-only rule checker for monthly self-reported evidence.
+/** EPS: independent, read-only rule checker for monthly self-reported evidence.
  * Not an AI model or a score engine; references are unverified. No external requests.
  * Do not expose through Router until authorization, report scope and snapshot checks are tested.
  * Never send personal data, credentials, raw evidence or private URLs to EDOS or an external AI without approval.
@@ -40,7 +40,7 @@ function nqEvidenceBrief(items){
 
 
 // ===== BEGIN SOURCE: 12_EPS_CHI_SO_THAM_DINH.gs | 9227cc23a7e4cb282c535854e9bd2b5a10bb96e6 =====
-/** HVA–EPS | draft verified-task indicators and synthetic regression tests.
+/** EPS | draft verified-task indicators and synthetic regression tests.
  * Input contract: trusted server-side, authorized review records for a single period only; NEVER client/self-declared flags.
  * Standalone draft: not connected to Router, no database writes, no model calls.
  * Quality is percent meeting level 3/4 among quality-reviewed completed tasks; always show coverage.
@@ -194,7 +194,7 @@ function EPS_TEST_FULL(){
   blocked('AI03','Nghiệm thu','Chưa kết nối mô hình AI thực tế; các ca trên chỉ kiểm tra logic.');
   blocked('DEP01','Nghiệm thu','Chưa xác nhận phiên bản Web App đã triển khai và kiểm thử từ website.');
   const totals={PASS:0,FAIL:0,BLOCKED:0};checks.forEach(x=>totals[x.status]++);
-  const summary={system:'HVA - EPS',testVersion:'EPS-FULL-READONLY-3',mode:'READ_ONLY_AND_SYNTHETIC',status:totals.FAIL?'FAIL':totals.BLOCKED?'BLOCKED':'PASS',productionReady:false,elapsedMs:Date.now()-started,totals};
+  const summary={system:'EPS',testVersion:'EPS-FULL-READONLY-3',mode:'READ_ONLY_AND_SYNTHETIC',status:totals.FAIL?'FAIL':totals.BLOCKED?'BLOCKED':'PASS',productionReady:false,elapsedMs:Date.now()-started,totals};
   // Only aggregate statistics and generic status, never records, IDs or properties.
   const stats={personnelSourceCount:source?source.people.length:null,pendingAccounts:accountPlan?accountPlan.pending.length:null,rolePlanIssueCount:rolePlan?rolePlan.issues.length:null};
   console.log(JSON.stringify(summary));console.log(JSON.stringify(stats));console.log(JSON.stringify({missing04,permissionDiagnostic}));checks.forEach(x=>console.log(x.id+' | '+x.status+' | '+x.group+' | '+x.message));

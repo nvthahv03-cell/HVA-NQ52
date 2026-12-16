@@ -1,12 +1,12 @@
-/** HVA–EPS | Bộ mã gom nhóm từ 9305cd3d9fa1b10bde00ea0937587073782c861c.
+/** EPS | Bộ mã gom nhóm từ 9305cd3d9fa1b10bde00ea0937587073782c861c.
  * Chỉ dùng thay thế bộ 13 file gốc, không nạp đồng thời. Giữ nguyên nghiệp vụ và chế độ xác thực hiện có.
-  * Tên nhận diện: HVA - EPS. Giữ định danh NQ52 nội bộ để tương thích dữ liệu, API và Script Properties hiện có.
+  * Tên nhận diện: EPS. Giữ định danh NQ52 nội bộ để tương thích dữ liệu, API và Script Properties hiện có.
  * Chưa tích hợp xác thực chung EDOS; không dùng để mở vận hành chính thức.
 */
 
 // ===== BEGIN SOURCE: 00_CORE.gs | b3bbae70bc2078700b7a2444800adbf7f42604e7 =====
 /**
- * HVA - EPS | 00_CORE.gs | Apps Script V8
+ * EPS | 00_CORE.gs | Apps Script V8
  * Independent store and authentication. No EDOS endpoints.
  * Set Script Properties NQ52_SHEET_ID; local password store initialized by pilot provisioning. No Firebase before setupNQ52().
  */
@@ -64,7 +64,7 @@ function setupNQ52(){
     if(sh.getLastRow()===0){sh.getRange(1,1,1,NQ.TABLES[name].length).setValues([NQ.TABLES[name]]);sh.setFrozenRows(1);}
     else nqCheckHeader_(sh,name);
   });
-  return 'HVA - EPS schema initialized. Provision users separately.';
+  return 'EPS schema initialized. Provision users separately.';
 }
 function nqCheckHeader_(sh,name){
   const expected=NQ.TABLES[name], actual=sh.getRange(1,1,1,expected.length).getDisplayValues()[0];
@@ -192,7 +192,7 @@ function nqUpdateRecord_(table,r,data,state){r.data=JSON.stringify(data);r.state
 
 // ===== BEGIN SOURCE: 03_SETUP.gs | a2f8aeb0cf29ce054e940fee0733eaee8493723d =====
 /**
- * HVA - EPS | 03_SETUP.gs
+ * EPS | 03_SETUP.gs
  * Khoi tao co so du lieu rieng. Chay initializeNQ52() trong Apps Script.
  * Phu thuoc 00_CORE.gs va 04_NHAN_SU.gs.
  * Script Properties: NQ52_ROOT_FOLDER_ID, NQ52_PERSONNEL_SOURCE_ID.
@@ -324,7 +324,7 @@ function nq52SetupConfig_(book) {
 
   // Cau hinh khoi tao, khong phai bo tieu chi phap ly da phe duyet.
   const defaults = [
-    ['SYSTEM_NAME', 'HVA - EPS', 'Tên hệ thống'],
+    ['SYSTEM_NAME', 'EPS', 'Tên hệ thống'],
     ['SCHOOL_NAME', 'Trường THPT Hòa Vang', 'Đơn vị sử dụng'],
     ['SCHEMA_VERSION', '0.1.0', 'Phiên bản cấu trúc cơ sở dữ liệu'],
     ['TIMEZONE', NQ.TZ, 'Múi giờ bảng tính'],
@@ -437,7 +437,7 @@ function nq52ProjectFolders_(root) {
 
 // ===== END SOURCE: 03_SETUP.gs =====
 
-// ===== HVA - EPS independent personnel authentication =====
+// ===== EPS independent personnel authentication =====
 function epsAuthMode_(){const m=PropertiesService.getScriptProperties().getProperty('NQ52_AUTH_MODE');return ['LOCAL_PILOT','EPS_PERSONNEL'].includes(m)?m:'LOCKED';}
 function epsPersonnelSheet_(){
   const props=PropertiesService.getScriptProperties(),id=nqProp_('NQ52_PERSONNEL_SOURCE_ID'),root=nq52ProjectRoot_(props),file=DriveApp.getFileById(id);

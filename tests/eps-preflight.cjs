@@ -1,4 +1,4 @@
-// HVA–EPS | Preflight source checks. No network, credentials or real data.
+// EPS | Preflight source checks. No network, credentials or real data.
 // Run from repository root: node tests/eps-preflight.cjs
 'use strict';
 const fs = require('node:fs');

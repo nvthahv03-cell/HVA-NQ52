@@ -1,4 +1,4 @@
-// HVA - EPS | Regression tests for assignment, recipient, monthly draft.
+// EPS | Regression tests for assignment, recipient, monthly draft.
 // Run from repository root: node tests/eps-task-report.cjs
 // Uses synthetic users and in-memory rows only; no Apps Script or network.
 // This is NOT browser, authentication, deployment or official evaluation acceptance.
