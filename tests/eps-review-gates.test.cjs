@@ -3,9 +3,10 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const source = fs.readFileSync(process.argv[2] || path.join(__dirname,'../backend/compact/04_EPS_DANH_GIA.gs'),'utf8');
-const start = source.indexOf('function nqPilotReviewInfo_(');
-const end = source.indexOf('/** Status of private school configuration',start);
-assert.ok(start >= 0 && end > start);
+// The compact backend uses an unindented closing brace for top-level functions.
+const match = source.match(/^function nqPilotReviewInfo_\([^\n]*\{[\s\S]*?^\}/m);
+assert.ok(match, 'Missing review function');
+const script = new vm.Script(match[0]);
 const cases = [
  ['requested','REQUESTED',true,false,true,true,true,'DRAFT',[true,false,false]],
  ['reviewed','REVIEWED',true,false,true,true,true,'DRAFT',[false,true,false]],
@@ -21,7 +22,7 @@ const cases = [
 for(const [name,state,fresh,own,review,bgh,decide,rowState,expected] of cases){
  const row={id:'fake',userId:'fake-user',month:'2026-12',state:rowState,data:{pilotReview:{state,fingerprint:fresh?'current':'old'}}};
  const ctx={PropertiesService:{getScriptProperties:()=>({getProperty:()=> 'ON'})},nqMonth_:x=>x,nqHas_:()=>bgh,nqSchoolPolicyStatus_:()=>({officialEnabled:false}),nqRows_:()=>[row],nqCanRead_:()=>true,nqJSON_:x=>x,nqUser_:()=>({name:'Fake',unit:'Fake',group:'GV'}),nqOwned_:()=>own,nqActive_:()=>true,nqReviewFingerprint_:()=> 'current',nqCanReview_:()=>review,nqCanDecide_:()=>decide,nqMayShowEvidenceBrief_:()=>false,nqError_:x=>{throw Error(x)}};
- vm.createContext(ctx); vm.runInContext(source.slice(start,end),ctx);
+ vm.createContext(ctx); script.runInContext(ctx);
  const result=ctx.nqPilotReviewInfo_({}, {month:'2026-12'});
  if(expected===null) assert.equal(result.items.length,0,name);
  else {assert.equal(result.items.length,1,name); const x=result.items[0]; assert.deepEqual([x.canReview,x.canCollective,x.canDecide],expected,name);}
