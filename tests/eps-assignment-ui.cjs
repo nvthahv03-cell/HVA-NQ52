@@ -1,0 +1,48 @@
+// UI regression with synthetic DOM and API; no browser credentials or live writes.
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const a=src.indexOf('function assignmentWorkspace('),b=src.indexOf('function nqTaskTiming(',a);
+assert(a>=0&&b>a);
+class Node{
+ constructor(tag,text='',cls=''){this.tag=tag;this.textContent=text;this.className=cls;this.children=[];this.style={};this.attributes={};this.value='';this.checked=false;this.disabled=false;this.hidden=false;this.classList={add(){},toggle(){}};this.listeners={};}
+ append(...xs){for(const x of xs){x.parentElement=this;this.children.push(x);}}
+ prepend(x){x.parentElement=this;this.children.unshift(x);}
+ replaceChildren(...xs){this.children=[];this.append(...xs);}
+ setAttribute(k,v){this.attributes[k]=v;}
+ addEventListener(k,v){this.listeners[k]=v;}
+ scrollIntoView(){this.scrolled=true;}
+}
+const root=new Node('root'),fields={},status=new Node('p'),calls=[],alerts=[],confirmations=[];
+const el=(t,s,c)=>new Node(t,s,c),localCard=(p,s)=>{const n=el('section',s);p.append(n);return n;};
+function field(p,label,key,value=''){const wrap=el('label',label),n=el('input');n.value=value;fields[key]=n;wrap.append(n);p.append(wrap);return n;}
+const actionButton=(p,t,fn)=>{const n=el('button',t);n.onclick=fn;p.append(n);return n;};
+const api=async(action,params)=>{calls.push({action,params:JSON.parse(JSON.stringify(params))});if(action==='saveAssignmentDraft')return {revision:'r'+calls.length};if(action==='assignTaskBatch')return {created:params.items.length,already:0,items:params.items.map((x,i)=>({id:'T'+i,userId:params.userId,state:'ASSIGNED',data:x}))};throw Error(action);};
+const document={createElement:t=>new Node(t)};
+const fold=s=>String(s||'').toLowerCase(),order=(p,unit)=>unit?p.filter(x=>x.unit===unit):p;
+const workspace=new Function('el','localCard','formField','control','assignmentTemplates','epsRecipientFold','epsRecipientOrder','actionButton','document','$','api','workError','confirm','alert','loadModule',src.slice(a,b)+'\nreturn assignmentWorkspace;')(el,localCard,field,field,[['A','Nhiệm vụ A tổng hợp','Sản phẩm A','Tiêu chí A','Căn cứ A']],fold,order,actionButton,document,()=>status,api,e=>String(e.message),m=>{confirmations.push(m);return true;},m=>{alerts.push(m);},async()=>{});
+const month=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7);
+const people=[{id:'1',name:'GV THU NGHIEM 1',unit:'Toan',group:'GV',assignmentReady:true,personnelReady:true,position:'GV',assignmentBasis:'Synthetic'},{id:'2',name:'GV THU NGHIEM 2',unit:'Toan',group:'GV',assignmentReady:true,personnelReady:true,position:'GV',assignmentBasis:'Synthetic'}],rows=[];
+workspace(root,people,rows,{roles:['TTCM'],unit:'Toan'},month,{},()=>true,'synthetic-token',[],[],true);
+function walk(n){return [n,...n.children.flatMap(walk)];}
+const all=()=>walk(root),find=(f)=>{const x=all().find(f);assert(x,'element missing');return x;},button=t=>find(n=>n.tag==='button'&&n.textContent===t);
+(async()=>{
+ button('+ Giao nhiệm vụ nhóm B').onclick();
+ fields.title.value='Synthetic B only';fields.deliverable.value='Test deliverable';fields.acceptance.value='Test criteria';find(n=>n.tag==='label'&&n.textContent==='Hạn hoàn thành / mốc tháng').children[0].value=month+'-20';
+ const recipient=find(n=>n.attributes['aria-label']==='Chọn GV THU NGHIEM 1 - Toan');recipient.checked=true;recipient.listeners.change();
+ await button('Thêm vào phương án').onclick();
+ const opened=find(n=>n.tag==='details'&&n.children[0]?.textContent.includes('GV THU NGHIEM 1'));assert(opened.open);
+ assert(opened.children.some(n=>n.className.includes('eps-task-new')));
+ assert(find(n=>n.className==='eps-task-selection').textContent.startsWith('Đã chọn phát hành: 0'));
+ await button('Lưu bản nháp vừa thay đổi').onclick();
+ assert.equal(calls.length,1);assert.equal(calls[0].params.userId,'1');assert(calls[0].params.items.some(x=>x.category==='A'));assert(calls[0].params.items.some(x=>x.category==='B'));
+ const bx=find(n=>n.attributes['aria-label']==='Chọn giao Synthetic B only cho GV THU NGHIEM 1');bx.checked=true;bx.onchange();
+ assert(find(n=>n.className==='eps-task-selection').textContent.startsWith('Đã chọn phát hành: 1'));
+ await button('Phát hành nhiệm vụ đã chọn').onclick();
+ assert.equal(calls.length,3);assert.equal(calls[1].action,'saveAssignmentDraft');assert(calls[1].params.items.some(x=>x.category==='A'));
+ assert.equal(calls[2].action,'assignTaskBatch');assert.equal(calls[2].params.items.length,1);assert.equal(calls[2].params.items[0].category,'B');assert.equal(calls[2].params.userId,'1');
+ assert.equal(rows.length,1);assert.equal(rows[0].data.category,'B');assert(confirmations[0].includes('đúng 1 nhiệm vụ'));
+ assert(all().some(n=>n.attributes['aria-label']==='Chọn giao Nhiệm vụ A tổng hợp cho GV THU NGHIEM 1'));assert.equal(alerts.length,0);
+ assert(find(n=>n.className==='eps-task-selection').textContent.startsWith('Đã chọn phát hành: 0'));
+ console.log(JSON.stringify({status:'PASS',scenario:'add B, save changed person, publish only B, retain A',realDatabaseWrites:0}));
+})().catch(e=>{console.error(e);process.exitCode=1;});
