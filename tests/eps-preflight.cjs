@@ -41,6 +41,7 @@ for(const f of html)check('Inline JavaScript syntax '+f,()=>{
  }
  if(!count&&f!=='TuBaoCao.html')throw Error('No inline JavaScript detected; update check for intentional structure changes');
 });
+check('Credential derivation exact equivalence (synthetic)',()=>{const r=spawnSync(process.execPath,[path.join(root,'tests/eps-login-speed.cjs')],{encoding:'utf8',timeout:30000});if(r.error)throw r.error;if(r.status!==0)throw Error((r.stderr||'Credential regression failed').slice(0,1000));});
 const pass=checks.filter(c=>c.pass).length;
 console.log(JSON.stringify({pass,total:checks.length,checks,realDatabaseWrites:0},null,2));
 if(pass!==checks.length)process.exitCode=1;

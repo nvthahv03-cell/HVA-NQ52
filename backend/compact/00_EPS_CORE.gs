@@ -109,13 +109,77 @@ function nqAudit_(actor,action,target,detail){nqWrite_('NQ52_AUDIT',{id:nqId_(),
 // Local credentials, separate from EDOS. Pilot rounds match EDOS; benchmark before production.
 const NQ52_PWD_ROUNDS=12000;
 function nqPwdPepper_(){const v=nqProp_('NQ52_AUTH_PEPPER');if(v.length<32)nqError_('CONFIG_REQUIRED');return v;}
+// Exact PBKDF2-HMAC-SHA256, one 32-byte block, same pepper/salt/rounds.
+// Native HMAC for U1; subsequent HMACs have fixed 32-byte input. The two
+// SHA-256 key-prefix states are calculated once, not via service calls.
+// No cache of credentials, no new stored format, no reduction in work factor.
+const EPS_SHA256_INIT_ = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+const EPS_SHA256_K_ = new Int32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+function epsSha256Compress_(state,w){
+  for(let i=16;i<64;i++){
+    const a=w[i-15],b=w[i-2];
+    const s0=((a>>>7)|(a<<25))^((a>>>18)|(a<<14))^(a>>>3);
+    const s1=((b>>>17)|(b<<15))^((b>>>19)|(b<<13))^(b>>>10);
+    w[i]=(w[i-16]+s0+w[i-7]+s1)|0;
+  }
+  let a=state[0],b=state[1],c=state[2],d=state[3],e=state[4],f=state[5],g=state[6],h=state[7];
+  for(let i=0;i<64;i++){
+    const s1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7));
+    const t1=(h+s1+((e&f)^(~e&g))+EPS_SHA256_K_[i]+w[i])|0;
+    const s0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));
+    const t2=(s0+((a&b)^(a&c)^(b&c)))|0;
+    h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+  }
+  state[0]=(state[0]+a)|0;state[1]=(state[1]+b)|0;state[2]=(state[2]+c)|0;state[3]=(state[3]+d)|0;
+  state[4]=(state[4]+e)|0;state[5]=(state[5]+f)|0;state[6]=(state[6]+g)|0;state[7]=(state[7]+h)|0;
+}
+function epsPwdDerive_(key,saltBytes,rounds){
+  const first=Utilities.computeHmacSha256Signature(saltBytes.concat([0,0,0,1]),key);
+  const norm=key.length>64?Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,key):key;
+  const w=new Int32Array(64),inner=new Int32Array(EPS_SHA256_INIT_),outer=new Int32Array(EPS_SHA256_INIT_);
+  function prefix(state,pad){
+    w.fill(0);
+    for(let i=0;i<64;i++)w[i>>>2]|=(((norm[i]||0)&255)^pad)<<(24-(i&3)*8);
+    epsSha256Compress_(state,w);
+  }
+  prefix(inner,0x36);prefix(outer,0x5c);
+  let u=new Int32Array(8),next=new Int32Array(8);
+  for(let i=0;i<32;i++)u[i>>>2]|=(first[i]&255)<<(24-(i&3)*8);
+  const acc=new Int32Array(u),tmp=new Int32Array(8);
+  function digest32(prefixState,input,output){
+    w.fill(0,0,16);w.set(input,0);w[8]=0x80000000;w[15]=768;
+    output.set(prefixState);epsSha256Compress_(output,w);
+  }
+  for(let i=1;i<rounds;i++){
+    digest32(inner,u,tmp);digest32(outer,tmp,next);
+    for(let j=0;j<8;j++)acc[j]^=next[j];
+    const swap=u;u=next;next=swap;
+  }
+  return Array.from(acc,x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+}
 function nqPwdHash_(password,salt,rounds){
   if(!Number.isInteger(rounds)||rounds<NQ52_PWD_ROUNDS||rounds>600000)nqError_('CONFIG_REQUIRED');
-  const key=Utilities.newBlob(nqPwdPepper_()+'\u0000'+password).getBytes();
-  let block=Utilities.computeHmacSha256Signature(Utilities.newBlob(salt).getBytes().concat([0,0,0,1]),key);
-  const acc=block.map(b=>b&255);
+  return epsPwdDerive_(Utilities.newBlob(nqPwdPepper_()+'\u0000'+password).getBytes(),Utilities.newBlob(salt).getBytes(),rounds);
+}
+// Editor-only synthetic check. Never reads/writes real account data or logs hash.
+// Compare exact result to native reference before deploying this module.
+function EPS_TEST_LOGIN_SPEED(){
+  const key=Utilities.newBlob('EPS_SYNTHETIC_BENCHMARK_KEY_0123456789\u0000Synthetic@Password').getBytes();
+  const salt=Utilities.newBlob('eps-synthetic-speed-test-v1').getBytes(),rounds=NQ52_PWD_ROUNDS;
+  let started=Date.now(),block=Utilities.computeHmacSha256Signature(salt.concat([0,0,0,1]),key),acc=block.map(b=>b&255);
   for(let i=1;i<rounds;i++){block=Utilities.computeHmacSha256Signature(block,key);for(let j=0;j<acc.length;j++)acc[j]^=block[j]&255;}
-  return acc.map(b=>b.toString(16).padStart(2,'0')).join('');
+  const native=acc.map(b=>b.toString(16).padStart(2,'0')).join(''),nativeMs=Date.now()-started;
+  started=Date.now();const fast=epsPwdDerive_(key,salt,rounds),fastMs=Date.now()-started;
+  const result={status:nqPwdEqual_(native,fast)?'PASS':'FAIL',rounds,nativeMs,fastMs,realDatabaseWrites:0};
+  console.log(JSON.stringify(result));return result;
 }
 function nqPwdRecord_(id){
   const matches=nqRows_('NQ52_CREDENTIALS').filter(x=>String(x.id)===String(id));
