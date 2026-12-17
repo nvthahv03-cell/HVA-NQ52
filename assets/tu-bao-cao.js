@@ -58,7 +58,7 @@ export function summarizeMonthlyDraft(items){
 }
 export async function openMonthlyReport(parent,opts){
  const {user,month,report,tasks,ready,write,current,navigate,errorText}=opts;
- const response=await fetch('./TuBaoCao.html?v=4',{cache:'no-store'});if(!response.ok)throw Error('CONNECTION');
+ const response=await fetch('./TuBaoCao.html?v=5',{cache:'no-store'});if(!response.ok)throw Error('CONNECTION');
  const template=new DOMParser().parseFromString(await response.text(),'text/html').getElementById('monthly-report-template');if(!template)throw Error('INVALID_STATE');if(!current())return;
  const host=document.createElement('div');parent.append(host);const sh=host.attachShadow({mode:'open'});sh.append(template.content.cloneNode(true));
  const q=id=>sh.getElementById(id),el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e;},set=(id,v)=>q(id).textContent=String(v);
