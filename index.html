@@ -455,6 +455,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #app .eps-task-review-check{display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:600;color:#075b53;cursor:pointer}
 #app .eps-task-review-check input{width:18px;height:18px;accent-color:#0f766e;flex:none}
 #app .eps-task-selection{font-weight:600;color:#075b53}
+#app .eps-assignment-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0 10px}
+#app .eps-assignment-actions .btn{min-height:42px;padding:9px 15px;line-height:1.3;white-space:normal;text-align:center;border-radius:8px}
+#app .eps-assignment-actions .eps-action-save{background:#1C6BFF;color:#fff;border-color:#1C6BFF}
+#app .eps-assignment-actions .eps-action-save:hover:not(:disabled){background:#1557d9}
+#app .eps-assignment-actions .eps-action-saveall{background:#FF9B25;color:#362409;border-color:#FF9B25}
+#app .eps-assignment-actions .eps-action-saveall:hover:not(:disabled){background:#e98616}
+#app .eps-assignment-actions .eps-action-publish{background:#14804a;color:#fff;border-color:#14804a}
+#app .eps-assignment-actions .eps-action-publish:hover:not(:disabled){background:#10673b}
+#app .eps-assignment-actions .btn:disabled{opacity:.58;cursor:wait}
+#app .eps-assignment-actions .btn:focus-visible{outline:3px solid #e5a33a;outline-offset:3px}
+#app .eps-assignment-feedback{padding:10px 13px;border:1px solid #cce4e0;border-radius:8px;margin:8px 0;font-size:14px;line-height:1.5;background:#f0faf8;color:#075b53}
+#app .eps-assignment-feedback[data-state="error"]{background:#fff1f0;border-color:#f4b9b5;color:#a32222}
+#app .eps-assignment-feedback[data-state="warning"]{background:#fff7ed;border-color:#f4ce9c;color:#9a5310}
+#app .eps-assignment-feedback[data-state="busy"]{background:#edf5ff;border-color:#b5d3ff;color:#174b90}
+#app .eps-assignment-feedback[data-state="success"]{background:#edf9f0;border-color:#b7e3c4;color:#136c36}
+@media(max-width:620px){#app .eps-assignment-actions .btn{flex:1 1 100%}}
 #app .eps-task-recent{color:#9a5310;font-weight:600;margin:8px 0}
 #app .eps-task-person summary{cursor:pointer}
 @media(max-width:760px){#app .eps-task-nav{grid-template-columns:1fr}}
@@ -672,7 +688,7 @@ function epsRecipientOrder(people,unit){
   return rows.slice().sort((a,b)=>{const x=key(a),y=key(b);return collator.compare(x.at(-1)||'',y.at(-1)||'')||collator.compare(x.slice(0,-1).join(' '),y.slice(0,-1).join(' '))||collator.compare(String(a.id),String(b.id));});
 }
 
-function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token,drafts=[],carry=[],draftAvailable=false){
+function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token,drafts=[],carry=[],draftAvailable=false,draftLoadError=null){
   const c=localCard(parent,'GIAO NHIỆM VỤ – THÁNG '+month.slice(5)+'/'+month.slice(0,4));c.classList.add('eps-assign-card');c.append(el('p','Phạm vi: '+(u.roles.includes('BGH')?'Theo quyền quản lý':u.unit)+' · Kế thừa nhiệm vụ thường xuyên đã có căn cứ.','muted'));
   const nav=el('div','','eps-task-nav');c.append(nav);
   const f=el('div','','workspace-form eps-assign-form');c.append(f);const section=el('h4','Nội dung nhiệm vụ','eps-assign-section');f.append(section);
@@ -725,8 +741,15 @@ function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token,drafts
   clearAll.onclick=()=>{if(publishing)return;choices.forEach(c=>{c.x.checked=false;});refreshRoster();};
   const plan=[];let publishing=false;const list=localCard(parent,'Bảng tổng hợp nhiệm vụ theo giáo viên · Bản nháp');
   const savedRevisions=new Map(drafts.map(d=>[String(d.userId),d.revision])),savedIds=new Set(savedRevisions.keys()),dirtyIds=new Set();
-  const draftStatus=el('p',draftAvailable?'Bản nháp riêng của người giao; GV chỉ nhận được nhiệm vụ sau khi phát hành.':'Backend chưa hỗ trợ lưu nháp; cần cập nhật trước khi lưu hoặc phát hành.','muted');list.append(draftStatus);
-  function markChanged(id){dirtyIds.add(String(id));draftStatus.textContent='Có '+dirtyIds.size+' phương án chưa lưu trên máy chủ.';} 
+  function explainAssignmentError(e){const code=String(e?.message||'');const safe=/^[A-Z][A-Z0-9_]{1,60}$/.test(code)?code:'';
+    if(code==='UNKNOWN_ACTION')return 'Backend đang chạy chưa hỗ trợ nghiệp vụ này. Cần cập nhật và triển khai lại Router và mô-đun nghiệp vụ EPS (UNKNOWN_ACTION).';
+    if(code==='BUSY')return 'Máy chủ đang xử lý yêu cầu khác (BUSY). Giữ nguyên phương án và thử lại sau.';
+    if(code==='SCHEMA_MISMATCH'||code==='CONFIG_REQUIRED')return 'Cần kiểm tra cấu hình hoặc cấu trúc bảng dữ liệu EPS ('+code+').';
+    return workError(e)+(safe?' ('+safe+')':'');
+  }
+  const unavailable=()=> 'Chưa tải được bản nháp từ máy chủ. Chưa thể lưu hoặc phát hành an toàn. '+(draftLoadError?explainAssignmentError(draftLoadError):'Kiểm tra Backend.');
+  const draftStatus=el('p',draftAvailable?'Bản nháp riêng của người giao; GV chỉ nhận được nhiệm vụ sau khi phát hành.':unavailable(),draftAvailable?'muted':'eps-task-recent');list.append(draftStatus);
+  function markChanged(id){dirtyIds.add(String(id));draftStatus.textContent='Có '+dirtyIds.size+' phương án chưa lưu trên máy chủ.'+(!draftAvailable?' '+unavailable():'');} 
   const monthEnd=month+'-'+String(new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),0)).getUTCDate()).padStart(2,'0');
   const currentMonth=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7);
   const retroMonth=month<currentMonth;
@@ -782,34 +805,39 @@ function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token,drafts
   actionButton(f,'Thêm vào phương án',async()=>{if(publishing)throw Error('INVALID_STATE');const selected=choices.filter(x=>x.x.checked&&x.p.personnelReady===true);if(!group.value||!title.value.trim()||!deliverable.value.trim()||!acceptance.value.trim()||!deadline.value||deadline.value.slice(0,7)!==month||!selected.length)throw Error('INVALID_INPUT');const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit'}).formatToParts(new Date()),today=parts.find(x=>x.type==='year').value+'-'+parts.find(x=>x.type==='month').value,retro=month<today;if(retro&&!source.value.trim())throw Error('HISTORICAL_TASK_REQUIRES_SOURCE');if(group.value==='C'&&(!finalDeadline.value||finalDeadline.value<deadline.value||!milestone.value.trim())){alert('Nhóm C cần hạn kết thúc không trước mốc tháng và nội dung mốc tiến độ.');return;}if(selected.some(({p})=>duplicate(p,title.value)))throw Error('DUPLICATE_TASK');recentTasks.clear();selected.forEach(({p})=>{const task={userId:p.id,name:p.name,category:group.value,title:title.value.trim(),deliverable:deliverable.value.trim(),acceptance:acceptance.value.trim(),deadline:deadline.value,milestone:milestone.value,finalDeadline:group.value==='C'?finalDeadline.value:'',retro,source:source.value};plan.push(task);recentTasks.add(task);markChanged(p.id);clearPersonReview(p.id);expanded.add(String(p.id));});
     const selectedUnits=[...new Set(selected.map(({p})=>p.unit))];planFilter.value=selectedUnits.length===1?selectedUnits[0]:'';
     recentNotice.hidden=false;recentNotice.textContent='Vừa thêm '+recentTasks.size+' nhiệm vụ: '+title.value.trim()+'. Kiểm tra và đánh dấu riêng nhiệm vụ cần giao; chưa phát hành.';showPlan();list.scrollIntoView({block:'start',behavior:'smooth'});$('workspaceStatus').textContent='Đã thêm vào phương án; chưa giao.';});
-  const reviewAll=el('button','Chọn tất cả nhiệm vụ đang hiển thị','btn');reviewAll.type='button';reviewAll.onclick=()=>{if(publishing)return;if(!confirm('Xác nhận đã rà soát và chọn TOÀN BỘ nhiệm vụ của các giáo viên đang hiển thị để phát hành?'))return;visiblePlan().forEach(t=>reviewed.add(t));showPlan();};list.append(reviewAll);
+  const actions=el('div','','eps-assignment-actions');list.append(actions);
+  const feedback=el('p',draftAvailable?'Chọn thao tác cần thực hiện. Chưa phát hành nhiệm vụ nào.':unavailable(),'eps-assignment-feedback');feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');feedback.setAttribute('data-state',draftAvailable?'info':'error');list.append(feedback);
+  function reportAction(message,state='info'){if(!current())return;feedback.textContent=message;feedback.setAttribute('data-state',state);}
+  const actionControls=[];
+  function assignmentAction(label,kind,handler){const btn=el('button',label,'btn primary eps-action-'+kind);btn.type='button';btn.onclick=async()=>{if(publishing||btn.disabled)return;actionControls.forEach(b=>b.disabled=true);btn.textContent=label+'…';try{await handler();}catch(e){reportAction(explainAssignmentError(e),'error');}finally{btn.textContent=label;actionControls.forEach(b=>b.disabled=false);}};actionControls.push(btn);actions.append(btn);return btn;}
+  const reviewAll=el('button','Chọn tất cả nhiệm vụ đang hiển thị','btn');reviewAll.type='button';reviewAll.onclick=()=>{if(publishing)return;if(!visiblePlan().length){reportAction('Không có nhiệm vụ trong bộ lọc.','warning');return;}if(!confirm('Xác nhận đã rà soát và chọn TOÀN BỘ nhiệm vụ của các giáo viên đang hiển thị để phát hành?'))return;visiblePlan().forEach(t=>reviewed.add(t));showPlan();reportAction('Đã đánh dấu '+selectedForPublish().length+' nhiệm vụ. Chưa phát hành.');};actions.append(reviewAll);
   async function saveDrafts(changedOnly){
-    if(!draftAvailable||publishing)throw Error('INVALID_STATE');
+    if(!draftAvailable){reportAction(unavailable(),'error');return;}if(publishing)return;
     const visibleIds=new Set(people.filter(p=>!planFilter.value||p.unit===planFilter.value).map(p=>String(p.id)));
     const keys=(changedOnly?[...dirtyIds]:[...new Set([...visiblePlan().map(t=>String(t.userId)),...dirtyIds])]).filter(id=>visibleIds.has(id));
-    if(!keys.length){alert('Không có phương án cần lưu trong bộ lọc.');return;}
-    publishing=true;planFilter.disabled=true;reviewAll.disabled=true;showPlan();let done=0;
+    if(!keys.length){reportAction(changedOnly?'Chưa có phương án vừa thay đổi cần lưu.':'Không có phương án cần lưu trong bộ lọc.','warning');return;}
+    reportAction('Đang lưu 0/'+keys.length+' phương án trên máy chủ…','busy');publishing=true;planFilter.disabled=true;reviewAll.disabled=true;showPlan();let done=0;
     try{for(const key of keys){if(!current())return;const items=plan.filter(t=>String(t.userId)===key).map(({name,userId,...fields})=>fields);
       const out=await api('saveAssignmentDraft',{token,month,userId:key,revision:savedRevisions.get(key)||'',items});savedRevisions.set(key,out.revision);dirtyIds.delete(key);done++;
-      draftStatus.textContent='Đã lưu '+done+'/'+keys.length+' phương án trên máy chủ.';
-    }draftStatus.textContent='Đã lưu '+done+' phương án. '+(dirtyIds.size?'Còn '+dirtyIds.size+' phương án chưa lưu ngoài bộ lọc.':'Có thể mở lại khi đăng nhập.');}
-    catch(e){draftStatus.textContent='Đã lưu '+done+'/'+keys.length+'. Phần còn lại chưa xác nhận: '+workError(e);}
+      draftStatus.textContent='Đã lưu '+done+'/'+keys.length+' phương án trên máy chủ.';reportAction(draftStatus.textContent,done===keys.length?'success':'busy');
+    }draftStatus.textContent='Đã lưu '+done+' phương án. '+(dirtyIds.size?'Còn '+dirtyIds.size+' phương án chưa lưu ngoài bộ lọc.':'Có thể mở lại khi đăng nhập.');reportAction(draftStatus.textContent,'success');}
+    catch(e){draftStatus.textContent='Đã lưu '+done+'/'+keys.length+'. Phần còn lại chưa xác nhận: '+explainAssignmentError(e);reportAction(draftStatus.textContent,'error');}
     finally{publishing=false;planFilter.disabled=false;reviewAll.disabled=false;if(current())showPlan();}
   }
-  actionButton(list,'Lưu bản nháp vừa thay đổi',()=>saveDrafts(true));
-  actionButton(list,'Lưu toàn bộ bản nháp (theo bộ lọc)',()=>saveDrafts(false));
-  actionButton(list,'Phát hành nhiệm vụ đã chọn',async()=>{
-    if(publishing||!draftAvailable)throw Error('INVALID_STATE');
+  assignmentAction('Lưu bản nháp vừa thay đổi','save',()=>saveDrafts(true));
+  assignmentAction('Lưu toàn bộ bản nháp (theo bộ lọc)','saveall',()=>saveDrafts(false));
+  assignmentAction('Phát hành nhiệm vụ đã chọn','publish',async()=>{
+    if(!draftAvailable){reportAction(unavailable(),'error');return;}if(publishing)return;
     const selected=selectedForPublish(),keys=[...new Set(selected.map(t=>String(t.userId)))];
-    if(!selected.length){alert('Đánh dấu từng nhiệm vụ đã rà soát trong bảng tổng hợp.');return;}if(selected.some(t=>issuedConflict(t.userId,t.title))){alert('Có phương án trùng tên nhiệm vụ đã phát hành. Điều chỉnh hoặc bỏ phương án xung đột trước khi phát hành.');return;}if(selected.some(t=>t.category==='C'&&(!t.milestone||t.milestone.includes('TTCM xác định mốc và sản phẩm cụ thể trước khi phát hành.')))){alert('Cần điều chỉnh mốc tiến độ cụ thể cho nhiệm vụ C chuyển tiếp trước khi phát hành.');return;}
-    if(!confirm('Phát hành đúng '+selected.length+' nhiệm vụ đã đánh dấu đến '+keys.length+' giáo viên?'))return;
-    let done=0,completed=0;publishing=true;planFilter.disabled=true;reviewAll.disabled=true;showPlan();
+    if(!selected.length){reportAction('Chưa chọn nhiệm vụ. Mở tên giáo viên và tích vào nhiệm vụ đã rà soát.','warning');return;}if(selected.some(t=>issuedConflict(t.userId,t.title))){reportAction('Có phương án trùng tên nhiệm vụ đã phát hành. Điều chỉnh hoặc bỏ phương án xung đột trước khi phát hành.','warning');return;}if(selected.some(t=>t.category==='C'&&(!t.milestone||t.milestone.includes('TTCM xác định mốc và sản phẩm cụ thể trước khi phát hành.')))){reportAction('Cần điều chỉnh mốc tiến độ cụ thể cho nhiệm vụ C chuyển tiếp trước khi phát hành.','warning');return;}
+    if(!confirm('Phát hành đúng '+selected.length+' nhiệm vụ đã đánh dấu đến '+keys.length+' giáo viên?')){reportAction('Đã hủy phát hành; giữ nguyên phương án.');return;}
+    reportAction('Đang phát hành '+selected.length+' nhiệm vụ đến '+keys.length+' giáo viên…','busy');let done=0,completed=0;publishing=true;planFilter.disabled=true;reviewAll.disabled=true;showPlan();
     try{for(const key of keys){if(!current())return;const batch=selected.filter(t=>String(t.userId)===key);const items=batch.map(({name,userId,...fields})=>fields);
       if(items.length>40||JSON.stringify({action:'assignTaskBatch',token,month,userId:key,items}).length>64000)throw Error('INVALID_INPUT');
       try{const allItems=plan.filter(t=>String(t.userId)===key).map(({name,userId,...fields})=>fields);const saved=await api('saveAssignmentDraft',{token,month,userId:key,revision:savedRevisions.get(key)||'',items:allItems});savedRevisions.set(key,saved.revision);dirtyIds.delete(key);const out=await api('assignTaskBatch',{token,month,userId:key,items});if(Number(out.created)+Number(out.already)!==batch.length||!Array.isArray(out.items)||out.items.length!==batch.length)throw Error('INVALID_STATE');out.items.forEach(x=>{if(!rows.some(t=>String(t.id)===String(x.id)))rows.push(x);});
-        for(const t of batch){const i=plan.indexOf(t);if(i>=0)plan.splice(i,1);reviewed.delete(t);recentTasks.delete(t);}if(!recentTasks.size)recentNotice.hidden=true;dirtyIds.delete(key);done+=batch.length;completed++;showPlan();showAssigned();if(current())$('workspaceStatus').textContent='Đã xác nhận '+completed+'/'+keys.length+' giáo viên ('+done+' nhiệm vụ).';
-      }catch(e){if(current())$('workspaceStatus').textContent='Đã xác nhận '+completed+'/'+keys.length+' giáo viên. Còn '+(keys.length-completed)+' chưa xác nhận. '+workError(e)+' Giữ phương án để đối chiếu hoặc thử lại.';return;}
-    }if(current()){$('workspaceStatus').textContent='Đã phát hành '+done+' nhiệm vụ. Các phương án khác vẫn giữ trong phiên.';if(!plan.length)await loadModule('Đã phát hành '+done+' nhiệm vụ.');}}
+        for(const t of batch){const i=plan.indexOf(t);if(i>=0)plan.splice(i,1);reviewed.delete(t);recentTasks.delete(t);}if(!recentTasks.size)recentNotice.hidden=true;dirtyIds.delete(key);done+=batch.length;completed++;showPlan();showAssigned();if(current()){const message='Đã xác nhận '+completed+'/'+keys.length+' giáo viên ('+done+' nhiệm vụ).';$('workspaceStatus').textContent=message;reportAction(message,'busy');}
+      }catch(e){if(current()){const message='Đã xác nhận '+completed+'/'+keys.length+' giáo viên. Còn '+(keys.length-completed)+' chưa xác nhận. '+explainAssignmentError(e)+' Giữ phương án để đối chiếu hoặc thử lại.';$('workspaceStatus').textContent=message;reportAction(message,'error');}return;}
+    }if(current()){const message='Đã phát hành '+done+' nhiệm vụ. Các phương án khác vẫn giữ trong bản nháp.';$('workspaceStatus').textContent=message;reportAction(message,'success');}}
     finally{publishing=false;planFilter.disabled=false;reviewAll.disabled=false;if(current())showPlan();}
   });
   showPlan();list.append(el('p','Lưu bản nháp vừa thay đổi để giữ nội dung trước khi tải lại. Chỉ nhiệm vụ được đánh dấu mới phát hành; các nhiệm vụ còn lại giữ trong bản nháp. Nhóm C chuyển tiếp cần mốc cụ thể.','muted'));const assigned=localCard(parent,'4. Theo dõi nhiệm vụ đã phát hành'),assignedBody=el('div','');assigned.append(assignedBody);
@@ -1371,7 +1399,7 @@ async function loadModule(message=''){
     if(id==='01'||id==='02'){
       const rows=await read('listTasks');if(!current())return;
       const items=id==='02'?ownRecords(rows,u):rows.filter(x=>String(x.userId)!==String(u.id));if(!items.length)workspaceNote(id==='02'?'Chưa có nhiệm vụ được giao trên EPS trong tháng này. Nếu Thầy/Cô có nhiệm vụ nhà trường đã giao, liên hệ tổ trưởng để đối chiếu; không có dữ liệu không đồng nghĩa với không thực hiện nhiệm vụ.':'Chưa có nhiệm vụ trong phạm vi quản lý tháng này.');
-      if(id==='02')personalTaskWorkspace(items,ctx);else{const people=await read('listPeople');if(!current())return;let drafts=[],carry=[],ready=false;try{[drafts,carry]=await Promise.all([read('listAssignmentDrafts'),read('listCarryProposals')]);ready=true;}catch(e){if(!current())return;workspaceNote('Chưa tải được bản nháp / nhiệm vụ C chuyển tiếp: '+workError(e));}if(!current())return;assignmentWorkspace($('workspaceBody'),people,items,u,month,ctx,current,token,drafts,carry,ready);}
+      if(id==='02')personalTaskWorkspace(items,ctx);else{const people=await read('listPeople');if(!current())return;const [draftResult,carryResult]=await Promise.allSettled([read('listAssignmentDrafts'),read('listCarryProposals')]);if(!current())return;const ready=draftResult.status==='fulfilled'&&Array.isArray(draftResult.value),drafts=ready?draftResult.value:[],draftError=ready?null:(draftResult.reason||Error('INVALID_STATE')),carry=carryResult.status==='fulfilled'&&Array.isArray(carryResult.value)?carryResult.value:[];if(carryResult.status==='rejected')workspaceNote('Chưa tải được nhiệm vụ C chuyển tiếp: '+workError(carryResult.reason));assignmentWorkspace($('workspaceBody'),people,items,u,month,ctx,current,token,drafts,carry,ready,draftError);}
     }else if(['03','04','05','07'].includes(id)){
       const rows=await read('listReports');if(!current())return;
       if(id==='05'){

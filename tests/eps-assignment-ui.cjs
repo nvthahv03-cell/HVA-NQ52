@@ -20,13 +20,20 @@ const actionButton=(p,t,fn)=>{const n=el('button',t);n.onclick=fn;p.append(n);re
 const api=async(action,params)=>{calls.push({action,params:JSON.parse(JSON.stringify(params))});if(action==='saveAssignmentDraft')return {revision:'r'+calls.length};if(action==='assignTaskBatch')return {created:params.items.length,already:0,items:params.items.map((x,i)=>({id:'T'+i,userId:params.userId,state:'ASSIGNED',data:x}))};throw Error(action);};
 const document={createElement:t=>new Node(t)};
 const fold=s=>String(s||'').toLowerCase(),order=(p,unit)=>unit?p.filter(x=>x.unit===unit):p;
-const workspace=new Function('el','localCard','formField','control','assignmentTemplates','epsRecipientFold','epsRecipientOrder','actionButton','document','$','api','workError','confirm','alert','loadModule',src.slice(a,b)+'\nreturn assignmentWorkspace;')(el,localCard,field,field,[['A','Nhiệm vụ A tổng hợp','Sản phẩm A','Tiêu chí A','Căn cứ A']],fold,order,actionButton,document,()=>status,api,e=>String(e.message),m=>{confirmations.push(m);return true;},m=>{alerts.push(m);},async()=>{});
+const workspace=new Function('el','localCard','formField','control','assignmentTemplates','epsRecipientFold','epsRecipientOrder','actionButton','document','$','api','workError','confirm','alert','loadModule','stateLabels',src.slice(a,b)+'\nreturn assignmentWorkspace;')(el,localCard,field,field,[['A','Nhiệm vụ A tổng hợp','Sản phẩm A','Tiêu chí A','Căn cứ A']],fold,order,actionButton,document,()=>status,api,e=>String(e.message),m=>{confirmations.push(m);return true;},m=>{alerts.push(m);},async()=>{},{ASSIGNED:'Đã giao'});
 const month=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7);
 const people=[{id:'1',name:'GV THU NGHIEM 1',unit:'Toan',group:'GV',assignmentReady:true,personnelReady:true,position:'GV',assignmentBasis:'Synthetic'},{id:'2',name:'GV THU NGHIEM 2',unit:'Toan',group:'GV',assignmentReady:true,personnelReady:true,position:'GV',assignmentBasis:'Synthetic'}],rows=[];
 workspace(root,people,rows,{roles:['TTCM'],unit:'Toan'},month,{},()=>true,'synthetic-token',[],[],true);
 function walk(n){return [n,...n.children.flatMap(walk)];}
 const all=()=>walk(root),find=(f)=>{const x=all().find(f);assert(x,'element missing');return x;},button=t=>find(n=>n.tag==='button'&&n.textContent===t);
 (async()=>{
+ const feedback=()=>find(n=>n.className==='eps-assignment-feedback');
+ const toolbar=find(n=>n.className==='eps-assignment-actions');
+ assert.equal(toolbar.children.length,4);
+ assert(toolbar.children[1].className.includes('eps-action-save'));assert(toolbar.children[2].className.includes('eps-action-saveall'));assert(toolbar.children[3].className.includes('eps-action-publish'));
+ assert(src.includes('gap:12px;margin:18px'));
+ await button('Phát hành nhiệm vụ đã chọn').onclick();assert.equal(feedback().attributes['data-state'],'warning');assert.equal(calls.length,0);
+ await button('Lưu bản nháp vừa thay đổi').onclick();assert.equal(feedback().attributes['data-state'],'warning');assert.equal(calls.length,0);
  button('+ Giao nhiệm vụ nhóm B').onclick();
  fields.title.value='Synthetic B only';fields.deliverable.value='Test deliverable';fields.acceptance.value='Test criteria';find(n=>n.tag==='label'&&n.textContent==='Hạn hoàn thành / mốc tháng').children[0].value=month+'-20';
  const recipient=find(n=>n.attributes['aria-label']==='Chọn GV THU NGHIEM 1 - Toan');recipient.checked=true;recipient.listeners.change();
@@ -34,15 +41,16 @@ const all=()=>walk(root),find=(f)=>{const x=all().find(f);assert(x,'element miss
  const opened=find(n=>n.tag==='details'&&n.children[0]?.textContent.includes('GV THU NGHIEM 1'));assert(opened.open);
  assert(opened.children.some(n=>n.className.includes('eps-task-new')));
  assert(find(n=>n.className==='eps-task-selection').textContent.startsWith('Đã chọn phát hành: 0'));
- await button('Lưu bản nháp vừa thay đổi').onclick();
+ const operation=button('Lưu bản nháp vừa thay đổi').onclick();assert.equal(feedback().attributes['data-state'],'busy');assert(toolbar.children.slice(1).every(b=>b.disabled));await operation;assert.equal(feedback().attributes['data-state'],'success');assert(toolbar.children.slice(1).every(b=>!b.disabled));
  assert.equal(calls.length,1);assert.equal(calls[0].params.userId,'1');assert(calls[0].params.items.some(x=>x.category==='A'));assert(calls[0].params.items.some(x=>x.category==='B'));
  const bx=find(n=>n.attributes['aria-label']==='Chọn giao Synthetic B only cho GV THU NGHIEM 1');bx.checked=true;bx.onchange();
  assert(find(n=>n.className==='eps-task-selection').textContent.startsWith('Đã chọn phát hành: 1'));
  await button('Phát hành nhiệm vụ đã chọn').onclick();
  assert.equal(calls.length,3);assert.equal(calls[1].action,'saveAssignmentDraft');assert(calls[1].params.items.some(x=>x.category==='A'));
  assert.equal(calls[2].action,'assignTaskBatch');assert.equal(calls[2].params.items.length,1);assert.equal(calls[2].params.items[0].category,'B');assert.equal(calls[2].params.userId,'1');
- assert.equal(rows.length,1);assert.equal(rows[0].data.category,'B');assert(confirmations[0].includes('đúng 1 nhiệm vụ'));
+ assert.equal(feedback().attributes['data-state'],'success');assert(feedback().textContent.includes('Đã phát hành 1 nhiệm vụ'));assert.equal(rows.length,1);assert.equal(rows[0].data.category,'B');assert(confirmations[0].includes('đúng 1 nhiệm vụ'));
  assert(all().some(n=>n.attributes['aria-label']==='Chọn giao Nhiệm vụ A tổng hợp cho GV THU NGHIEM 1'));assert.equal(alerts.length,0);
  assert(find(n=>n.className==='eps-task-selection').textContent.startsWith('Đã chọn phát hành: 0'));
- console.log(JSON.stringify({status:'PASS',scenario:'add B, save changed person, publish only B, retain A',realDatabaseWrites:0}));
+ const blocked=new Node('root');workspace(blocked,people,[],{roles:['TTCM'],unit:'Toan'},month,{},()=>true,'synthetic-token',[],[],false,Error('UNKNOWN_ACTION'));const bf=walk(blocked).find(n=>n.className==='eps-assignment-feedback');assert.equal(bf.attributes['data-state'],'error');assert(bf.textContent.includes('UNKNOWN_ACTION'));const bs=walk(blocked).find(n=>n.tag==='button'&&n.textContent==='Lưu bản nháp vừa thay đổi');await bs.onclick();assert.equal(bf.attributes['data-state'],'error');assert.equal(calls.length,3);
+ console.log(JSON.stringify({status:'PASS',scenarios:['distinct actions, missing selection & no changes feedback','busy and success locally','publish only B and retain A','blocked Backend visible without writing'],realDatabaseWrites:0}));
 })().catch(e=>{console.error(e);process.exitCode=1;});
