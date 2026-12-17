@@ -19,15 +19,15 @@ function nqCanManageTarget_(u,t){
   return nqHas_(u,'BGH')||(nqHas_(u,'TTCM')&&String(t.group)==='GV'&&String(u.unit)!==''&&String(u.unit)===String(t.unit))||
     (nqHas_(u,'TTVP')&&String(u.group)==='NV'&&String(t.group)==='NV'&&String(u.unit)==='Văn phòng'&&String(t.unit)===String(u.unit));
 }
-function nqCanReview_(u,r){
-  const t=nqUser_(r.userId);
+function nqCanReview_(u,r,findUser=nqUser_){
+  const t=findUser(r.userId);
   return !!t&&String(r.unit)===String(t.unit)&&nqCanManageTarget_(u,t);
 }
-function nqCanDecide_(u,r){
-  const t=nqUser_(r.userId);
+function nqCanDecide_(u,r,findUser=nqUser_){
+  const t=findUser(r.userId);
   return !!t&&String(t.group)!=='CBQL'&&!nqOwned_(u,r)&&nqHas_(u,'DECIDER');
 }
-function nqCanRead_(u,r){return nqOwned_(u,r)||nqCanReview_(u,r)||nqCanDecide_(u,r);}
+function nqCanRead_(u,r,findUser=nqUser_){return nqOwned_(u,r)||nqCanReview_(u,r,findUser)||nqCanDecide_(u,r,findUser);}
 function nqDate_(s,month){
   s=nqText_(s,10,true);if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||s.slice(0,7)!==month)nqError_('INVALID_DATE');
   const d=new Date(s+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==s)nqError_('INVALID_DATE');return s;
@@ -75,11 +75,24 @@ function epsProjectTaskResults_(tasks,reports){
    return {...t,resultSource:'MONTHLY_REPORT',reportResultStatus:status,reportResultRecorded:!!status&&!!(String(item.result||'').trim()||String(item.incompleteReason||'').trim()),data:{...t.data,result}};
  });
 }
+const EPS_ASSIGNMENT_READ_VERSION='EPS_ASSIGNMENT_READ_V2';
 function nqListRecords_(u,p,table){
- const month=nqMonth_(p.month),rows=nqRows_(table).filter(r=>String(r.month)===month&&nqCanRead_(u,r)).map(nqPublicRecord_);
+ // One lazy, request-local snapshot; preserve nqUser_ first-match semantics.
+ // No shared cache, no change to the authorization rules or router lock.
+ let users;
+ const findUser=id=>{
+   if(!users){
+     users=new Map();
+     for(const t of nqRows_('NQ52_USERS')){
+       const key=String(t.id);if(!users.has(key))users.set(key,t);
+     }
+   }
+   return users.get(String(id));
+ };
+ const month=nqMonth_(p.month),rows=nqRows_(table).filter(r=>String(r.month)===month&&nqCanRead_(u,r,findUser)).map(nqPublicRecord_);
  if(table!=='NQ52_TASKS'||!rows.length)return rows;
  const ids=new Set(rows.map(t=>String(t.userId)));
- const reports=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month&&ids.has(String(r.userId))&&nqCanRead_(u,r));
+ const reports=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month&&ids.has(String(r.userId))&&nqCanRead_(u,r,findUser));
  return epsProjectTaskResults_(rows,reports);
 }
 /** Validate a complete recipient batch before appending; router holds script lock. */
