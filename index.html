@@ -578,6 +578,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #app .eps-mt-sort{display:inline-flex;background:#edf4f2;padding:3px;border-radius:8px;gap:3px;flex:none}
 #app .eps-mt-sort button{border:0;background:transparent;color:#3b5a57;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:700;line-height:1.2}
 #app .eps-mt-sort button[aria-pressed="true"]{background:#fff;color:#0f766e;box-shadow:0 1px 2px #134e4a18}
+#app .eps-mt-group-filter{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:13px;font-weight:650;color:#244c48}
+#app .eps-mt-group-select{min-height:34px;padding:5px 10px;border:1px solid #c6dbd8;border-radius:8px;background:#f7fbfa;color:#134e4a;font-size:13px;font-weight:650;cursor:pointer}
+#app .eps-mt-group-select:focus-visible{outline:2px solid #0f766e;outline-offset:2px}
 #app .eps-mt-meta{margin:0;font-size:13px;color:#526968;font-weight:600}
 #app .eps-mt-list{display:grid;gap:10px}
 #app .eps-mt-group-head{margin:6px 0 0;padding:6px 12px;border-radius:7px;background:#eaf5f2;color:#134e4a;font-size:13px;font-weight:750;display:flex;align-items:center;justify-content:space-between}
@@ -1077,7 +1080,7 @@ function personalTaskWorkspace(items,ctx){
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const timing=t=>nqTaskTiming(t,today);
   const isRecorded=t=>t.reportResultRecorded===true||(t.resultSource!=='MONTHLY_REPORT'&&t.resultSource!=='CONFLICT'&&t.state==='RESULT_RECORDED');
-  const matches=(t,k)=>{
+  const matchesStatus=(t,k)=>{
     if(k==='all')return true;
     if(k==='ASSIGNED')return t.state==='ASSIGNED';
     if(k==='urgent')return ['overdue','soon'].includes(timing(t));
@@ -1085,6 +1088,10 @@ function personalTaskWorkspace(items,ctx){
     if(k==='recorded')return isRecorded(t);
     if(k==='cancelled')return t.state==='CANCELLED';
     return true;
+  };
+  const matchesGroup=(t,g)=>{
+    if(g==='ALL')return true;
+    return String(t.data?.category||'').toUpperCase()===g;
   };
   const priorityRank=t=>{
     const k=timing(t);
@@ -1110,24 +1117,28 @@ function personalTaskWorkspace(items,ctx){
   const chips=el('div','','eps-mt-chips');chips.setAttribute('role','group');chips.setAttribute('aria-label','Lọc nhiệm vụ theo trạng thái');
   const filterDefs=[['all','Tất cả'],['ASSIGNED','Chờ tiếp nhận'],['urgent','Sắp / quá hạn'],['active','Đang thực hiện'],['recorded','Đã khai KQ']];
   if(items.some(t=>t.state==='CANCELLED'))filterDefs.push(['cancelled','Đã hủy']);
-  let activeFilter='all',sortMode='priority';
+  let activeFilter='all',activeGroup='ALL';
   const chipBtns=new Map();
   filterDefs.forEach(([k,label])=>{
-    const count=items.filter(t=>matches(t,k)).length;
+    const count=items.filter(t=>matchesStatus(t,k)).length;
     const btn=el('button',label+' ('+count+')','eps-mt-chip'+((k==='ASSIGNED'||k==='urgent')&&count>0?' is-alert':''));
     btn.type='button';btn.setAttribute('aria-pressed',String(k===activeFilter));
     btn.onclick=()=>{activeFilter=k;chipBtns.forEach((b,key)=>b.setAttribute('aria-pressed',String(key===activeFilter)));renderList();};
     chipBtns.set(k,btn);chips.append(btn);
   });
 
-  const sortBox=el('div','','eps-mt-sort');sortBox.setAttribute('role','group');sortBox.setAttribute('aria-label','Cách sắp xếp');
-  const sortBtns=new Map();
-  [['priority','Ưu tiên hạn'],['group','Theo nhóm A–B–C']].forEach(([k,label])=>{
-    const btn=el('button',label);btn.type='button';btn.setAttribute('aria-pressed',String(k===sortMode));
-    btn.onclick=()=>{sortMode=k;sortBtns.forEach((b,key)=>b.setAttribute('aria-pressed',String(key===sortMode)));renderList();};
-    sortBtns.set(k,btn);sortBox.append(btn);
+  const groupWrap=el('label','Nhóm:','eps-mt-group-filter');
+  const groupSelect=document.createElement('select');
+  groupSelect.className='eps-mt-group-select';
+  groupSelect.setAttribute('aria-label','Lọc theo nhóm nhiệm vụ');
+  [['ALL','Cả 3 nhóm'],['A','Nhóm A'],['B','Nhóm B'],['C','Nhóm C']].forEach(([val,label])=>{
+    const count=val==='ALL'?items.length:items.filter(t=>matchesGroup(t,val)).length;
+    const o=el('option',label+' ('+count+')');o.value=val;groupSelect.append(o);
   });
-  bar.append(chips,sortBox);
+  groupSelect.value=activeGroup;
+  groupSelect.onchange=()=>{activeGroup=groupSelect.value;renderList();};
+  groupWrap.append(groupSelect);
+  bar.append(chips,groupWrap);
 
   const meta=el('p','','eps-mt-meta');meta.setAttribute('aria-live','polite');
   const list=el('div','','eps-mt-list');
@@ -1140,10 +1151,11 @@ function personalTaskWorkspace(items,ctx){
 
   function renderList(){
     list.replaceChildren();
-    const visible=items.filter(t=>matches(t,activeFilter)).slice().sort(compareTasks);
-    meta.textContent='Đang hiển thị '+visible.length+'/'+items.length+' nhiệm vụ'+(visible.length?'':'. Không có nhiệm vụ phù hợp.');
+    const visible=items.filter(t=>matchesStatus(t,activeFilter)&&matchesGroup(t,activeGroup)).slice().sort(compareTasks);
+    const groupText=activeGroup==='ALL'?'cả 3 nhóm':'Nhóm '+activeGroup;
+    meta.textContent='Đang hiển thị '+visible.length+'/'+items.length+' nhiệm vụ ('+groupText+')'+(visible.length?'':'. Không có nhiệm vụ phù hợp.');
     if(!visible.length){list.append(el('p','Không có nhiệm vụ nào thuộc mục đang lọc.','workspace-note'));return;}
-    if(sortMode==='group'){
+    if(activeGroup==='ALL'){
       ['C','B','A','OTHER'].forEach(cat=>{
         const groupItems=visible.filter(t=>{const c=String(t.data?.category||'').toUpperCase();return cat==='OTHER'?!['A','B','C'].includes(c):c===cat;});
         if(!groupItems.length)return;
