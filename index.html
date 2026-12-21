@@ -388,61 +388,93 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 
 #app .eps-history-filters{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:10px 0}#app .eps-history-filters label{min-width:170px}#app .eps-history-filters input{width:100%;min-height:42px}#app .eps-history-table th{background:#0F766E;color:#fff;white-space:nowrap}#app .eps-history-table td{white-space:nowrap}#app .eps-history-table .eps-history-total td{background:#DDF6F0;font-weight:750;color:#134E4A}#app .eps-history-table tbody tr:nth-child(even):not(.eps-history-total){background:#F6FAF9}
-#app .eps-personal-summary,#app .eps-personal-months{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}#app .eps-personal-metric,#app .eps-personal-month{display:flex;flex-direction:column;gap:6px;border:1px solid #CDE4E0;border-radius:9px;padding:12px;background:#F6FAF9;color:#134E4A}#app .eps-personal-metric strong,#app .eps-personal-month strong{font-size:16px}#app .eps-personal-month[data-class=HTXSNV]{background:#0F766E;color:#fff}#app .eps-personal-month[data-class=HTTNV]{background:#1C6BFF;color:#fff}#app .eps-personal-month[data-class=HTNV]{background:#FFF2DB;color:#7C4A03}#app .eps-personal-month[data-class=KHTNV]{background:#FDE8E8;color:#991B1B}
+#app .eps-personal-summary,#app .eps-personal-months{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}#app .eps-personal-metric,#app .eps-personal-month{display:flex;flex-direction:column;gap:6px;border:1px solid #CDE4E0;border-radius:9px;padding:12px;background:#F6FAF9;color:#134E4A}#app .eps-personal-metric strong,#app .eps-personal-month strong{font-size:16px}#app .eps-personal-month[data-class=HTXSNV]{background:#0F766E;color:#fff}#app .eps-personal-month[data-class=HTTNV]{background:#1E5B88;color:#fff}#app .eps-personal-month[data-class=HTNV]{background:#FFF2DB;color:#7C4A03}#app .eps-personal-month[data-class=KHTNV]{background:#FDE8E8;color:#991B1B}
 #app .eps-history-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 18px}#app .eps-history-tab{flex:1 1 170px;min-height:48px;font-weight:700;color:#115E59;border:1px solid #BBDCD7;background:#F4FAF9}#app .eps-history-tab.active{background:#0F766E;color:#fff;border-color:#0F766E}#app .eps-history-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:12px 0}#app .eps-history-controls label,#app .eps-history-picker{display:flex;flex-direction:column;gap:6px;font-weight:600;color:#115E59}#app .eps-history-controls input,#app .eps-history-controls select,#app .eps-history-picker select{min-width:130px;min-height:42px}#app .eps-history-picker{max-width:540px;margin:12px 0}#app .eps-history-controls [hidden],#app .eps-history-picker[hidden]{display:none!important}
 .eps-proposal-compact{width:100%;min-width:0!important;table-layout:auto}.eps-proposal-compact th,.eps-proposal-compact td{white-space:normal!important;overflow-wrap:anywhere;padding:10px 8px}.eps-proposal-compact td:first-child{text-align:left}.eps-proposal-compact details{min-width:105px}.eps-proposal-compact button{margin-top:8px;border:1px solid #0f766e;border-radius:6px;padding:7px 10px;background:#fff;color:#115e59;cursor:pointer}.eps-proposal-compact tbody tr:last-child td{border-bottom:1px solid #d8e5e2}
 .eps-internal-plan input[type=number]{width:65px;max-width:100%;padding:7px 4px;text-align:center;border:1px solid #9ebeb8;border-radius:6px;background:#fff;color:#115e59;font-weight:650}.eps-internal-plan tfoot{background:#e2f0ec;color:#115e59}.eps-internal-plan th{font-size:12px}
 
-/* EPS review: blue identity header, teal internal and indigo NQ52 navigation. */
-#workspaceBody .eps-review-nav{display:grid;gap:14px;margin:0 0 16px}
-#workspaceBody .eps-review-banner{background:#1E4ED8;color:#fff;border:1px solid #1D47C6;border-radius:12px;padding:20px 24px;box-shadow:0 4px 12px rgba(30,78,216,.12)}
-#workspaceBody .eps-review-brand{font-size:15px;font-weight:750;letter-spacing:.05em;color:#fff;margin-bottom:10px}
-#workspaceBody .eps-review-banner h2{font-size:23px;line-height:1.35;font-weight:750;color:#fff;margin:0 0 5px}
-#workspaceBody .eps-review-banner p{font-size:14px;color:#E0E8FF;margin:0}
-#workspaceBody .eps-review-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#workspaceBody .eps-review-tab{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;text-align:left;min-height:82px;padding:14px 18px;border:2px solid transparent;border-radius:10px;color:#fff;font:inherit;cursor:pointer;transition:box-shadow .15s,transform .15s}
-#workspaceBody .eps-review-tab strong{font-size:15px;font-weight:750;color:#fff;line-height:1.35}
-#workspaceBody .eps-review-tab span{font-size:12px;color:#fff;line-height:1.45}
-#workspaceBody .eps-review-internal{background:#087F8C}
-#workspaceBody .eps-review-nq{background:#5142A6}
-#workspaceBody .eps-review-tab[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px #1E4ED8,0 3px 10px rgba(30,78,216,.16)}
-#workspaceBody .eps-review-tab:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(31,51,95,.2)}
-#workspaceBody .eps-review-tab:focus-visible{outline:3px solid #1E4ED8;outline-offset:3px}
+/* EPS review: cohesive Institutional Teal + Executive Slate design system. */
+#workspaceBody .eps-review-nav{display:grid;gap:12px;margin:0 0 18px}
+#workspaceBody .eps-review-banner{background:linear-gradient(130deg,#113E3C 0%,#0F5E59 58%,#0F766E 100%);color:#fff;border:1px solid #0D645E;border-radius:14px;padding:18px 22px;box-shadow:0 4px 16px rgba(15,62,60,.10)}
+#workspaceBody .eps-review-brand{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);font-size:11px;font-weight:750;letter-spacing:.08em;color:#E6FAF7;margin-bottom:8px}
+#workspaceBody .eps-review-banner h2{font-size:21px;line-height:1.3;font-weight:750;letter-spacing:-.015em;color:#fff;margin:0 0 4px}
+#workspaceBody .eps-review-banner p{font-size:13px;color:#CCFBF1;margin:0}
+#workspaceBody .eps-review-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#workspaceBody .eps-review-tab{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;text-align:left;min-height:74px;padding:13px 16px;border:1.5px solid #D5E5E3;border-radius:12px;background:#fff;color:#1E293B;font:inherit;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+#workspaceBody .eps-review-tab strong{font-size:14px;font-weight:750;color:#0F172A;line-height:1.35}
+#workspaceBody .eps-review-tab span{font-size:12px;color:#64748B;line-height:1.45}
+#workspaceBody .eps-review-internal,#workspaceBody .eps-review-nq{background:#fff}
+#workspaceBody .eps-review-tab:hover{background:#F8FAFC;border-color:#94C5BE;box-shadow:0 2px 8px rgba(15,78,74,.06)}
+#workspaceBody .eps-review-tab[aria-pressed="true"]{background:#F0FDFA;border-color:#0F766E;box-shadow:inset 4px 0 0 #0F766E,0 2px 10px rgba(15,118,110,.09)}
+#workspaceBody .eps-review-tab[aria-pressed="true"] strong{color:#0F766E}
+#workspaceBody .eps-review-tab[aria-pressed="true"] span{color:#335C58}
+#workspaceBody .eps-review-nq[aria-pressed="true"]{background:#F1F5F9;border-color:#1E3A5F;box-shadow:inset 4px 0 0 #1E3A5F,0 2px 10px rgba(30,58,95,.08)}
+#workspaceBody .eps-review-nq[aria-pressed="true"] strong{color:#1E3A5F}
+#workspaceBody .eps-review-nq[aria-pressed="true"] span{color:#475569}
+#workspaceBody .eps-review-tab:focus-visible{outline:2px solid #0F766E;outline-offset:2px}
 #workspaceBody .eps-review-nav[data-view="nq52"] ~ :not(.eps-nq52-panel){display:none!important}
 #workspaceBody .eps-nq52-panel[hidden]{display:none!important}
-@media(max-width:650px){#workspaceBody .eps-review-tabs{grid-template-columns:1fr}#workspaceBody .eps-review-banner{padding:16px}#workspaceBody .eps-review-banner h2{font-size:19px}}
+@media(max-width:650px){#workspaceBody .eps-review-tabs{grid-template-columns:1fr}#workspaceBody .eps-review-banner{padding:15px}#workspaceBody .eps-review-banner h2{font-size:18px}}
 
-#workspaceBody .eps-nq52-panel h3,#workspaceBody .eps-nq52-panel h4{color:#5142A6}#workspaceBody .eps-nq52-panel .nq-table th{background:#5142A6;color:#fff}#workspaceBody .eps-nq-warning{color:#a32822!important;font-weight:650}
+#workspaceBody .eps-nq52-panel h3,#workspaceBody .eps-nq52-panel h4{color:#1E3A5F}#workspaceBody .eps-nq52-panel .nq-table th{background:#1E3A5F;color:#fff}#workspaceBody .eps-nq-warning{color:#B91C1C!important;font-weight:700}
 
-#workspaceBody .eps-team-card{border:1px solid #c7d6ef;box-shadow:0 3px 12px rgba(30,78,216,.06)}
-#workspaceBody .eps-team-card h3{color:#1e4ed8;font-size:19px}
+#workspaceBody .eps-team-card{border:1px solid #D5E5E3;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.035)}
+#workspaceBody .eps-team-card h3{color:#134E4A;font-size:18px}
 #workspaceBody .eps-team-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
-#workspaceBody .eps-team-toolbar button{font:inherit;font-weight:700;font-size:14px;border-radius:8px;padding:11px 15px;cursor:pointer;min-height:42px;border:1px solid #1e4ed8}
-#workspaceBody .eps-team-primary{background:#1e4ed8;color:#fff}
-#workspaceBody .eps-team-secondary{background:#fff;color:#1e4ed8}
+#workspaceBody .eps-team-toolbar button{font:inherit;font-weight:650;font-size:14px;border-radius:8px;padding:10px 16px;cursor:pointer;min-height:40px;border:1px solid #0F766E;transition:background .15s,border-color .15s}
+#workspaceBody .eps-team-primary{background:#0F766E;color:#fff}
+#workspaceBody .eps-team-primary:hover:not(:disabled){background:#115E59;border-color:#115E59}
+#workspaceBody .eps-team-secondary{background:#fff;color:#0F766E;border-color:#B8D8D1}
+#workspaceBody .eps-team-secondary:hover:not(:disabled){background:#F0FDFA;border-color:#0F766E}
 #workspaceBody .eps-team-toolbar button:disabled{opacity:.5;cursor:not-allowed}
-#workspaceBody .eps-team-toolbar select{max-width:300px;min-height:42px;border:1px solid #aebdd8;border-radius:8px;padding:8px;color:#17385c;background:white}
+#workspaceBody .eps-team-toolbar select{max-width:300px;min-height:40px;border:1px solid #BFD8D4;border-radius:8px;padding:8px 10px;color:#134E4A;background:#fff}
 #workspaceBody .eps-team-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
-#workspaceBody .eps-team-table textarea{width:100%;min-width:100px;padding:7px;box-sizing:border-box;border:1px solid #bbcce0;border-radius:5px;resize:vertical}
-#workspaceBody .eps-team-table select{min-width:86px;width:100%;padding:6px;border:1px solid #bbcce0;border-radius:5px;background:white}
+#workspaceBody .eps-team-table textarea{width:100%;min-width:100px;padding:7px;box-sizing:border-box;border:1px solid #CBD5E1;border-radius:6px;resize:vertical}
+#workspaceBody .eps-team-table select{min-width:86px;width:100%;padding:6px;border:1px solid #CBD5E1;border-radius:6px;background:#fff}
 #workspaceBody .eps-team-card>div>label{display:grid;gap:6px;margin:12px 0}
-#workspaceBody .eps-team-card>div>label>textarea{width:100%;padding:8px;border:1px solid #bbcce0;border-radius:6px;box-sizing:border-box}
-#workspaceBody .eps-team-status{font-weight:650;color:#1e4ed8}
+#workspaceBody .eps-team-card>div>label>textarea{width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;box-sizing:border-box}
+#workspaceBody .eps-team-status{font-weight:600;color:#0F766E}
 @media(max-width:680px){#workspaceBody .eps-team-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-#workspaceBody .eps-team-ai{border:1px solid #bdccef;background:#f6f8ff}#workspaceBody .eps-team-ai-text{white-space:pre-wrap;line-height:1.65;color:#19365a;padding:10px;background:#fff;border-radius:8px;border:1px solid #dce5f5}#workspaceBody .eps-team-ai-output h4{color:#1e4ed8;margin:12px 0 8px}
+#workspaceBody .eps-team-ai{border:1px solid #D5E5E3;border-left:4px solid #0F766E;background:#F8FBFA}#workspaceBody .eps-team-ai-text{white-space:pre-wrap;line-height:1.65;color:#1E293B;padding:12px;background:#fff;border-radius:8px;border:1px solid #E2E8F0}#workspaceBody .eps-team-ai-output h4{color:#134E4A;margin:12px 0 8px}
+
+/* EPS modern action toolbars & 20% quota mode switcher */
+#app .workspace-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+#app .workspace-actions button,#app .workspace-actions .ghost{border:1px solid #CBD5E1;border-radius:8px;background:#fff;color:#1E293B;padding:8px 14px;min-height:38px;font-size:13px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+#app .workspace-actions button:hover:not(:disabled){background:#F0FDFA;border-color:#0F766E;color:#0F766E}
+#app .workspace-actions button.eps-btn-accent{background:#0F766E;border-color:#0F766E;color:#fff}
+#app .workspace-actions button.eps-btn-accent:hover:not(:disabled){background:#115E59;border-color:#115E59;color:#fff}
+#app .eps-quota-box{display:grid;gap:10px;padding:12px 14px;margin:12px 0;background:#F8FBFA;border:1px solid #D5E5E3;border-radius:10px}
+#app .eps-quota-head{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+#app .eps-quota-head strong{font-size:13px;color:#134E4A;letter-spacing:.01em}
+#app .eps-quota-head span{font-size:12px;color:#526968}
+#app .eps-quota-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#app .eps-quota-mode{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 13px;border:1.5px solid #CBD5E1;border-radius:9px;background:#fff;color:#334155;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+#app .eps-quota-mode strong{font-size:13px;font-weight:750;color:#0F172A;line-height:1.35}
+#app .eps-quota-mode small{font-size:12px;color:#64748B;line-height:1.4}
+#app .eps-quota-mode:hover{border-color:#8DCBC1;background:#F8FDFA}
+#app .eps-quota-mode[aria-pressed="true"]{background:#ECFAF6;border-color:#0F766E;box-shadow:inset 3px 0 0 #0F766E}
+#app .eps-quota-mode[aria-pressed="true"] strong{color:#0F766E}
+#app .eps-quota-mode[aria-pressed="true"] small{color:#335C58}
+#app .eps-nq52-panel .eps-quota-mode[aria-pressed="true"]{background:#EEF2F7;border-color:#1E3A5F;box-shadow:inset 3px 0 0 #1E3A5F}
+#app .eps-nq52-panel .eps-quota-mode[aria-pressed="true"] strong{color:#1E3A5F}
+#app .eps-pill-ok{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#ECFDF5;color:#0F766E;border:1px solid #A7F3D0}
+#app .eps-pill-warn{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA}
+#app .eps-pill-muted{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:650;background:#F1F5F9;color:#475569;border:1px solid #E2E8F0}
+#app .eps-internal-plan tr.is-over-cap td{background:#FEF2F2}
+@media(max-width:680px){#app .eps-quota-modes{grid-template-columns:1fr}}
 
 /* EPS01 – compact navigation; preserve existing gate behavior and access control. */
 #app .scope-options{gap:7px;align-items:center}
 #app .scope-options button{padding:9px 15px;min-height:40px;border-radius:8px;font-size:14px;line-height:1.3;font-weight:650;transition:background .15s,border-color .15s}
 #app .scope-options button:not([hidden]):hover{border-color:#81B6C7;background:#F0F8FA}
 #app .scope-options button[aria-pressed="true"]{background:#D5F2EC;border-color:#82C8B9;color:#115E59}
-#app .scope-options button:focus-visible{outline:2px solid #1E4ED8;outline-offset:2px}
+#app .scope-options button:focus-visible{outline:2px solid #0F766E;outline-offset:2px}
 @media(max-width:550px){#app .scope-options{gap:5px}#app .scope-options button{font-size:12px;padding:8px 10px;min-height:36px}}
 
 /* TTCM assignment: scoped layout only; existing assignment and permissions untouched. */
 #app .eps-assign-card{border:1px solid #d6e2ee;border-radius:12px}
-#app .eps-assign-card h3{color:#1745a0;font-weight:750}
+#app .eps-assign-card h3{color:#134E4A;font-weight:750}
 #app .eps-assign-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
 #app .eps-task-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
 #app .eps-task-tile{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #d5e5df;border-radius:12px;background:#f5faf8}
@@ -457,12 +489,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #app .eps-task-selection{font-weight:600;color:#075b53}
 #app .eps-assignment-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0 10px}
 #app .eps-assignment-actions .btn{min-height:42px;padding:9px 15px;line-height:1.3;white-space:normal;text-align:center;border-radius:8px}
-#app .eps-assignment-actions .eps-action-save{background:#1C6BFF;color:#fff;border-color:#1C6BFF}
-#app .eps-assignment-actions .eps-action-save:hover:not(:disabled){background:#1557d9}
-#app .eps-assignment-actions .eps-action-saveall{background:#FF9B25;color:#362409;border-color:#FF9B25}
-#app .eps-assignment-actions .eps-action-saveall:hover:not(:disabled){background:#e98616}
-#app .eps-assignment-actions .eps-action-publish{background:#14804a;color:#fff;border-color:#14804a}
-#app .eps-assignment-actions .eps-action-publish:hover:not(:disabled){background:#10673b}
+#app .eps-assignment-actions .eps-action-save{background:#fff;color:#0F766E;border-color:#0F766E}
+#app .eps-assignment-actions .eps-action-save:hover:not(:disabled){background:#F0FDFA}
+#app .eps-assignment-actions .eps-action-saveall{background:#E6F4F1;color:#134E4A;border-color:#94C5BE}
+#app .eps-assignment-actions .eps-action-saveall:hover:not(:disabled){background:#D5EFE9}
+#app .eps-assignment-actions .eps-action-publish{background:#0F766E;color:#fff;border-color:#0F766E}
+#app .eps-assignment-actions .eps-action-publish:hover:not(:disabled){background:#115E59}
 #app .eps-assignment-actions .btn:disabled{opacity:.58;cursor:wait}
 #app .eps-assignment-actions .btn:focus-visible{outline:3px solid #e5a33a;outline-offset:3px}
 #app .eps-assignment-feedback{padding:10px 13px;border:1px solid #cce4e0;border-radius:8px;margin:8px 0;font-size:14px;line-height:1.5;background:#f0faf8;color:#075b53}
@@ -475,9 +507,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #app .eps-task-person summary{cursor:pointer}
 @media(max-width:760px){#app .eps-task-nav{grid-template-columns:1fr}}
 #app .eps-assign-form .eps-assign-wide,#app .eps-assign-form .eps-recipient-panel,#app .eps-assign-form .eps-assign-section,#app .eps-assign-form>.btn,#app .eps-assign-form>.workspace-actions{grid-column:1/-1}
-#app .eps-assign-section{margin:4px 0 0;padding:10px 12px;background:#edf3ff;border-radius:8px;color:#1745a0;font-size:15px;font-weight:750}
+#app .eps-assign-section{margin:4px 0 0;padding:10px 12px;background:#F0FAF7;border-radius:8px;color:#134E4A;font-size:15px;font-weight:750}
 #app .eps-assign-form label{min-width:0;color:#263c50}
-#app .eps-assign-form .eps-assign-required{border-left:3px solid #2563eb;padding-left:9px}
+#app .eps-assign-form .eps-assign-required{border-left:3px solid #0F766E;padding-left:9px}
 #app .eps-assign-form textarea{min-height:54px;box-sizing:border-box;line-height:1.5}
 #app .eps-assign-form select,#app .eps-assign-form input[type=date]{min-height:42px;box-sizing:border-box}
 #app .eps-assign-form .eps-recipient-panel{margin-top:4px}
@@ -493,7 +525,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #app .eps-assignment-viewbar button[aria-pressed=true]{background:white;color:#075e56;border-color:#cfdfdc;box-shadow:0 1px 3px #183b3910}
 #app .eps-assignment-viewbar button:hover{color:#075e56;background:#e1ece9}
 #app .eps-assignment-viewbar button[aria-pressed=true]:hover{background:white}
-#app .eps-assignment-viewbar button:focus-visible,#app .eps-task-group-button:focus-visible{outline:3px solid #1c6bff;outline-offset:2px}
+#app .eps-assignment-viewbar button:focus-visible,#app .eps-task-group-button:focus-visible{outline:2px solid #0F766E;outline-offset:2px}
 #app .eps-assignment-composer{min-width:0}
 #app .eps-task-nav{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
 #app .eps-task-group-button{min-height:38px;flex:1;white-space:normal;text-align:left;display:flex;gap:9px;align-items:center;background:#fff;color:#244c48;border:1px solid #c6d9d6;border-radius:7px;font-size:14px;font-weight:650;padding:8px 12px;cursor:pointer}
@@ -654,7 +686,7 @@ dialog#epsDialog::backdrop{background:rgba(15,38,36,.45);backdrop-filter:blur(2p
 <footer class="eps-gateway-footer"><span><strong>TRƯỜNG THPT HÒA VANG</strong> · Sở GD&amp;ĐT thành phố Đà Nẵng</span><a href="https://thpthoavang.edu.vn/" target="_blank" rel="noopener noreferrer">Website nhà trường ↗</a><span>© 2026 EPS</span></footer>
 </section>
 <div id="app" hidden inert>
-<header class="hva-pro-header"><div class="hva-pro-header-inner"><div class="hva-pro-brand"><img class="hva-school-logo" src="./assets/logo-hoavang.png" alt="Logo Trường THPT Hòa Vang" width="104" height="104"><div class="hva-pro-brandtext"><div class="hva-pro-kicker">TRƯỜNG THPT HÒA VANG</div><div class="hva-pro-school"><span style="color:#FF9B25">EPS</span></div><div class="hva-pro-slogan">Quản trị nhiệm vụ – Minh chứng – Đánh giá – Phát triển đội ngũ</div></div></div><nav class="header-nav" aria-label="Điều hướng chính EPS"><button type="button" id="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z"/></svg>Trang chủ</button><button type="button" id="personal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Cá nhân</button><button type="button" id="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6l2 2h8v13H4z"/><path d="M8 12h8M8 16h8"/></svg>Hồ sơ</button><button type="button" id="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>Về EPS</button></nav><div class="header-tools"><span class="version" id="portalVersion">V1 · Xem trước</span><button type="button" class="fullscreen-btn" id="appFullscreen" data-fullscreen aria-label="Toàn màn hình" title="Toàn màn hình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg><span class="fullscreen-text">Toàn màn hình</span></button></div></div></header>
+<header class="hva-pro-header"><div class="hva-pro-header-inner"><div class="hva-pro-brand"><img class="hva-school-logo" src="./assets/logo-hoavang.png" alt="Logo Trường THPT Hòa Vang" width="104" height="104"><div class="hva-pro-brandtext"><div class="hva-pro-kicker">TRƯỜNG THPT HÒA VANG</div><div class="hva-pro-school"><span style="color:#0F766E">EPS</span></div><div class="hva-pro-slogan">Quản trị nhiệm vụ – Minh chứng – Đánh giá – Phát triển đội ngũ</div></div></div><nav class="header-nav" aria-label="Điều hướng chính EPS"><button type="button" id="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z"/></svg>Trang chủ</button><button type="button" id="personal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Cá nhân</button><button type="button" id="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6l2 2h8v13H4z"/><path d="M8 12h8M8 16h8"/></svg>Hồ sơ</button><button type="button" id="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>Về EPS</button></nav><div class="header-tools"><span class="version" id="portalVersion">V1 · Xem trước</span><button type="button" class="fullscreen-btn" id="appFullscreen" data-fullscreen aria-label="Toàn màn hình" title="Toàn màn hình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg><span class="fullscreen-text">Toàn màn hình</span></button></div></div></header>
 <main class="shell"><div class="page-context"><section class="hero"><h1>Quản lý và đánh giá nhiệm vụ hằng tháng</h1><p>Trường THPT Hòa Vang</p></section><div class="user-card"><div class="user-avatar" aria-hidden="true">◉</div><div><div class="user-name" id="currentName">Chưa đăng nhập</div><div class="muted" id="currentUnit">Xem trước giao diện, không sử dụng danh tính thật</div></div><div class="actions"><button type="button" class="btn" id="returnLogin">Đổi TK / Về đăng nhập</button></div></div></div>
 <div class="context-row"><div class="scope-bar" aria-label="Nhóm nghiệp vụ EPS"><div class="scope-options"><button type="button" data-gate="all">Tất cả</button><button type="button" data-gate="admin">Quản lý – đánh giá</button><button type="button" data-gate="work">Tự báo cáo – đánh giá</button></div></div><div class="toolbar"><label><span id="monthLabel">Tháng đánh giá (xem trước)</span><input id="month" type="month"></label><label id="roleLabel">Nhóm giao diện minh họa<select id="role"><option value="all">Tất cả</option><option value="gv">Giáo viên</option><option value="nv">Nhân viên</option><option value="tt">Tổ trưởng</option><option value="bgh">Cán bộ quản lý</option></select></label></div></div>
 <div class="notice eps-acceptance-status" id="epsAcceptanceStatus"><span id="backendPreviewStatus" role="status">Đang kiểm tra kết nối Backend…</span><span class="eps-acceptance-label">Đang nghiệm thu nghiệp vụ · Chưa công bố kết quả chính thức</span></div>
@@ -1339,28 +1371,68 @@ function epsProposalModel(summary,month){
 }
 
 
+function epsCapForEligible(eligible,isCBQL,allowCBQL){
+ if(eligible<=0)return 0;
+ if(isCBQL)return allowCBQL?(eligible>=6?Math.floor(eligible/6):(eligible>1?1:0)):0;
+ return Math.floor(eligible/6);
+}
+function epsComputePlanCaps(rows,mode,full){
+ // mode: 'pool' = 20% trên toàn bộ HTTNV (theo nhóm tương đồng toàn phạm vi, phân bổ số dư lớn nhất);
+ //       'unit' = 20% theo từng tổ / bộ phận độc lập.
+ const byUnit=new Map();
+ if(mode==='unit'){
+  let totalCap=0;
+  for(const r of rows){
+   const e=Math.max(0,r.n-r.h-r.k);
+   const cap=epsCapForEligible(e,r.isCBQL,full);
+   byUnit.set(r.unit,cap);totalCap+=cap;
+  }
+  return {byUnit,totalCap,groupCaps:null};
+ }
+ const buckets=new Map();
+ for(const r of rows){
+  const e=Math.max(0,r.n-r.h-r.k),gKey=r.primaryGroup||'GV';
+  if(!buckets.has(gKey))buckets.set(gKey,{group:gKey,e:0,items:[]});
+  const b=buckets.get(gKey);b.e+=e;b.items.push({row:r,e,cap:0,rem:0});
+ }
+ let totalCap=0;const groupCaps=new Map();
+ for(const b of buckets.values()){
+  const target=epsCapForEligible(b.e,b.group==='CBQL',full);
+  groupCaps.set(b.group,{e:b.e,cap:target});
+  totalCap+=target;
+  let allocated=0;
+  for(const it of b.items){
+   it.cap=b.e?Math.floor(it.e*target/b.e):0;
+   it.rem=b.e?(it.e*target)%b.e:0;
+   allocated+=it.cap;
+  }
+  const ranked=[...b.items].sort((a,b2)=>b2.rem-a.rem||b2.e-a.e||a.row.unit.localeCompare(b2.row.unit,'vi'));
+  for(let i=0;i<target-allocated&&i<ranked.length;i++)ranked[i].cap++;
+  for(const it of b.items)byUnit.set(it.row.unit,it.cap);
+ }
+ return {byUnit,totalCap,groupCaps};
+}
 function epsInternalPlanModel(summary,month,user){
  const base=epsProposalModel(summary,month);
  const full=user.roles.includes('BGH')||user.roles.includes('DECIDER'),pop=summary.internalPopulation,modern=!!pop;
  if(modern&&(pop.version!=='EPS-INTERNAL-1'||pop.official!==false||pop.basis!=='CURRENT_ACTIVE_ACCOUNTS_NO_CONTRACT_FILTER'||pop.scope!==(full?'SCHOOL':'UNIT')||!Array.isArray(pop.groups)))throw Error('SERVER_ERROR');
- const source=modern?pop.groups:summary.groups,groups=new Map(),units=new Map(),seen=new Set();
+ const source=modern?pop.groups:summary.groups,units=new Map(),seen=new Set();
  for(const g of source){
   if(!['GV','NV','CBQL'].includes(g.group)||!Number.isSafeInteger(g.active)||g.active<0)throw Error('SERVER_ERROR');
   if(g.group==='CBQL'&&!full)throw Error('SERVER_ERROR');
   const name=String(g.unit||'Chưa xác định tổ / bộ phận'),id=JSON.stringify([g.group,name]);if(seen.has(id))throw Error('SERVER_ERROR');seen.add(id);
-  const group=groups.get(g.group)||{group:g.group,n:0,rows:[]};
-  const row={unit:name,group:g.group,n:g.active,x:0};group.n+=row.n;group.rows.push(row);groups.set(g.group,group);
+  const u=units.get(name)||{unit:name,n:0,h:0,k:0,x:0,groupCounts:{GV:0,NV:0,CBQL:0}};
+  u.n+=g.active;u.groupCounts[g.group]+=g.active;units.set(name,u);
  }
- for(const group of groups.values()){
-  // Internal reference scenario only. No NQ52 quota is asserted.
-  const target=full?(group.group==='CBQL'?(group.n>1?1:0):Math.floor(group.n/6)):0;
-  let allocated=0;for(const r of group.rows){r.x=group.n?Math.floor(r.n*target/group.n):0;r.rem=group.n?r.n*target%group.n:0;allocated+=r.x;}
-  const ranked=[...group.rows].sort((a,b)=>b.rem-a.rem||b.n-a.n||a.unit.localeCompare(b.unit,'vi'));
-  for(let i=0;i<target-allocated;i++)ranked[i].x++;
-  for(const r of group.rows){const u=units.get(r.unit)||{unit:r.unit,n:0,x:0};u.n+=r.n;u.x+=r.x;units.set(r.unit,u);}
- }
- const rows=[...units.values()].sort((a,b)=>a.unit==='Ban Giám hiệu'?-1:b.unit==='Ban Giám hiệu'?1:a.unit.localeCompare(b.unit,'vi'));
+ const rows=[...units.values()].map(u=>{
+  const gc=u.groupCounts;
+  const isCBQL=gc.CBQL>0&&gc.GV===0&&gc.NV===0;
+  const primaryGroup=isCBQL?'CBQL':(gc.GV>=gc.NV?'GV':'NV');
+  return {unit:u.unit,n:u.n,h:0,k:0,x:0,isCBQL,primaryGroup};
+ }).sort((a,b)=>a.unit==='Ban Giám hiệu'?-1:b.unit==='Ban Giám hiệu'?1:a.unit.localeCompare(b.unit,'vi'));
  if(modern&&rows.reduce((n,r)=>n+r.n,0)<base.total.active)throw Error('SERVER_ERROR');
+ const initPool=epsComputePlanCaps(rows,'pool',full);
+ rows.forEach(r=>{r.x=full?(initPool.byUnit.get(r.unit)||0):0;});
  return {rows,modern,full};
 }
 function epsInternalPlanTotals(rows){
@@ -1409,18 +1481,53 @@ function epsRenderNq52(panel,v,month){
  for(const [k,n] of [['Nhân sự trong danh mục',total.working],['VC/CC dự kiến xét',total.included],['HĐ lao động tách riêng',total.excluded],['Chưa rõ đối tượng',total.unknown],['Đã có đề xuất',total.count],['Chưa có đề xuất',total.pending]]){const b=el('div','','eps-personal-metric');b.append(el('span',k),el('strong',String(n)));metrics.append(b);}panel.append(metrics);
  const missing=total.missingAccount,issues=total.unknown+total.conflicts+m.unmatchedActive+missing;
  if(issues){const a=el('p','CẦN ĐỐI CHIẾU: '+missing+' nhân sự chưa khớp tài khoản hoạt động; '+m.unmatchedActive+' tài khoản hoạt động chưa khớp danh mục; '+total.unknown+' trường hợp chưa rõ đối tượng; '+total.conflicts+' hồ sơ có xung đột. Chưa đủ điều kiện xác nhận báo cáo.','workspace-note eps-nq-warning');panel.append(a);}
- const keys=['HTXSNV','HTTNV','HTNV','KHTNV'],headers=['Tổ / bộ phận','Tổng','VC/CC','HĐLĐ','Chưa rõ','HTXSNV','HTTNV','HTNV','KHTNV','Chưa ĐX','% XS/TS','XS/Tốt'];
- const values=r=>[r.unit,r.working,r.included,r.excluded,r.unknown,...keys.map(k=>r.proposed[k]),r.pending,epsHistoryRatio(r.proposed.HTXSNV,r.included),epsHistoryRatio(r.proposed.HTXSNV,r.proposed.HTTNV)];
- function table(headers,rows){const t=el('table','','nq-table eps-proposal-compact'),h=el('thead'),tr=el('tr'),b=el('tbody'),wrap=el('div','','nq-table-wrap');headers.forEach(x=>tr.append(el('th',x)));h.append(tr);t.append(h);rows.forEach(r=>{const rr=el('tr');r.forEach(x=>rr.append(el('td',String(x??'—'))));b.append(rr);});t.append(b);wrap.append(t);panel.append(wrap);return t;}
- panel.append(el('h4','TỔNG HỢP ĐỀ XUẤT ĐÃ GHI NHẬN'));const unitRows=[...m.units,total].map(values),mainTable=table(headers,unitRows);
- panel.append(el('h4','ĐỐI CHIẾU THEO NHÓM TƯƠNG ĐỒNG'));
+ const keys=['HTXSNV','HTTNV','HTNV','KHTNV'];
+ let nqMode='pool';
+ const unitCapSum=m.units.reduce((s,u)=>s+Math.floor(u.included/6),0);
+ const poolCapSum=m.groups.reduce((s,g)=>s+(g.group==='CBQL'?(m.scope==='SCHOOL'&&g.included>1?1:0):Math.floor(g.included/6)),0);
+ const qBox=el('div','','eps-quota-box'),qHead=el('div','','eps-quota-head'),qModes=el('div','','eps-quota-modes');
+ qModes.setAttribute('role','group');qModes.setAttribute('aria-label','Chế độ đối chiếu 20%');
+ qHead.append(el('strong','CHẾ ĐỘ ĐỐI CHIẾU TRẦN 20% HTXSNV'),el('span','Chênh lệch tham khảo: toàn bộ HTTNV '+poolCapSum+' suất · theo từng tổ '+unitCapSum+' suất'));
+ const qPool=el('button','','eps-quota-mode'),qUnit=el('button','','eps-quota-mode');qPool.type=qUnit.type='button';
+ qPool.append(el('strong','20% trên toàn bộ HTTNV · Tối đa '+poolCapSum+' suất'),el('small','Đối chiếu theo từng nhóm tương đồng (GV, NV) và toàn đơn vị.'));
+ qUnit.append(el('strong','20% theo từng tổ · Tối đa '+unitCapSum+' suất'),el('small','Đối chiếu độc lập từng tổ / bộ phận: cảnh báo tổ nào vượt 20% HTTNV của chính tổ đó.'));
+ qModes.append(qPool,qUnit);qBox.append(qHead,qModes);panel.append(qBox);
+
+ const headers=['Tổ / bộ phận','Tổng','VC/CC','HĐLĐ','Chưa rõ','HTXSNV','HTTNV','HTNV','KHTNV','Chưa ĐX','Trần 20%','% XS/TS','XS/Tốt','Đối chiếu'];
+ const unitWrap=el('div',''),groupWrap=el('div','');
+ panel.append(el('h4','TỔNG HỢP ĐỀ XUẤT ĐÃ GHI NHẬN'),unitWrap,el('h4','ĐỐI CHIẾU THEO NHÓM TƯƠNG ĐỒNG'),groupWrap);
+ let mainTable=null,gt=null,unitRows=[],groupRows=[];
  const groupHeaders=['Nhóm','VC/CC','XS đã đề xuất','Tốt đã đề xuất','XS/Tốt','Trần XS tham khảo (*)','Đối chiếu'];
- const groupRows=[...m.groups,total].map(r=>{const x=r.proposed.HTXSNV,t=r.proposed.HTTNV,ratio=epsHistoryRatio(x,t),special=r.group==='CBQL',limit=r.group&& !special&&m.scope==='SCHOOL'?Math.floor(r.included/6):'—',check=special?'Tách thẩm quyền CBQL':x>0&&5*x>t?'Cần đối chiếu tỷ lệ':'Chưa kết luận hạn mức';return [r.unit,r.included,x,t,ratio,limit,check];});
- const gt=table(groupHeaders,groupRows);[...gt.tBodies[0].rows].forEach(r=>{if(r.cells[6].textContent==='Cần đối chiếu tỷ lệ')r.cells[6].classList.add('eps-nq-warning');});
- panel.append(el('p','(*) Kịch bản tất cả đủ điều kiện từ HTTNV trở lên; trần tham khảo nhóm GV/NV = ⌊N/6⌋. Không áp dụng chỉ tiêu cứng cho từng tổ. Hồ sơ CBQL và ngoại lệ phải được xử lý riêng theo thẩm quyền. Tỷ lệ XS/Tốt chỉ là cảnh báo trên đề xuất đã ghi nhận, không phải kết luận vi phạm.','workspace-note'));
+ function makeTable(target,hdrs,rows){
+  target.replaceChildren();
+  const t=el('table','','nq-table eps-proposal-compact'),h=el('thead'),tr=el('tr'),b=el('tbody'),wrap=el('div','','nq-table-wrap');
+  hdrs.forEach(x=>tr.append(el('th',x)));h.append(tr);t.append(h);
+  rows.forEach(r=>{const rr=el('tr');r.forEach(x=>rr.append(el('td',String(x??'—'))));b.append(rr);});
+  t.append(b);wrap.append(t);target.append(wrap);return t;
+ }
+ function renderNqTables(){
+  qPool.setAttribute('aria-pressed',String(nqMode==='pool'));
+  qUnit.setAttribute('aria-pressed',String(nqMode==='unit'));
+  const vals=(r,isTotal)=>{
+   const x=r.proposed.HTXSNV,t=r.proposed.HTTNV,cap=isTotal?(nqMode==='unit'?unitCapSum:poolCapSum):Math.floor(r.included/6);
+   const over=x>0&&5*x>t;
+   const chk=isTotal?(over?'Vượt 20% toàn phạm vi':'Đạt ≤ 20%'):(nqMode==='unit'?(over?'Vượt 20% tổ':'Đạt ≤ 20%'):(over?'Theo trần chung':'Đạt'));
+   return [r.unit,r.working,r.included,r.excluded,r.unknown,...keys.map(k=>r.proposed[k]),r.pending,cap,epsHistoryRatio(x,r.included),epsHistoryRatio(x,t),chk];
+  };
+  unitRows=[...m.units.map(r=>vals(r,false)),vals(total,true)];
+  mainTable=makeTable(unitWrap,headers,unitRows);
+  [...mainTable.tBodies[0].rows].forEach(r=>{const txt=r.cells[13].textContent;if(txt.startsWith('Vượt 20%'))r.cells[13].classList.add('eps-nq-warning');});
+  groupRows=[...m.groups,total].map(r=>{const x=r.proposed.HTXSNV,t=r.proposed.HTTNV,ratio=epsHistoryRatio(x,t),special=r.group==='CBQL',limit=r.group&& !special&&m.scope==='SCHOOL'?Math.floor(r.included/6):(!r.group?(nqMode==='unit'?unitCapSum:poolCapSum):'—'),check=special?'Tách thẩm quyền CBQL':x>0&&5*x>t?'Cần đối chiếu tỷ lệ':'Đạt ≤ 20% (đã ĐX)';return [r.unit,r.included,x,t,ratio,limit,check];});
+  gt=makeTable(groupWrap,groupHeaders,groupRows);
+  [...gt.tBodies[0].rows].forEach(r=>{if(r.cells[6].textContent==='Cần đối chiếu tỷ lệ')r.cells[6].classList.add('eps-nq-warning');});
+ }
+ qPool.onclick=()=>{nqMode='pool';renderNqTables();};
+ qUnit.onclick=()=>{nqMode='unit';renderNqTables();};
+ renderNqTables();
+ panel.append(el('p','(*) Kịch bản tất cả VC/CC đạt từ HTTNV trở lên: trần tham khảo = ⌊N/6⌋. Có thể chuyển đổi giữa 2 chế độ đối chiếu (theo toàn bộ HTTNV hoặc theo từng tổ). Hồ sơ CBQL và ngoại lệ xử lý riêng theo thẩm quyền; không phải kết luận vi phạm chính thức.','workspace-note'));
  const controls=el('div','','workspace-actions'),csv=el('button','Xuất CSV (Excel)','ghost'),print=el('button','In / lưu PDF','ghost');csv.type=print.type='button';controls.append(csv,print);panel.append(controls);
- csv.onclick=()=>{const safe=v=>{let s=String(v??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const lines=[['EPS | NQ52 | ĐỐI CHIẾU DỰ KIẾN | '+month],[note],['Chưa khớp tài khoản',missing,'Tài khoản chưa khớp danh mục',m.unmatchedActive,'Xung đột',total.conflicts],headers,...unitRows,[],groupHeaders,...groupRows];const blob=new Blob(['\ufeff'+lines.map(r=>r.map(safe).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='EPS_NQ52_DOI-CHIEU_'+month+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
- print.onclick=async()=>{const w=window.open('','_blank');if(!w){await epsAlert('Vui lòng cho phép mở cửa sổ in.');return;}w.opener=null;const d=w.document;d.title='EPS | NQ52 '+month;const s=d.createElement('style');s.textContent='@page{size:A4 landscape;margin:10mm}body{font:11px Arial;color:#172d49}table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #aaa;padding:6px}th{background:#e2e7fb}h1{font-size:17px}';d.head.append(s);const h=d.createElement('h1');h.textContent='EPS | NQ52 – ĐỐI CHIẾU DỰ KIẾN '+month;const n=d.createElement('p');n.textContent=note;d.body.append(h,n,d.importNode(mainTable,true),d.importNode(gt,true));w.focus();w.print();};
+ csv.onclick=()=>{const safe=v=>{let s=String(v??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const modeTag=nqMode==='pool'?'20% trên toàn bộ HTTNV':'20% theo từng tổ';const lines=[['EPS | '+_pol.label+' | ĐỐI CHIẾU DỰ KIẾN | '+month+' | '+modeTag],[note],['Chưa khớp tài khoản',missing,'Tài khoản chưa khớp danh mục',m.unmatchedActive,'Xung đột',total.conflicts],headers,...unitRows,[],groupHeaders,...groupRows];const blob=new Blob(['\ufeff'+lines.map(r=>r.map(safe).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='EPS_'+_pol.code+'_'+nqMode.toUpperCase()+'_'+month+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ print.onclick=async()=>{const w=window.open('','_blank');if(!w){await epsAlert('Vui lòng cho phép mở cửa sổ in.');return;}w.opener=null;const d=w.document;d.title='EPS | '+_pol.label+' '+month;const s=d.createElement('style');s.textContent='@page{size:A4 landscape;margin:10mm}body{font:11px Arial;color:#172d49}table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #aaa;padding:6px}th{background:#E8EFF6}h1{font-size:17px}';d.head.append(s);const h=d.createElement('h1');h.textContent='EPS | '+_pol.label+' – ĐỐI CHIẾU DỰ KIẾN '+month+' ('+(nqMode==='pool'?'20% trên toàn bộ HTTNV':'20% theo từng tổ')+')';const n=d.createElement('p');n.textContent=note;d.body.append(h,n,d.importNode(mainTable,true),d.importNode(gt,true));w.focus();w.print();};
  const roster=el('details','','workspace-record');roster.append(el('summary','Danh sách VC/CC được phép tra cứu ('+m.details.length+')'));
  const filter=el('select'),names=[...new Set(m.details.map(d=>String(d.unit)))].sort((a,b)=>a.localeCompare(b,'vi'));for(const name of ['',...names]){const opt=el('option',name||'Tất cả tổ / bộ phận');opt.value=name;filter.append(opt);}roster.append(filter);
  const target=el('div');roster.append(target);function show(){target.replaceChildren();const t=el('table','','nq-table eps-proposal-compact'),h=el('thead'),r=el('tr'),b=el('tbody');['Họ và tên','Tổ / bộ phận','Trạng thái','Đề xuất đã ghi nhận'].forEach(x=>r.append(el('th',x)));h.append(r);t.append(h);for(const d of m.details.filter(x=>!filter.value||x.unit===filter.value)){const tr=el('tr');[d.name,d.unit,d.state==='MISSING'?'Chưa có hồ sơ':d.state==='CONFLICT'?'Cần đối chiếu':stateLabels[d.state]||d.state,classLabels[d.classification]||'Chưa đề xuất'].forEach(x=>tr.append(el('td',String(x))));b.append(tr);}t.append(b);target.append(t);}filter.onchange=show;show();panel.append(roster);
@@ -1547,35 +1654,169 @@ function epsReviewNavigation(month){
 function epsPlanningWorkspace(summary,month,user){
  const p=epsInternalPlanModel(summary,month,user),label='Tháng '+month.slice(5)+'/'+month.slice(0,4);
  const card=recordCard('ĐÁNH GIÁ NỘI BỘ EPS – '+label.toUpperCase());
- const note='Phạm vi nội bộ: CBQL, giáo viên, nhân viên theo danh mục tài khoản đang hoạt động và quyền truy cập; không loại giáo viên hợp đồng. Đây là phương án dự kiến, không phải kết quả đánh giá hoặc báo cáo NQ52.';
+ const note='Phạm vi nội bộ: CBQL, giáo viên, nhân viên theo danh mục tài khoản đang hoạt động và quyền truy cập; không loại giáo viên hợp đồng. Đây là phương án mô phỏng tham khảo, chưa phải kết luận xếp loại chính thức.';
  card.append(el('p',note,'workspace-note'));
  if(!p.modern)card.append(el('p','Backend chưa cập nhật danh mục nội bộ mới. Tạm hiển thị phạm vi quản lý cũ, chưa đủ CBQL và có thể thiếu người đang đăng nhập. Không sử dụng số cộng này như tổng toàn trường.','workspace-note'));
  else if(p.full)card.append(el('p','Số lượng CBQL chỉ dùng lập phương án nội bộ; hồ sơ và thẩm quyền đánh giá CBQL vẫn được quản lý riêng.','workspace-note'));
  else card.append(el('p','Phương án của tổ chỉ mang tính tham khảo; chưa nhận phương án BGH giao.','workspace-note'));
- const controls=el('div','','workspace-actions'),baseline=el('button','100% HTTNV','ghost'),suggest=el('button','Phương án tham khảo EPS','ghost'),exportBtn=el('button','Xuất phương án CSV (Excel)','ghost');for(const b of [baseline,suggest,exportBtn])b.type='button';
- controls.append(baseline);if(p.full)controls.append(suggest);controls.append(exportBtn);card.append(controls);
- const rows=p.rows.map(r=>({...r,ref:r.x,x:r.x,h:0,k:0})),status=el('p','','workspace-note');
+
+ const rows=p.rows.map(r=>({...r}));
+ let quotaMode=p.full?'pool':'unit';
+
+ const modeBox=el('div','','eps-quota-box');
+ const modeHead=el('div','','eps-quota-head');
+ const modeTitle=el('strong','CHẾ ĐỘ TÍNH TRẦN 20% HTXSNV (THAM KHẢO)');
+ const modeCompare=el('span','');
+ modeHead.append(modeTitle,modeCompare);
+ const modeBtns=el('div','','eps-quota-modes');modeBtns.setAttribute('role','group');modeBtns.setAttribute('aria-label','Chế độ tính 20% HTXSNV');
+ const btnPool=el('button','','eps-quota-mode'),btnUnit=el('button','','eps-quota-mode');
+ btnPool.type=btnUnit.type='button';
+ const poolTitle=el('strong','20% trên toàn bộ HTTNV'),poolSub=el('small','Tính trần ⌊E/6⌋ trên toàn bộ nhóm (GV, NV), phân bổ số dư lớn nhất về từng tổ.');
+ const unitTitle=el('strong','20% theo từng tổ'),unitSub=el('small','Tính độc lập ⌊E_tổ/6⌋ trong từng tổ / bộ phận; mỗi tổ không vượt 20% HTTNV của chính tổ đó.');
+ btnPool.append(poolTitle,poolSub);btnUnit.append(unitTitle,unitSub);
+ modeBtns.append(btnPool,btnUnit);
+ modeBox.append(modeHead,modeBtns);
+ card.append(modeBox);
+
+ const kpi=el('div','','eps-personal-summary');card.append(kpi);
+
+ const controls=el('div','','workspace-actions');
+ const applyModeBtn=el('button','Áp dụng trần chế độ đang chọn','ghost eps-btn-accent'),baseline=el('button','Đặt 100% HTTNV','ghost'),exportBtn=el('button','Xuất phương án CSV (Excel)','ghost');
+ for(const b of [applyModeBtn,baseline,exportBtn])b.type='button';
+ if(p.full)controls.append(applyModeBtn);
+ controls.append(baseline,exportBtn);card.append(controls);
+
+ const status=el('p','','workspace-note');
  const table=el('table','','nq-table eps-proposal-compact eps-internal-plan'),head=el('thead'),hr=el('tr'),body=el('tbody'),wrap=el('div','','nq-table-wrap'),foot=el('tfoot'),totalRow=el('tr');
- const headers=['Tổ / bộ phận','Tổng số','HTXSNV','HTTNV','HTNV','KHTNV','% XS / TS','% Tốt / TS','% HT / TS','% KHT / TS','XS / Tốt'];
+ const headers=['Tổ / bộ phận','Tổng số','HTXSNV','HTTNV','HTNV','KHTNV','Trần 20%','% XS / TS','XS / Tốt','Đối chiếu'];
  headers.forEach(h=>hr.append(el('th',h)));head.append(hr);table.append(head,body,foot);foot.append(totalRow);
- const valueRow=r=>[r.unit,r.n,r.x,r.n-r.x-r.h-r.k,r.h,r.k,epsHistoryRatio(r.x,r.n),epsHistoryRatio(r.n-r.x-r.h-r.k,r.n),epsHistoryRatio(r.h,r.n),epsHistoryRatio(r.k,r.n),epsHistoryRatio(r.x,r.n-r.x-r.h-r.k)];
  const refs=[];
- function update(){
-  const total=epsInternalPlanTotals(rows);
-  refs.forEach(({row,cells,inputs})=>{const values=valueRow(row);for(const i of [3,6,7,8,9,10])cells[i].textContent=String(values[i]);for(const [k,input] of Object.entries(inputs)){input.value=String(row[k]);input.max=String(row.n-['x','h','k'].filter(a=>a!==k).reduce((s,a)=>s+row[a],0));}});
-  totalRow.replaceChildren();for(const v of valueRow(total))totalRow.append(el('td',String(v)));totalRow.style.fontWeight='700';
-  status.textContent='Dự kiến: '+total.x+' HTXSNV · '+total.t+' HTTNV · '+total.h+' HTNV · '+total.k+' KHTNV. Tổng '+total.n+' người. Điều chỉnh tại màn hình, chưa ghi dữ liệu đánh giá.';
+
+ function syncModeUI(){
+  btnPool.setAttribute('aria-pressed',String(quotaMode==='pool'));
+  btnUnit.setAttribute('aria-pressed',String(quotaMode==='unit'));
+  const poolCaps=epsComputePlanCaps(rows,'pool',p.full),unitCaps=epsComputePlanCaps(rows,'unit',p.full);
+  poolTitle.textContent='20% trên toàn bộ HTTNV · Tối đa '+poolCaps.totalCap+' suất';
+  unitTitle.textContent='20% theo từng tổ · Tối đa '+unitCaps.totalCap+' suất';
+  const diff=poolCaps.totalCap-unitCaps.totalCap;
+  modeCompare.textContent=diff>0?'Chênh lệch giữa 2 chế độ: +'+diff+' suất khi gộp toàn bộ HTTNV':'Hai chế độ cho cùng số suất tối đa ('+poolCaps.totalCap+')';
+  return quotaMode==='pool'?poolCaps:unitCaps;
  }
+
+ function applyActiveCaps(){
+  const activeCaps=epsComputePlanCaps(rows,quotaMode,p.full);
+  rows.forEach(r=>{
+   const cap=activeCaps.byUnit.get(r.unit)||0;
+   const maxAvail=Math.max(0,r.n-r.h-r.k);
+   r.x=Math.min(cap,maxAvail);
+  });
+  update();
+ }
+
+ function rowCheckBadge(r,cap){
+  const t=r.n-r.x-r.h-r.k;
+  if(r.isCBQL)return ['Tách CBQL','eps-pill-muted',false];
+  if(quotaMode==='unit'){
+   const over=r.x>0&&5*r.x>t;
+   return over?['Vượt 20% tổ','eps-pill-warn',true]:['Đạt ≤ 20%','eps-pill-ok',false];
+  }
+  const overUnit=r.x>0&&5*r.x>t;
+  return overUnit?['Theo trần chung','eps-pill-muted',false]:['Đạt','eps-pill-ok',false];
+ }
+
+ function update(){
+  const activeCaps=syncModeUI(),total=epsInternalPlanTotals(rows);
+  let overUnits=0;
+  refs.forEach(({tr,row,cells,inputs})=>{
+   const t=row.n-row.x-row.h-row.k,cap=activeCaps.byUnit.get(row.unit)||0;
+   cells[3].textContent=String(t);
+   cells[6].textContent=String(cap);
+   cells[7].textContent=epsHistoryRatio(row.x,row.n);
+   cells[8].textContent=epsHistoryRatio(row.x,t);
+   const [badgeText,badgeCls,isOver]=rowCheckBadge(row,cap);
+   if(isOver)overUnits++;
+   tr.classList.toggle('is-over-cap',isOver);
+   cells[9].replaceChildren(el('span',badgeText,badgeCls));
+   for(const [k,input] of Object.entries(inputs)){
+    input.value=String(row[k]);
+    input.max=String(row.n-['x','h','k'].filter(a=>a!==k).reduce((s,a)=>s+row[a],0));
+   }
+  });
+
+  let poolOverGroups=[];
+  if(quotaMode==='pool'){
+   const gSum=new Map();
+   for(const r of rows){
+    if(r.isCBQL)continue;
+    const g=r.primaryGroup||'GV',t=r.n-r.x-r.h-r.k;
+    const cur=gSum.get(g)||{x:0,t:0};cur.x+=r.x;cur.t+=t;gSum.set(g,cur);
+   }
+   for(const [g,v] of gSum)if(v.x>0&&5*v.x>v.t)poolOverGroups.push(g);
+  }
+  const totalNonCBQL=rows.filter(r=>!r.isCBQL).reduce((a,r)=>({x:a.x+r.x,t:a.t+(r.n-r.x-r.h-r.k)}),{x:0,t:0});
+  const totalOver=quotaMode==='unit'?(overUnits>0):(poolOverGroups.length>0||(totalNonCBQL.x>0&&5*totalNonCBQL.x>totalNonCBQL.t));
+  const footBadgeText=totalOver?(quotaMode==='unit'?'Có '+overUnits+' tổ vượt 20%':'Vượt trần 20% ('+(poolOverGroups.join(', ')||'toàn phạm vi')+')'):'Đạt ≤ 20%';
+  const footBadgeCls=totalOver?'eps-pill-warn':'eps-pill-ok';
+
+  totalRow.replaceChildren();
+  [total.unit,total.n,total.x,total.t,total.h,total.k,activeCaps.totalCap,epsHistoryRatio(total.x,total.n),epsHistoryRatio(total.x,total.t)].forEach(v=>totalRow.append(el('td',String(v))));
+  const footCheckTd=el('td','');footCheckTd.append(el('span',footBadgeText,footBadgeCls));totalRow.append(footCheckTd);
+  totalRow.style.fontWeight='700';
+
+  const modeLabel=quotaMode==='pool'?'20% trên toàn bộ HTTNV':'20% theo từng tổ';
+  kpi.replaceChildren();
+  const kpiItems=[
+   ['Chế độ đang chọn',modeLabel],
+   ['HTXSNV dự kiến / Trần',total.x+' / '+activeCaps.totalCap],
+   ['HTTNV dự kiến',String(total.t)],
+   ['Tỷ lệ XS / Tốt',epsHistoryRatio(total.x,total.t)+' · '+(totalOver?'Cần điều chỉnh':'Đạt ≤ 20%')]
+  ];
+  for(const [k,v] of kpiItems){const b=el('div','','eps-personal-metric');b.append(el('span',k),el('strong',v));kpi.append(b);}
+
+  status.textContent='Chế độ '+modeLabel+': dự kiến '+total.x+' HTXSNV (trần tham khảo '+activeCaps.totalCap+') · '+total.t+' HTTNV · '+total.h+' HTNV · '+total.k+' KHTNV (tổng '+total.n+' người). Điều chỉnh trực tiếp trên bảng, chưa ghi dữ liệu đánh giá chính thức.';
+ }
+
  for(const row of rows){
   const tr=el('tr'),cells=[],inputs={};
-  valueRow(row).forEach((v,i)=>{const td=el('td',String(v));const key={2:'x',4:'h',5:'k'}[i];if(key&&p.full){td.replaceChildren();const input=el('input');input.type='number';input.min='0';input.step='1';input.setAttribute('aria-label',headers[i]+' – '+row.unit);input.addEventListener('change',()=>{const n=Number(input.value),old=row[key];if(input.value.trim()!==''&&Number.isSafeInteger(n)&&n>=0){row[key]=n;try{epsInternalPlanTotals(rows);}catch(e){row[key]=old;}}update();});inputs[key]=input;td.append(input);}cells.push(td);tr.append(td);});refs.push({row,cells,inputs});body.append(tr);
+  const initVals=[row.unit,row.n,row.x,row.n-row.x-row.h-row.k,row.h,row.k,0,'—','—',''];
+  initVals.forEach((v,i)=>{
+   const td=el('td',String(v));
+   const key={2:'x',4:'h',5:'k'}[i];
+   if(key&&p.full){
+    td.replaceChildren();
+    const input=el('input');input.type='number';input.min='0';input.step='1';input.setAttribute('aria-label',headers[i]+' – '+row.unit);
+    input.addEventListener('change',()=>{
+     const n=Number(input.value),old=row[key];
+     if(input.value.trim()!==''&&Number.isSafeInteger(n)&&n>=0){
+      row[key]=n;
+      try{epsInternalPlanTotals(rows);}catch(e){row[key]=old;}
+     }
+     update();
+    });
+    inputs[key]=input;td.append(input);
+   }
+   cells.push(td);tr.append(td);
+  });
+  refs.push({tr,row,cells,inputs});body.append(tr);
  }
  wrap.append(table);card.append(wrap,status);
+
+ btnPool.onclick=()=>{quotaMode='pool';if(p.full)applyActiveCaps();else update();};
+ btnUnit.onclick=()=>{quotaMode='unit';if(p.full)applyActiveCaps();else update();};
+ applyModeBtn.onclick=applyActiveCaps;
  baseline.onclick=()=>{rows.forEach(r=>{r.x=r.h=r.k=0;});update();};
- suggest.onclick=()=>{rows.forEach(r=>{r.x=r.ref;r.h=r.k=0;});update();};
- exportBtn.onclick=()=>{const total=epsInternalPlanTotals(rows),esc=v=>{let s=String(v);if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const lines=[['EPS | ĐÁNH GIÁ NỘI BỘ | '+label],[note],[p.modern?'Danh mục nội bộ':'Phạm vi cũ, chưa đủ nhân sự'],headers,...[...rows,total].map(valueRow)];const blob=new Blob(['\ufeff'+lines.map(r=>r.map(esc).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='EPS_NOI-BO_DU-KIEN_'+month+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ exportBtn.onclick=()=>{
+  const activeCaps=epsComputePlanCaps(rows,quotaMode,p.full),total=epsInternalPlanTotals(rows);
+  const modeLabel=quotaMode==='pool'?'20% trên toàn bộ HTTNV':'20% theo từng tổ';
+  const esc=v=>{let s=String(v);if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+  const exportRows=rows.map(r=>{const t=r.n-r.x-r.h-r.k,cap=activeCaps.byUnit.get(r.unit)||0,[chk]=rowCheckBadge(r,cap);return [r.unit,r.n,r.x,t,r.h,r.k,cap,epsHistoryRatio(r.x,r.n),epsHistoryRatio(r.x,t),chk];});
+  exportRows.push([total.unit,total.n,total.x,total.t,total.h,total.k,activeCaps.totalCap,epsHistoryRatio(total.x,total.n),epsHistoryRatio(total.x,total.t),modeLabel]);
+  const lines=[['EPS | ĐÁNH GIÁ NỘI BỘ | '+label+' | '+modeLabel],[note],[p.modern?'Danh mục nội bộ':'Phạm vi cũ, chưa đủ nhân sự'],headers,...exportRows];
+  const blob=new Blob(['\ufeff'+lines.map(r=>r.map(esc).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='EPS_NOI-BO_'+quotaMode.toUpperCase()+'_'+month+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
  if(!rows.length)card.append(el('p','Chưa có dữ liệu nhân sự trong phạm vi.','workspace-note'));
- update();card.append(el('p','Phương án tham khảo EPS phân bổ theo quy mô tổ, không phải hạn mức NQ52. Không ép đủ số xuất sắc, không tự xếp loại cá nhân. Cần đối chiếu và quyết định trên hồ sơ thực tế.','workspace-note'));
+ update();
+ card.append(el('p','Công thức 20% trên số HTTNV: X ≤ 20% × T ⇔ 5X ≤ T ⇔ X ≤ ⌊(N − HTNV − KHTNV) / 6⌋. Không ép đủ số xuất sắc, không tự xếp loại cá nhân; cần đối chiếu và quyết định trên hồ sơ thực tế.','workspace-note'));
 }
 function epsProposalRoster(people,rows,pilot,month){
  if(!Array.isArray(people))throw Error('SERVER_ERROR');
