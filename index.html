@@ -639,9 +639,15 @@ dialog#epsDialog::backdrop{background:rgba(15,38,36,.45);backdrop-filter:blur(2p
 <main class="eps-gateway-main">
 <div class="eps-gateway-visual"><img src="https://thpthoavang.edu.vn/wp-content/uploads/Thumbcache/thpt-hoavang-qloxdi3a9h9ti2vgnqbqwf1fjskipsclkz9hlotuqa.jpg" alt="Học sinh Trường THPT Hòa Vang tập trung tại sân trường" referrerpolicy="no-referrer" width="800" height="533" fetchpriority="high"><div class="eps-gateway-caption"><strong>TRƯỜNG THPT HÒA VANG</strong><span>Đổi mới quản trị · Phát triển đội ngũ</span><small>Ảnh: Website nhà trường</small></div></div>
 <div class="eps-gateway-form"><div class="dtht-auth-box"><div class="eps-gateway-login-heading"><span class="eps-gateway-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></svg></span><div><div class="dtht-auth-title">ĐĂNG NHẬP</div><p class="eps-gateway-login-sub">Cổng truy cập EPS</p></div></div>
+<div id="epsLoginFields">
 <label class="dtht-auth-field">Tên đăng nhập<input id="loginUser" autocomplete="username" placeholder="Tên đăng nhập EPS"></label>
-<div class="eps-login-modes"><button type="button" id="epsPilotToggle" aria-pressed="false">Dùng tài khoản thử nghiệm EPS</button></div><p id="epsModeStatus" role="status" aria-live="polite" class="auth-help">Nhập tên đăng nhập EPS để nhận diện mật khẩu.</p><label class="dtht-auth-field" id="epsPasswordField" hidden><span id="epsPasswordLabel">Mật khẩu khởi tạo</span><span class="eps-password-wrap" id="epsLoginPasswordWrap"><span id="epsPasswordPrefix" class="eps-password-prefix" aria-hidden="true">HVA@</span><input id="loginPass" type="password" disabled autocomplete="off" placeholder="4 chữ số" inputmode="numeric" maxlength="4" aria-label="4 chữ số sau tiền tố HVA@"><button type="button" class="eps-password-toggle" data-password-target="loginPass" aria-controls="loginPass" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eps-eye-slash" d="M3 3l18 18" hidden/></svg></button></span></label>
-<div class="auth-links"><button type="button" id="switchAccount">Đổi TK</button><button type="button" id="forgotPassword">Quên mật khẩu?</button></div><p class="auth-help" id="authHelp" role="status"></p><button class="dtht-auth-btn" id="loginBtn" disabled>ĐĂNG NHẬP</button><div class="auth-msg" id="epsConnectionNotice"><span id="backendStatus" role="status" aria-live="polite">Đang kiểm tra kết nối Backend…</span><br><span id="loginStatus" role="status">Đang kiểm tra trước khi cho phép gửi thông tin đăng nhập.</span><button type="button" id="retryBackend" class="btn" hidden>Thử kết nối lại</button></div><div id="changePanel" hidden><p><b>Đổi mật khẩu EPS</b></p><label class="dtht-auth-field">Mật khẩu hiện tại<span class="eps-password-wrap"><input id="oldPass" type="password" autocomplete="current-password"><button type="button" class="eps-password-toggle" data-password-target="oldPass" aria-controls="oldPass" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eps-eye-slash" d="M3 3l18 18" hidden/></svg></button></span></label><label class="dtht-auth-field">Mật khẩu mới (tối thiểu 6 ký tự, có chữ hoa và !, @ hoặc #)<span class="eps-password-wrap"><input id="newPass" type="password" autocomplete="new-password"><button type="button" class="eps-password-toggle" data-password-target="newPass" aria-controls="newPass" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eps-eye-slash" d="M3 3l18 18" hidden/></svg></button></span></label><label class="dtht-auth-field">Nhập lại mật khẩu mới<span class="eps-password-wrap"><input id="confirmPass" type="password" autocomplete="new-password"><button type="button" class="eps-password-toggle" data-password-target="confirmPass" aria-controls="confirmPass" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eps-eye-slash" d="M3 3l18 18" hidden/></svg></button></span></label><button class="dtht-auth-btn" id="changeBtn" type="button">ĐỔI MẬT KHẨU</button></div><button class="btn preview-btn" id="preview">Xem trước giao diện</button>
+<label class="dtht-auth-field" id="epsPasswordField"><span id="epsPasswordLabel">Mật khẩu</span><span class="eps-password-wrap" id="epsLoginPasswordWrap"><input id="loginPass" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu EPS" maxlength="128" aria-label="Mật khẩu EPS"><button type="button" class="eps-password-toggle" data-password-target="loginPass" aria-controls="loginPass" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eps-eye-slash" d="M3 3l18 18" hidden/></svg></button></span></label>
+<p id="epsModeStatus" class="auth-help" style="color:var(--eps-muted);font-size:12px">Lần đầu đăng nhập nhập mật khẩu khởi tạo (HVA@ + 4 chữ số). Sau khi đổi, dùng mật khẩu cá nhân.</p>
+<div class="auth-links"><button type="button" id="switchAccount">Xóa nhập lại</button><button type="button" id="forgotPassword">Quên mật khẩu?</button></div>
+<button class="dtht-auth-btn" id="loginBtn" type="button">ĐĂNG NHẬP</button>
+</div>
+<p class="auth-help" id="authHelp" role="status"></p>
+<div class="auth-msg" id="epsConnectionNotice" hidden><span id="backendStatus" role="status" aria-live="polite">Đang kiểm tra kết nối EPS…</span><br><span id="loginStatus" role="status">Bạn vẫn có thể nhập thông tin và bấm ĐĂNG NHẬP trực tiếp.</span><button type="button" id="retryBackend" class="btn" hidden>Thử kết nối lại</button></div><div id="changePanel" hidden><p><b>Đổi mật khẩu EPS</b></p><label class="dtht-auth-field">Mật khẩu hiện tại<span class="eps-password-wrap"><input id="oldPass" type="password" autocomplete="current-password"><button type="button" class="eps-password-toggle" data-password-target="oldPass" aria-controls="oldPass" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eps-eye-slash" d="M3 3l18 18" hidden/></svg></button></span></label><label class="dtht-auth-field">Mật khẩu mới (tối thiểu 6 ký tự, có chữ hoa và !, @ hoặc #)<span class="eps-password-wrap"><input id="newPass" type="password" autocomplete="new-password"><button type="button" class="eps-password-toggle" data-password-target="newPass" aria-controls="newPass" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eps-eye-slash" d="M3 3l18 18" hidden/></svg></button></span></label><label class="dtht-auth-field">Nhập lại mật khẩu mới<span class="eps-password-wrap"><input id="confirmPass" type="password" autocomplete="new-password"><button type="button" class="eps-password-toggle" data-password-target="confirmPass" aria-controls="confirmPass" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eps-eye-slash" d="M3 3l18 18" hidden/></svg></button></span></label><button class="dtht-auth-btn" id="changeBtn" type="button">ĐỔI MẬT KHẨU</button></div><button class="btn preview-btn" id="preview">Xem trước giao diện</button>
 <div class="eps-gateway-account-note"><span aria-hidden="true">ⓘ</span><div><strong>Tài khoản EPS</strong><br>Sử dụng tài khoản nhân sự EPS được nhà trường cấp.</div></div>
 </div></div>
 </main>
@@ -704,25 +710,51 @@ document.addEventListener('fullscreenchange',syncFullscreen);
 document.addEventListener('webkitfullscreenchange',syncFullscreen);
 syncFullscreen();
 function setBackendStatus(message){$('backendStatus').textContent=message;$('backendPreviewStatus').textContent=message;$('epsAcceptanceStatus').classList.toggle('is-connected',epsPersonnelReady);}
-async function checkBackend(){
-  if(healthChecking)return;
-  healthChecking=true;pilotReady=false;epsPersonnelReady=false;assessmentDraftReady=false;monthlyDraftReady=false;leadershipReady=false;$('retryBackend').hidden=true;setLoginControls();
-  setBackendStatus('Đang kiểm tra kết nối hệ thống…');$('loginStatus').textContent='Có thể nhập tài khoản và mật khẩu; chỉ gửi khi kết nối được xác nhận.';
-  const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),30000);
-  try {
-    const response=await fetch(NQ52_API_URL,{method:'GET',credentials:'omit',redirect:'follow',cache:'no-store',signal:controller.signal});
-    if(!response.ok)throw new Error('HTTP');
-    const result=await response.json();
-    if(result.ok!==true||result.data?.service!=='HVA-NQ52')throw new Error('SERVICE_MISMATCH');
-    epsPersonnelReady=result.data.authMode==='EPS_PERSONNEL';
-    if(epsPersonnelReady&&epsPilot){epsPilot=false;epsCancelMode();epsApplyMode('UNKNOWN');}
-    setBackendStatus(epsPersonnelReady?'Đã kết nối EPS':'Chưa mở xác thực nhân sự EPS');
-    if(epsPersonnelReady&&!epsVerifiedUsername&&epsNormalizedUsername($('loginUser').value))epsLookupMode();
-    pilotReady=result.data.authMode==='LOCAL_PILOT'&&result.data.version==='0.2.0';
-    assessmentDraftReady=result.data.assessmentDraftVersion==="QD32-M03-2026-04-23-DRAFT1";monthlyDraftReady=result.data.monthlyDraftVersion==="MONTHLY-DRAFT-2";leadershipReady=result.data.leadershipVersion==="LEADERSHIP-DRAFT-1";
-    $('loginStatus').textContent=epsLoginModeNotice();
-  }catch(_){setBackendStatus('Chưa kết nối được hệ thống.');$('loginStatus').textContent='Chưa gửi thông tin đăng nhập. Bấm Thử kết nối lại; nếu vẫn lỗi, liên hệ quản trị.';}
-  finally{clearTimeout(timeout);healthChecking=false;setLoginControls();}
+let backendSynced=false, backendCheckFailed=false, backendCheckPromise=null;
+function checkBackend(){
+  if(healthChecking&&backendCheckPromise)return backendCheckPromise;
+  healthChecking=true;backendCheckFailed=false;
+  const startedAt=Date.now();
+  setBackendStatus('Đang kiểm tra kết nối EPS…');
+  setLoginControls();
+  const controller=new AbortController();let timedOut=false;
+  const timeout=setTimeout(()=>{timedOut=true;controller.abort();},15000);
+  backendCheckPromise=(async()=>{
+    try{
+      const response=await fetch(NQ52_API_URL,{method:'GET',credentials:'omit',redirect:'follow',cache:'no-store',signal:controller.signal});
+      if(!response.ok)throw new Error('HTTP_'+response.status);
+      const result=await response.json();
+      if(result.ok!==true||result.data?.service!=='HVA-NQ52')throw new Error('SERVICE_MISMATCH');
+      epsPersonnelReady=result.data.authMode==='EPS_PERSONNEL';
+      pilotReady=result.data.authMode==='LOCAL_PILOT'&&result.data.version==='0.2.0';
+      assessmentDraftReady=result.data.assessmentDraftVersion==="QD32-M03-2026-04-23-DRAFT1";
+      monthlyDraftReady=result.data.monthlyDraftVersion==="MONTHLY-DRAFT-2";
+      leadershipReady=result.data.leadershipVersion==="LEADERSHIP-DRAFT-1";
+      backendSynced=true;backendCheckFailed=false;
+      const elapsed=((Date.now()-startedAt)/1000).toFixed(1);
+      setBackendStatus(epsPersonnelReady?'Đã kết nối EPS ('+elapsed+'s)':'Đã kết nối máy chủ EPS ('+elapsed+'s)');
+      $('loginStatus').textContent='Hệ thống đã sẵn sàng.';
+    }catch(err){
+      backendCheckFailed=true;
+      const elapsed=((Date.now()-startedAt)/1000).toFixed(1);
+      if(timedOut||err?.name==='AbortError'){
+        setBackendStatus('Kết nối kiểm tra chậm (quá 15s).');
+        $('loginStatus').textContent='Bạn vẫn có thể nhập tài khoản, mật khẩu và bấm ĐĂNG NHẬP trực tiếp, hoặc bấm Thử kết nối lại.';
+      }else if(String(err?.message||'').startsWith('HTTP_')){
+        setBackendStatus('Backend trả về mã lỗi '+err.message+' ('+elapsed+'s).');
+        $('loginStatus').textContent='Kiểm tra bản triển khai Web App trên Apps Script hoặc bấm Thử kết nối lại.';
+      }else if(err?.message==='SERVICE_MISMATCH'){
+        setBackendStatus('Phản hồi máy chủ không khớp dịch vụ HVA-NQ52.');
+        $('loginStatus').textContent='Kiểm tra lại URL triển khai Web App hoặc doGet().';
+      }else{
+        setBackendStatus('Chưa kiểm tra được trạng thái Backend ('+elapsed+'s).');
+        $('loginStatus').textContent='Bạn vẫn có thể bấm ĐĂNG NHẬP trực tiếp hoặc bấm Thử kết nối lại.';
+      }
+    }finally{
+      clearTimeout(timeout);healthChecking=false;setLoginControls();
+    }
+  })();
+  return backendCheckPromise;
 }
 function el(tag,t,c){const e=document.createElement(tag);e.textContent=t;if(c)e.className=c;return e}
 let selectedModule=null, moduleRequest=0;
@@ -966,7 +998,7 @@ function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token,drafts
   drafts.forEach(d=>{const p=people.find(x=>String(x.id)===String(d.userId));if(!p)return;(d.items||[]).forEach(t=>{plan.push({...t,userId:p.id,name:p.name});});});
   suggestA();
   carry.forEach(t=>{const p=people.find(x=>String(x.id)===String(t.userId));if(!p||savedIds.has(String(p.id))||duplicate(p,t.title)||plan.some(x=>x.carryFromId===t.carryFromId&&String(x.userId)===String(p.id)))return;plan.push({...t,userId:p.id,name:p.name});});
-  function openGroup(key){
+  async function openGroup(key){
     if(publishing)return;
     if(group.value!==key){
       if(group.value&&[title,deliverable,acceptance,milestone,source,finalDeadline,deadline].some(x=>x.value&&x.value!==(group.value==='A'?monthEnd:''))&&!await epsConfirm('Chuyển nhóm sẽ thay thế nội dung trên biểu mẫu đang mở. Tiếp tục?','Chuyển nhóm nhiệm vụ'))return;
@@ -1004,7 +1036,7 @@ function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token,drafts
     const mark=el('label','Chọn tất cả nhiệm vụ của GV này','eps-task-review-check'),check=document.createElement('input'),rowChecks=new Map();check.type='checkbox';check.disabled=publishing;
     function syncGroup(){const n=entries.filter(x=>reviewed.has(x.t)).length;check.checked=n===entries.length;check.indeterminate=n>0&&n<entries.length;updateSelection();}
     check.onchange=()=>{entries.forEach(({t})=>{if(check.checked)reviewed.add(t);else reviewed.delete(t);const x=rowChecks.get(t);if(x)x.checked=check.checked;});syncGroup();};mark.prepend(check);person.append(mark);
-    entries.sort((a,b)=>Number(recentTasks.has(b.t))-Number(recentTasks.has(a.t))||a.t.category.localeCompare(b.t.category)).forEach(({t,i})=>{const row=el('div','','workspace-note'+(recentTasks.has(t)?' eps-task-new':'')),choice=el('label','Đã rà soát, chọn giao nhiệm vụ này','eps-task-review-check'),selected=document.createElement('input');selected.type='checkbox';selected.checked=reviewed.has(t);selected.disabled=publishing;selected.setAttribute('aria-label','Chọn giao '+t.title+' cho '+t.name);selected.onchange=()=>{if(selected.checked)reviewed.add(t);else reviewed.delete(t);syncGroup();};rowChecks.set(t,selected);choice.prepend(selected);row.append(choice);if(recentTasks.has(t))row.append(el('p','Vừa thêm · chưa phát hành','eps-task-recent'));row.append(el('strong',t.category+' · '+t.title+(t.carryFromId?' · Chuyển tiếp':'') ),el('p',t.deliverable+' | Hạn: '+t.deadline.split('-').reverse().join('/')+(t.finalDeadline?' | Kết thúc: '+t.finalDeadline:'')+(t.milestone?' | '+t.milestone:'')),el('p','Tiêu chí: '+t.acceptance),el('p','Căn cứ: '+(t.source||'Chưa ghi'),'muted'));if(issuedConflict(t.userId,t.title))row.append(el('p','Trùng tên nhiệm vụ đã phát hành. Điều chỉnh hoặc bỏ phương án này trước khi phát hành.','muted'));const edit=el('button','Điều chỉnh','btn');edit.type='button';edit.disabled=publishing;edit.onclick=()=>{if(publishing)return;const editor=el('div','','workspace-form');const a=formField(editor,'Tên nhiệm vụ','title',t.title,null,300),b=formField(editor,'Sản phẩm / kết quả','deliverable',t.deliverable,null,2000),d=formField(editor,'Tiêu chí nghiệm thu','acceptance',t.acceptance,null,2000),e=control(editor,'Hạn trong tháng','date',t.deadline),m=formField(editor,'Mốc tiến độ tháng','milestone',t.milestone||'',null,1000);m.parentElement.hidden=t.category!=='C';const src=formField(editor,'Căn cứ giao nhiệm vụ','source',t.source||'',null,1000),end=control(editor,'Hạn kết thúc nhiệm vụ C','date',t.finalDeadline||'');end.parentElement.hidden=t.category!=='C';end.disabled=!!t.carryFromId;const save=el('button','Lưu điều chỉnh','btn primary');save.type='button';save.onclick=()=>{if(publishing)return;if(!a.value.trim()||!b.value.trim()||!d.value.trim()||e.value.slice(0,7)!==month||plan.some(x=>x!==t&&String(x.userId)===String(t.userId)&&taskKey(x.title)===taskKey(a.value))||issuedConflict(t.userId,a.value)||(t.retro&&!src.value.trim())){await epsAlert('Kiểm tra nội dung, hạn trong tháng và nhiệm vụ trùng.');return;}if(t.category==='C'&&(!m.value.trim()||m.value.includes('TTCM xác định mốc và sản phẩm cụ thể trước khi phát hành.'))){await epsAlert('Cần xác định mốc tiến độ cụ thể của tháng.');return;}if(t.category==='C'&&(!end.value||e.value>end.value)){await epsAlert('Cần hạn kết thúc không trước mốc tháng.');return;}Object.assign(t,{title:a.value.trim(),deliverable:b.value.trim(),acceptance:d.value.trim(),deadline:e.value,milestone:m.value.trim(),source:src.value.trim(),finalDeadline:t.category==='C'?end.value:''});markChanged(t.userId);clearPersonReview(t.userId);showPlan();};editor.append(save);row.append(editor);edit.disabled=true;};const b=el('button','Bỏ khỏi phương án','btn');b.type='button';b.disabled=publishing;b.onclick=()=>{if(publishing)return;const pos=plan.indexOf(t);if(pos<0)return;plan.splice(pos,1);reviewed.delete(t);recentTasks.delete(t);markChanged(t.userId);clearPersonReview(t.userId);showPlan();};row.append(edit,b);person.append(row);});syncGroup();view.append(person);});
+    entries.sort((a,b)=>Number(recentTasks.has(b.t))-Number(recentTasks.has(a.t))||a.t.category.localeCompare(b.t.category)).forEach(({t,i})=>{const row=el('div','','workspace-note'+(recentTasks.has(t)?' eps-task-new':'')),choice=el('label','Đã rà soát, chọn giao nhiệm vụ này','eps-task-review-check'),selected=document.createElement('input');selected.type='checkbox';selected.checked=reviewed.has(t);selected.disabled=publishing;selected.setAttribute('aria-label','Chọn giao '+t.title+' cho '+t.name);selected.onchange=()=>{if(selected.checked)reviewed.add(t);else reviewed.delete(t);syncGroup();};rowChecks.set(t,selected);choice.prepend(selected);row.append(choice);if(recentTasks.has(t))row.append(el('p','Vừa thêm · chưa phát hành','eps-task-recent'));row.append(el('strong',t.category+' · '+t.title+(t.carryFromId?' · Chuyển tiếp':'') ),el('p',t.deliverable+' | Hạn: '+t.deadline.split('-').reverse().join('/')+(t.finalDeadline?' | Kết thúc: '+t.finalDeadline:'')+(t.milestone?' | '+t.milestone:'')),el('p','Tiêu chí: '+t.acceptance),el('p','Căn cứ: '+(t.source||'Chưa ghi'),'muted'));if(issuedConflict(t.userId,t.title))row.append(el('p','Trùng tên nhiệm vụ đã phát hành. Điều chỉnh hoặc bỏ phương án này trước khi phát hành.','muted'));const edit=el('button','Điều chỉnh','btn');edit.type='button';edit.disabled=publishing;edit.onclick=()=>{if(publishing)return;const editor=el('div','','workspace-form');const a=formField(editor,'Tên nhiệm vụ','title',t.title,null,300),b=formField(editor,'Sản phẩm / kết quả','deliverable',t.deliverable,null,2000),d=formField(editor,'Tiêu chí nghiệm thu','acceptance',t.acceptance,null,2000),e=control(editor,'Hạn trong tháng','date',t.deadline),m=formField(editor,'Mốc tiến độ tháng','milestone',t.milestone||'',null,1000);m.parentElement.hidden=t.category!=='C';const src=formField(editor,'Căn cứ giao nhiệm vụ','source',t.source||'',null,1000),end=control(editor,'Hạn kết thúc nhiệm vụ C','date',t.finalDeadline||'');end.parentElement.hidden=t.category!=='C';end.disabled=!!t.carryFromId;const save=el('button','Lưu điều chỉnh','btn primary');save.type='button';save.onclick=async()=>{if(publishing)return;if(!a.value.trim()||!b.value.trim()||!d.value.trim()||e.value.slice(0,7)!==month||plan.some(x=>x!==t&&String(x.userId)===String(t.userId)&&taskKey(x.title)===taskKey(a.value))||issuedConflict(t.userId,a.value)||(t.retro&&!src.value.trim())){await epsAlert('Kiểm tra nội dung, hạn trong tháng và nhiệm vụ trùng.');return;}if(t.category==='C'&&(!m.value.trim()||m.value.includes('TTCM xác định mốc và sản phẩm cụ thể trước khi phát hành.'))){await epsAlert('Cần xác định mốc tiến độ cụ thể của tháng.');return;}if(t.category==='C'&&(!end.value||e.value>end.value)){await epsAlert('Cần hạn kết thúc không trước mốc tháng.');return;}Object.assign(t,{title:a.value.trim(),deliverable:b.value.trim(),acceptance:d.value.trim(),deadline:e.value,milestone:m.value.trim(),source:src.value.trim(),finalDeadline:t.category==='C'?end.value:''});markChanged(t.userId);clearPersonReview(t.userId);showPlan();};editor.append(save);row.append(editor);edit.disabled=true;};const b=el('button','Bỏ khỏi phương án','btn');b.type='button';b.disabled=publishing;b.onclick=()=>{if(publishing)return;const pos=plan.indexOf(t);if(pos<0)return;plan.splice(pos,1);reviewed.delete(t);recentTasks.delete(t);markChanged(t.userId);clearPersonReview(t.userId);showPlan();};row.append(edit,b);person.append(row);});syncGroup();view.append(person);});
   }
   const composeFooter=el('div','','eps-compose-footer'),composeFeedback=el('p','','eps-compose-feedback');composeFeedback.setAttribute('role','status');composeFeedback.hidden=true;composer.append(composeFooter);composeFooter.append(composeFeedback);
   function inputError(message,x){composeFeedback.setAttribute('data-state','error');composeFeedback.hidden=false;composeFeedback.textContent=message;if(x&&x.focus)x.focus();}
@@ -1388,19 +1420,19 @@ function epsTeamWorkspace(month,user,token,current){
  const intro=el('p','Đọc các hồ sơ tự đánh giá đã gửi nội bộ trong phạm vi tổ. Trợ lý kiểm tra minh chứng từng người trong EPS; có thể yêu cầu Gemini tham mưu rà soát từ số liệu tổng hợp, không tự chọn người xuất sắc. TTCM tự xác định mức đề xuất, ghi căn cứ và gửi BGH.','workspace-note');card.append(intro);
  const bar=el('div','','eps-team-toolbar'),open=el('button','✦ MỞ TRỢ LÝ EPS – RÀ SOÁT TOÀN TỔ','eps-team-primary'),unit=el('select'),load=el('button','ĐỌC HỒ SƠ TỔ','eps-team-secondary'),status=el('p','Chọn mở Trợ lý để xem các tổ được cấp quyền.','eps-team-status'),body=el('div');
  for(const b of [open,load])b.type='button';unit.setAttribute('aria-label','Chọn tổ / bộ phận');unit.hidden=load.hidden=true;bar.append(open,unit,load);card.append(bar,status,body);
- let seq=0,list=null,info=null,busy=false,canDiscard=()=>true;
+ let seq=0,list=null,info=null,busy=false,canDiscard=async()=>true;
  const valid=()=>current()&&card.isConnected;
  const request=(a,p={})=>api(a,{token,month,...p});
  function error(e){status.textContent=e.message==='UNKNOWN_ACTION'?'Cần triển khai Backend Apps Script phiên bản có nghiệp vụ đề xuất tổ.':workError(e);status.classList.add('eps-nq-warning');}
  function state(s){status.textContent=s;status.classList.remove('eps-nq-warning');}
  async function initialize(){
-  if(busy||!canDiscard())return;busy=true;open.disabled=true;const n=++seq;state('Đang tải danh mục tổ – Thầy/cô vui lòng không thao tác!');
+  if(busy||!await canDiscard())return;busy=true;open.disabled=true;const n=++seq;state('Đang tải danh mục tổ – Thầy/cô vui lòng không thao tác!');
   try{const v=await request('getTeamUnits');if(!valid()||n!==seq)return;if(v.version!=='EPS-TEAM-1'||v.month!==month||!Array.isArray(v.units))throw Error('SERVER_ERROR');list=v;unit.replaceChildren();for(const name of v.units){const submitted=v.submitted?.some(x=>x.unit===name),o=el('option',name+(submitted?' · Đã gửi BGH':''));o.value=name;unit.append(o);}unit.hidden=load.hidden=false;if(!v.units.length){state('Không có tổ trong phạm vi quản lý.');return;}if(v.units.includes(user.unit))unit.value=user.unit;state('Đã tải danh mục. Chọn tổ để rà soát.');}
   catch(e){if(valid()&&n===seq)error(e);}finally{busy=false;if(valid())open.disabled=false;}
-  if(valid()&&list?.units?.length){canDiscard=()=>true;await readTeam();}
+  if(valid()&&list?.units?.length){canDiscard=async()=>true;await readTeam();}
  }
  async function readTeam(){
-  if(busy||!unit.value||!canDiscard())return;canDiscard=()=>true;busy=true;const n=++seq;load.disabled=unit.disabled=open.disabled=true;info=null;body.replaceChildren();state('Đang rà soát hồ sơ toàn tổ – Thầy/cô vui lòng không thao tác!');
+  if(busy||!unit.value||!await canDiscard())return;canDiscard=async()=>true;busy=true;const n=++seq;load.disabled=unit.disabled=open.disabled=true;info=null;body.replaceChildren();state('Đang rà soát hồ sơ toàn tổ – Thầy/cô vui lòng không thao tác!');
   try{const v=await request('getTeamReview',{unit:unit.value});if(!valid()||n!==seq)return;if(v.version!=='EPS-TEAM-1'||v.month!==month||v.unit!==unit.value||v.official!==false||!Array.isArray(v.items))throw Error('SERVER_ERROR');info=v;busy=false;render(v);}
   catch(e){if(valid()&&n===seq)error(e);}finally{busy=false;if(valid()){load.disabled=unit.disabled=open.disabled=false;}}
  }
@@ -1454,19 +1486,19 @@ function epsTeamWorkspace(month,user,token,current){
    save.disabled=!editable||busy;send.disabled=!editable||busy||targets.some(t=>!t.ready)||collect().length!==targets.length||!targets.length||!comment.value.trim();
   }
   const snapshot=()=>JSON.stringify([fields.map(f=>[f.id,f.s.value,f.reason.value]),comment.value]);
-  const initial=snapshot();let discardConfirmed=false;canDiscard=()=>!editable||snapshot()===initial||discardConfirmed;async function confirmDiscard(){if(discardConfirmed)return true;if(!editable||snapshot()===initial)return true;discardConfirmed=await epsConfirm('Bảng đề xuất có thay đổi chưa lưu. Bỏ các thay đổi này?','Bỏ thay đổi chưa lưu','Bỏ thay đổi');return discardConfirmed;}
+  const initial=snapshot();let discardConfirmed=false;canDiscard=async()=>{if(discardConfirmed||!editable||snapshot()===initial)return true;discardConfirmed=await epsConfirm('Bảng đề xuất có thay đổi chưa lưu. Bỏ các thay đổi này?','Bỏ thay đổi chưa lưu','Bỏ thay đổi');return discardConfirmed;};
   comment.oninput=refreshCounts;
   async function persist(step){
    if(busy||!valid()||!editable||info!==v)return;
    if(fields.some(f=>f.s.value&&!f.reason.value.trim()||!f.s.value&&f.reason.value.trim())){state('Cần chọn mức và ghi đủ lý do cho các dòng đã nhập.');return;}
    if(step==='SUBMIT'&&!await epsConfirm('Chốt bảng đề xuất của '+v.unit+' và gửi BGH? Bảng sẽ khóa; đây không phải kết luận chính thức.','Chốt đề xuất tổ','Gửi BGH'))return;
    busy=true;save.disabled=send.disabled=load.disabled=unit.disabled=open.disabled=true;const controls=[comment,...fields.flatMap(f=>[f.s,f.reason])];controls.forEach(c=>c.disabled=true);state('Đang lưu đề xuất – Thầy/cô vui lòng không thao tác!');
-   try{await request('saveTeamProposal',{unit:v.unit,step,fingerprint:v.fingerprint,entries:collect(),comment:comment.value.trim()});if(!valid())return;state(step==='SUBMIT'?'Đã gửi BGH.':'Đã lưu nháp.');canDiscard=()=>true;busy=false;await readTeam();}
+   try{await request('saveTeamProposal',{unit:v.unit,step,fingerprint:v.fingerprint,entries:collect(),comment:comment.value.trim()});if(!valid())return;state(step==='SUBMIT'?'Đã gửi BGH.':'Đã lưu nháp.');canDiscard=async()=>true;busy=false;await readTeam();}
    catch(e){if(valid())error(e);}finally{busy=false;if(valid()){load.disabled=unit.disabled=open.disabled=false;if(info===v){controls.forEach(c=>c.disabled=false);refreshCounts();}}}
   }
   save.onclick=()=>persist('SAVE');send.onclick=()=>persist('SUBMIT');refreshCounts();
  }
- open.onclick=initialize;load.onclick=readTeam;unit.onchange=async()=>{if(!await confirmDiscard()){if(info)unit.value=info.unit;return;}discardConfirmed=false;info=null;body.replaceChildren();state('Bấm Đọc hồ sơ tổ để tải danh sách mới.');};
+ open.onclick=initialize;load.onclick=readTeam;unit.onchange=async()=>{if(!await canDiscard()){if(info)unit.value=info.unit;return;}canDiscard=async()=>true;info=null;body.replaceChildren();state('Bấm Đọc hồ sơ tổ để tải danh sách mới.');};
 }
 function epsInternalSelfSend(parent,user,report,ctx){
  if(!['GV','NV'].includes(user.group))return;
@@ -1856,53 +1888,46 @@ function epsSetPasswordVisible(input,button,visible){input.type=visible?'text':'
 function epsMaskPasswords(){document.querySelectorAll('[data-password-target]').forEach(b=>epsSetPasswordVisible($(b.dataset.passwordTarget),b,false));}
 document.querySelectorAll('[data-password-target]').forEach(b=>{b.addEventListener('click',()=>{const p=$(b.dataset.passwordTarget);if(!p||p.disabled||busy)return;epsSetPasswordVisible(p,b,p.type==='password');});});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)epsMaskPasswords();});
-const EPS_PERSONNEL_MODE_URL=NQ52_API_URL,EPS_MODE_CACHE_PREFIX='eps_pwd_mode_v1:',EPS_MODE_CACHE_TTL=5*60*1000;
-let epsPersonnelReady=false,epsModeLookupFailed=false,epsModeFromCache=false;
-let epsLoginMode='UNKNOWN',epsModeRequest=0,epsModeTimer=null,epsModeController=null,epsVerifiedUsername='',epsPilot=false;
-function epsReadModeCache(username){try{const raw=sessionStorage.getItem(EPS_MODE_CACHE_PREFIX+username);if(!raw)return null;const o=JSON.parse(raw);if(['INITIAL','PERSONAL'].includes(o?.mode)&&typeof o.ts==='number'&&Date.now()-o.ts<EPS_MODE_CACHE_TTL)return o.mode;sessionStorage.removeItem(EPS_MODE_CACHE_PREFIX+username);}catch(_){}return null;}
-function epsWriteModeCache(username,mode){try{if(['INITIAL','PERSONAL'].includes(mode))sessionStorage.setItem(EPS_MODE_CACHE_PREFIX+username,JSON.stringify({mode,ts:Date.now()}));}catch(_){}}
-function epsClearModeCache(username=''){try{if(username){sessionStorage.removeItem(EPS_MODE_CACHE_PREFIX+username);return;}for(let i=sessionStorage.length-1;i>=0;i--){const k=sessionStorage.key(i);if(k&&k.startsWith(EPS_MODE_CACHE_PREFIX))sessionStorage.removeItem(k);}}catch(_){}}
+let epsPersonnelReady=false;
 function epsNormalizedUsername(s){return String(s??'').trim().toLowerCase();}
-function epsAcceptModeResponse(result,request,currentRequest,username,currentUsername,pilot){return !pilot&&request===currentRequest&&username===epsNormalizedUsername(currentUsername)&&result?.ok===true&&['INITIAL','PERSONAL'].includes(result.mode);}
-function epsInitialDigits(s){return String(s).replace(/[^0-9]/g,'').slice(0,4);}
-function epsModeCanSubmit(mode,pilotReady){return mode==='PILOT'?pilotReady===true&&!epsPersonnelReady:epsPersonnelReady===true&&['INITIAL','PERSONAL'].includes(mode)&&epsVerifiedUsername===epsNormalizedUsername($('loginUser').value);}
-function epsLoginModeNotice(){return epsPilot?(pilotReady?'Chỉ dùng tài khoản thử nghiệm EPS đã được cấp riêng. Không nhập mật khẩu EPS.':'Máy chủ thử nghiệm chưa sẵn sàng.'):(epsPersonnelReady?'Sử dụng tài khoản EPS do nhà trường cấp.':'Chưa mở xác thực nhân sự EPS; không nhập mật khẩu thật.');}
-function epsApplyMode(mode){epsLoginMode=mode;const p=$('loginPass'),initial=mode==='INITIAL';epsMaskPasswords();p.value='';$('epsPasswordField').hidden=mode==='UNKNOWN';$('epsPasswordPrefix').hidden=!initial;$('epsLoginPasswordWrap').classList.toggle('has-prefix',initial);$('epsPasswordLabel').textContent=initial?'Mật khẩu khởi tạo':mode==='PERSONAL'?'Mật khẩu cá nhân':'Mật khẩu thử nghiệm EPS';p.placeholder=initial?'4 chữ số':mode==='PERSONAL'?'Mật khẩu cá nhân EPS':'Mật khẩu thử nghiệm EPS';p.inputMode=initial?'numeric':'text';p.maxLength=initial?4:128;p.autocomplete=mode==='PILOT'||mode==='PERSONAL'?'current-password':'off';p.setAttribute('aria-label',initial?'4 chữ số sau tiền tố HVA@':$('epsPasswordLabel').textContent);setLoginControls();}
-function epsCancelMode(){++epsModeRequest;clearTimeout(epsModeTimer);if(epsModeController)epsModeController.abort();epsModeController=null;epsVerifiedUsername='';epsModeFromCache=false;}
-async function epsLookupMode(force=false){
- if(epsPilot||busy||session||!epsPersonnelReady)return;
- const username=epsNormalizedUsername($('loginUser').value);
- if(!username||username.length>80){$('epsModeStatus').textContent='Nhập tên đăng nhập EPS hợp lệ.';return;}
- if(!force&&epsVerifiedUsername===username)return;
- if(!force){
-  const cached=epsReadModeCache(username);
-  if(cached){epsCancelMode();epsModeLookupFailed=false;epsVerifiedUsername=username;epsModeFromCache=true;epsApplyMode(cached);$('epsModeStatus').textContent=cached==='INITIAL'?'Mật khẩu khởi tạo: HVA@ cố định, nhập 4 chữ số.':'Đã đổi mật khẩu: sử dụng mật khẩu cá nhân EPS.';return;}
- }
- epsCancelMode();epsModeLookupFailed=false;const request=epsModeRequest,ctrl=new AbortController();epsModeController=ctrl;
- epsApplyMode('UNKNOWN');$('epsModeStatus').textContent='Đang nhận diện hình thức mật khẩu EPS…';
- const timer=setTimeout(()=>ctrl.abort(),8000);
- try{const response=await fetch(EPS_PERSONNEL_MODE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'getLoginPasswordMode',username}),credentials:'omit',redirect:'follow',signal:ctrl.signal});if(!response.ok)throw Error('HTTP');const responseData=await response.json();const result={ok:responseData.ok,mode:responseData.data?.mode};if(ctrl.signal.aborted||!epsAcceptModeResponse(result,request,epsModeRequest,username,$('loginUser').value,epsPilot))throw Error('MODE_UNVERIFIED');epsVerifiedUsername=username;epsModeFromCache=false;epsWriteModeCache(username,result.mode);epsApplyMode(result.mode);$('epsModeStatus').textContent=result.mode==='INITIAL'?'Mật khẩu khởi tạo: HVA@ cố định, nhập 4 chữ số.':'Đã đổi mật khẩu: sử dụng mật khẩu cá nhân EPS.';if(document.activeElement===$('loginUser')&&!$('loginPass').disabled)$('loginPass').focus();}
- catch(_){if(request===epsModeRequest&&!epsPilot){epsModeLookupFailed=true;epsApplyMode('UNKNOWN');$('epsModeStatus').textContent='Chưa nhận diện được mật khẩu EPS. Bấm Thử kết nối lại.';}}
- finally{clearTimeout(timer);if(epsModeController===ctrl)epsModeController=null;setLoginControls();}
+function setLoginControls(){
+  const showNotice=backendCheckFailed&&!session;
+  $('epsConnectionNotice').hidden=!showNotice;
+  $('retryBackend').hidden=!backendCheckFailed||healthChecking;
+  $('epsConnectionNotice').classList.toggle('is-checking',healthChecking);
+  const inChangePanel=!$('changePanel').hidden;
+  $('epsLoginFields').hidden=inChangePanel;
+  const inputLocked=busy||!!session;
+  $('loginUser').disabled=inputLocked;
+  $('loginPass').disabled=inputLocked;
+  $('loginBtn').disabled=inputLocked;
+  $('preview').hidden=!!session||epsPersonnelReady||inChangePanel;
+  $('changeBtn').disabled=busy;
+  document.querySelectorAll('[data-password-target]').forEach(b=>{
+    const target=$(b.dataset.passwordTarget);
+    b.disabled=busy||!target||target.disabled;
+  });
 }
-function epsUsernameChanged(){if(epsPilot||busy||session)return;epsModeLookupFailed=false;epsCancelMode();const username=epsNormalizedUsername($('loginUser').value);if(username&&epsPersonnelReady){const cached=epsReadModeCache(username);if(cached){epsVerifiedUsername=username;epsModeFromCache=true;epsApplyMode(cached);$('epsModeStatus').textContent=cached==='INITIAL'?'Mật khẩu khởi tạo: HVA@ cố định, nhập 4 chữ số.':'Đã đổi mật khẩu: sử dụng mật khẩu cá nhân EPS.';return;}}epsApplyMode('UNKNOWN');$('epsModeStatus').textContent='Nhập tên đăng nhập EPS để nhận diện mật khẩu.';if(username)epsModeTimer=setTimeout(()=>epsLookupMode(false),250);}
-function epsSwitchPilot(){if(busy||session||epsPersonnelReady)return;epsCancelMode();epsPilot=!epsPilot;$('epsPilotToggle').setAttribute('aria-pressed',String(epsPilot));$('epsPilotToggle').textContent=epsPilot?'Về đăng nhập EPS':'Dùng tài khoản thử nghiệm EPS';$('loginUser').value='';epsApplyMode(epsPilot?'PILOT':'UNKNOWN');$('epsModeStatus').textContent=epsPilot?'Tài khoản thử nghiệm riêng, không dùng mật khẩu EPS.':'Nhập tên đăng nhập EPS để nhận diện mật khẩu.';$('loginStatus').textContent=epsLoginModeNotice();$('loginUser').focus();}
-$('epsPilotToggle').onclick=epsSwitchPilot;
-$('loginUser').addEventListener('input',epsUsernameChanged);
-$('loginUser').addEventListener('change',()=>{if(!epsPilot&&!epsVerifiedUsername&&!epsModeController)epsLookupMode(false);});
-$('loginUser').addEventListener('blur',()=>{if(!epsPilot&&!epsVerifiedUsername&&!epsModeController&&epsNormalizedUsername($('loginUser').value))epsLookupMode(false);});
-$('loginUser').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(epsModeCanSubmit(epsLoginMode,pilotReady)&&!$('loginPass').disabled)$('loginPass').focus();else if(!epsPilot)epsLookupMode(false);}});
-$('loginPass').addEventListener('input',()=>{if(epsLoginMode==='INITIAL')$('loginPass').value=epsInitialDigits($('loginPass').value);});
-function epsConnectionPresentation(ready,checking,modeFailed,pilot,pilotReady){return {hideNotice:ready&&!checking&&!modeFailed,showRetry:!checking&&(!ready||modeFailed)&&!(pilot&&pilotReady)};}
-function setLoginControls(){const conn=epsConnectionPresentation(epsPersonnelReady,healthChecking,epsModeLookupFailed,epsPilot,pilotReady);$('epsConnectionNotice').hidden=conn.hideNotice;$('retryBackend').hidden=!conn.showRetry;$('epsConnectionNotice').classList.toggle('is-checking',healthChecking);if(epsPersonnelReady&&epsModeLookupFailed)$('loginStatus').textContent='Chưa nhận diện được hình thức mật khẩu. Vui lòng thử kết nối lại.';const inputLocked=busy||!!session;$('loginUser').disabled=inputLocked;$('loginPass').disabled=inputLocked||!epsModeCanSubmit(epsLoginMode,pilotReady)||healthChecking;$('loginBtn').disabled=inputLocked||!epsModeCanSubmit(epsLoginMode,pilotReady)||healthChecking;$('epsPilotToggle').disabled=inputLocked||epsPersonnelReady;$('epsPilotToggle').hidden=epsPersonnelReady;$('preview').hidden=!!session||epsPersonnelReady;$('changeBtn').disabled=busy;document.querySelectorAll('[data-password-target]').forEach(b=>{b.disabled=busy||$(b.dataset.passwordTarget).disabled;});}
 async function api(action,fields={}){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),120000);
-  try{const response=await fetch(NQ52_API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,...fields}),credentials:'omit',redirect:'follow',signal:ctrl.signal});
-    if(!response.ok)throw Error('CONNECTION');const data=await response.json();if(data.ok!==true)throw Error(data.code||'SERVER_ERROR');return data.data;
+  try{
+    const response=await fetch(NQ52_API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,...fields}),credentials:'omit',redirect:'follow',signal:ctrl.signal});
+    if(!response.ok)throw Error('CONNECTION');
+    const data=await response.json();
+    if(data.ok!==true)throw Error(data.code||'SERVER_ERROR');
+    return data.data;
+  }catch(e){
+    if(e?.name==='AbortError')throw Error('TIMEOUT');
+    throw e;
   }finally{clearTimeout(timer);}
 }
-function authMessage(e){return ({INVALID_CREDENTIALS:'Tài khoản hoặc mật khẩu không đúng.',RECOVERY_REQUIRED:'Liên hệ quản trị viên để xác minh và đặt lại mật khẩu EPS.',TRY_LATER:'Thử quá nhiều lần. Vui lòng thử lại sau.',PASSWORD_POLICY:'Mật khẩu mới cần 6–128 ký tự, có ít nhất một chữ hoa và một trong các ký tự !, @, #.',AUTH_REQUIRED:'Phiên đăng nhập không còn hiệu lực.',CONFIG_REQUIRED:'Quản trị chưa hoàn tất cấu hình xác thực.'})[e.message]||'Không thể hoàn tất yêu cầu. Kiểm tra kết nối hoặc liên hệ quản trị.';}
-function clearLogin(){ epsModeLookupFailed=false;epsCancelMode();epsMaskPasswords(); $('loginUser').value=''; $('loginPass').value=''; $('oldPass').value=''; $('newPass').value=''; $('confirmPass').value=''; $('authHelp').textContent='';if(!epsPilot){epsApplyMode('UNKNOWN');$('epsModeStatus').textContent='Nhập tên đăng nhập EPS để nhận diện mật khẩu.';} }
+function authMessage(e){return ({INVALID_CREDENTIALS:'Tài khoản hoặc mật khẩu không đúng. (Nếu đăng nhập lần đầu, nhập HVA@ kèm 4 chữ số khởi tạo.)',RECOVERY_REQUIRED:'Liên hệ quản trị viên để xác minh và đặt lại mật khẩu EPS.',TRY_LATER:'Thử quá nhiều lần. Vui lòng thử lại sau.',PASSWORD_POLICY:'Mật khẩu mới cần 6–128 ký tự, có ít nhất một chữ hoa và một trong các ký tự !, @, #.',AUTH_REQUIRED:'Phiên đăng nhập không còn hiệu lực.',CONFIG_REQUIRED:'Quản trị chưa hoàn tất cấu hình xác thực.',TIMEOUT:'Máy chủ phản hồi quá lâu. Vui lòng thử bấm ĐĂNG NHẬP lại.',CONNECTION:'Không kết nối được tới máy chủ EPS. Kiểm tra mạng hoặc bản triển khai Apps Script.'})[e.message]||'Không thể hoàn tất yêu cầu. Kiểm tra kết nối hoặc liên hệ quản trị.';}
+function clearLogin(){
+  epsMaskPasswords();
+  $('loginUser').value='';$('loginPass').value='';
+  $('oldPass').value='';$('newPass').value='';$('confirmPass').value='';
+  $('authHelp').textContent='';
+}
 function enterPortal(){
   const u=session?.user, role=u?(u.roles.includes('BGH')?'bgh':u.roles.some(r=>['TTCM','TTVP'].includes(r))?'tt':u.group==='NV'?'nv':'gv'):'all';
   gate='all';selectedModule=null;$('role').value=role;$('roleLabel').hidden=!!u;$('role').disabled=!!u;
@@ -1914,38 +1939,88 @@ function enterPortal(){
   $('monthLabel').textContent=u?'Tháng đánh giá':'Tháng đánh giá (xem trước)';
   $('returnLogin').textContent=u?'Đăng xuất':'Đổi TK / Về đăng nhập';
   $('currentName').textContent=u?u.name:'Chưa đăng nhập';$('currentUnit').textContent=u?u.unit+(session.authMode==='EPS_PERSONNEL'?' · Tài khoản EPS':' · Đăng nhập thử nghiệm'):'Xem trước giao diện, không sử dụng danh tính thật';
+  $('changePanel').hidden=true;
   $('auth').hidden=true;$('app').hidden=false;$('app').inert=false;render();$('returnLogin').focus();
 }
-function showChange(){ $('app').hidden=true;$('app').inert=true;$('auth').hidden=false;$('changePanel').hidden=false;$('preview').hidden=true;$('oldPass').focus();setLoginControls();}
+function showChange(){
+  $('app').hidden=true;$('app').inert=true;$('auth').hidden=false;$('changePanel').hidden=false;
+  setLoginControls();$('oldPass').focus();
+}
 async function login(){
-  if(!epsModeCanSubmit(epsLoginMode,pilotReady)||busy||session||healthChecking)return;
-  const username=$('loginUser').value.trim(),rawPassword=$('loginPass').value,password=epsLoginMode==='INITIAL'?'HVA@'+rawPassword:rawPassword,usedCachedMode=epsModeFromCache;
-  if(epsLoginMode==='INITIAL'&&!/^\d{4}$/.test(rawPassword)){$('authHelp').textContent='Nhập đủ 4 chữ số sau HVA@.';return;}
-  if(!username||!password){$('authHelp').textContent='Nhập tên đăng nhập và mật khẩu.';return;}
-  epsMaskPasswords();busy=true;setLoginControls();$('loginBtn').classList.add('is-checking');$('loginBtn').textContent='ĐANG XÁC THỰC…';$('authHelp').textContent='Đang kiểm tra tài khoản và mật khẩu.';
-  try{const data=await api('login',{username,password});if(typeof data?.token!=='string'||!Array.isArray(data?.user?.roles))throw Error('SERVER_ERROR');sessionPeopleCache=null;session=data;clearLogin();if(data.user.mustChange){$('authHelp').textContent='Đăng nhập lần đầu: cần đổi mật khẩu trước khi tiếp tục.';showChange();}else enterPortal();}
-  catch(e){$('loginPass').value='';$('authHelp').textContent=authMessage(e);if(usedCachedMode&&(e.message==='INVALID_CREDENTIALS'||e.message==='RECOVERY_REQUIRED')){epsClearModeCache(epsNormalizedUsername(username));busy=false;$('loginBtn').classList.remove('is-checking');$('loginBtn').textContent='ĐĂNG NHẬP';epsLookupMode(true);return;}}
-  finally{busy=false;$('loginBtn').classList.remove('is-checking');$('loginBtn').textContent='ĐĂNG NHẬP';setLoginControls();}
+  if(busy||session)return;
+  const username=$('loginUser').value.trim(),password=$('loginPass').value;
+  if(!username){$('authHelp').textContent='Vui lòng nhập tên đăng nhập EPS.';$('loginUser').focus();return;}
+  if(!password){$('authHelp').textContent='Vui lòng nhập mật khẩu.';$('loginPass').focus();return;}
+  epsMaskPasswords();busy=true;setLoginControls();
+  $('loginBtn').classList.add('is-checking');$('loginBtn').textContent='ĐANG XÁC THỰC…';
+  $('authHelp').textContent='Đang kiểm tra tài khoản và mật khẩu…';
+  const syncP=!backendSynced?checkBackend():backendCheckPromise;
+  try{
+    const data=await api('login',{username,password});
+    if(typeof data?.token!=='string'||!Array.isArray(data?.user?.roles))throw Error('SERVER_ERROR');
+    epsPersonnelReady=data.authMode==='EPS_PERSONNEL'||epsPersonnelReady;
+    backendCheckFailed=false;
+    setBackendStatus('Đã kết nối EPS');
+    if(!backendSynced&&syncP){await Promise.race([syncP.catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);}
+    sessionPeopleCache=null;session=data;clearLogin();
+    if(data.user.mustChange){
+      $('authHelp').textContent='Đăng nhập lần đầu: vui lòng đổi sang mật khẩu cá nhân trước khi vào hệ thống.';
+      showChange();
+    }else enterPortal();
+  }catch(e){
+    $('loginPass').value='';
+    $('authHelp').textContent=authMessage(e);
+    $('loginPass').focus();
+  }finally{
+    busy=false;$('loginBtn').classList.remove('is-checking');$('loginBtn').textContent='ĐĂNG NHẬP';setLoginControls();
+  }
 }
 async function changePassword(){
-  if(!session||busy)return;const oldPassword=$('oldPass').value,newPassword=$('newPass').value,uname=epsNormalizedUsername(session.user?.username);
+  if(!session||busy)return;
+  const oldPassword=$('oldPass').value,newPassword=$('newPass').value,uname=epsNormalizedUsername(session.user?.username);
+  if(!oldPassword||!newPassword){$('authHelp').textContent='Nhập đầy đủ mật khẩu hiện tại và mật khẩu mới.';return;}
   if(newPassword!==$('confirmPass').value){$('authHelp').textContent='Mật khẩu xác nhận không khớp.';return;}
   epsMaskPasswords();busy=true;setLoginControls();$('authHelp').textContent='Đang đổi mật khẩu…';
-  try{await api('changePassword',{token:session.token,oldPassword,newPassword});epsClearModeCache(uname);sessionPeopleCache=null;session=null;clearLogin();$('changePanel').hidden=true;$('preview').hidden=false;$('authHelp').textContent='Đổi mật khẩu thành công. Đăng nhập lại bằng mật khẩu mới.';}
-  catch(e){$('authHelp').textContent=authMessage(e);if(e.message==='AUTH_REQUIRED'){sessionPeopleCache=null;session=null;$('changePanel').hidden=true;$('preview').hidden=false;}}
-  finally{$('oldPass').value='';$('newPass').value='';$('confirmPass').value='';busy=false;setLoginControls();}
+  try{
+    await api('changePassword',{token:session.token,oldPassword,newPassword});
+    sessionPeopleCache=null;session=null;clearLogin();
+    $('changePanel').hidden=true;
+    if(uname)$('loginUser').value=uname;
+    $('authHelp').textContent='Đổi mật khẩu thành công. Nhập mật khẩu mới để đăng nhập.';
+    setLoginControls();
+    $('loginPass').focus();
+  }catch(e){
+    $('authHelp').textContent=authMessage(e);
+    if(e.message==='AUTH_REQUIRED'){sessionPeopleCache=null;session=null;$('changePanel').hidden=true;}
+  }finally{
+    $('oldPass').value='';$('newPass').value='';$('confirmPass').value='';busy=false;setLoginControls();
+  }
 }
-$('retryBackend').onclick=()=>{epsClearModeCache();checkBackend();if(!epsPilot)epsLookupMode(true);};$('loginBtn').onclick=login;$('loginPass').onkeydown=e=>{if(e.key==='Enter')login();};$('changeBtn').onclick=changePassword;
-$('switchAccount').onclick=()=>{if(!busy)exitPreview();};
-$('forgotPassword').onclick=()=>{$('authHelp').textContent='Liên hệ quản trị viên EPS để xác minh và đặt lại mật khẩu thử nghiệm. Không cung cấp mật khẩu cũ cho bất kỳ ai. Chưa mở tự phục hồi qua email.';};
-async function exitPreview(){if(busy)return;const token=session?.token;sessionPeopleCache=null;session=null;moduleRequest++;$('workspaceBody').replaceChildren();$('workspaceStatus').textContent='';clearLogin();if($('detail').open)$('detail').close();$('app').hidden=true;$('app').inert=true;$('auth').hidden=false;$('changePanel').hidden=true;$('preview').hidden=false;busy=!!token;setLoginControls();if(token){try{await api('logout',{token});}catch(_){$('authHelp').textContent='Đã thoát trên trình duyệt; chưa xác nhận thu hồi phiên máy chủ.';}finally{busy=false;setLoginControls();}}(epsPersonnelReady?$('loginUser'):$('preview')).focus();}
-$('preview').onclick=()=>{if(!session&&!busy&&!epsPersonnelReady)enterPortal();};$('returnLogin').onclick=exitPreview;
+$('loginUser').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('loginPass').focus();}});
+$('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();login();}});
+$('retryBackend').onclick=()=>{checkBackend();};
+$('loginBtn').onclick=login;
+$('changeBtn').onclick=changePassword;
+$('switchAccount').onclick=()=>{if(!busy){clearLogin();$('loginUser').focus();}};
+$('forgotPassword').onclick=()=>{$('authHelp').textContent='Liên hệ quản trị viên EPS nhà trường để xác minh và đặt lại mật khẩu. Không cung cấp mật khẩu cũ cho bất kỳ ai.';};
+async function exitPreview(){
+  if(busy)return;
+  const token=session?.token;sessionPeopleCache=null;session=null;moduleRequest++;
+  $('workspaceBody').replaceChildren();$('workspaceStatus').textContent='';
+  clearLogin();if($('detail').open)$('detail').close();
+  $('app').hidden=true;$('app').inert=true;$('auth').hidden=false;$('changePanel').hidden=true;
+  busy=!!token;setLoginControls();
+  if(token){try{await api('logout',{token});}catch(_){$('authHelp').textContent='Đã thoát trên trình duyệt; chưa xác nhận thu hồi phiên máy chủ.';}finally{busy=false;setLoginControls();}}
+  $('loginUser').focus();
+}
+$('preview').onclick=()=>{if(!session&&!busy)enterPortal();};
+$('returnLogin').onclick=exitPreview;
 const d=new Date();$('month').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');$('role').onchange=render;
 document.querySelectorAll('[data-gate]').forEach(b=>b.onclick=()=>{gate=b.dataset.gate;render();$('catalog').scrollIntoView({block:'start'})});
 $('home').onclick=()=>{gate=document.querySelector('[data-gate="all"]').hidden?'work':'all';if(!session)$('role').value='all';selectedModule=null;render();window.scrollTo(0,0)};
-$('personal').onclick=()=>{if(session){showChange();return;}show('Cá nhân','Tài khoản và bảo mật',['Đổi tài khoản: trở về màn hình đăng nhập.','Đổi mật khẩu: bắt buộc ở lần đăng nhập đầu; chức năng sẽ mở khi kết nối Backend NQ52.','Quên mật khẩu: khôi phục qua email đã xác minh hoặc quản trị viên NQ52.','Chế độ xem trước không xác thực; không nhập mật khẩu thật.']);};
+$('personal').onclick=()=>{if(session){showChange();return;}show('Cá nhân','Tài khoản và bảo mật',['Đổi tài khoản: trở về màn hình đăng nhập.','Đổi mật khẩu: bắt buộc ở lần đăng nhập đầu; sau khi đổi đăng nhập trực tiếp bằng mật khẩu cá nhân.','Quên mật khẩu: liên hệ quản trị viên EPS của nhà trường để đặt lại.','Chế độ xem trước không xác thực; không nhập mật khẩu thật.']);};
 $('history').onclick=()=>{gate='all';selectedModule='08';render();$('catalog').scrollIntoView({block:'start'});};
-$('about').onclick=()=>show('Về EPS','Employee Performance System – Nền tảng web của Trường THPT Hòa Vang',['Chủ nhiệm dự án: TS. Nguyễn Văn Thà.','Quản trị và đánh giá hiệu quả công việc; NQ52 là một chính sách ứng dụng.','EPS xác thực độc lập bằng danh mục nhân sự của nhà trường.']);
-epsApplyMode('UNKNOWN');
+$('about').onclick=()=>show('Về EPS','Employee Performance System – Nền tảng web của Trường THPT Hòa Vang',['Chủ nhiệm dự án: TS. Nguyễn Văn Thà.','Quản trị và đánh giá hiệu quả công việc; hỗ trợ đối chiếu chính sách theo từng giai đoạn (NQ 52 và NQ 134/2026/NQ-HĐND).','EPS xác thực độc lập bằng danh mục nhân sự của nhà trường.']);
+setLoginControls();
 checkBackend();
 </script></body></html>
