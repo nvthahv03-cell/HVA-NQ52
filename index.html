@@ -48,7 +48,7 @@ html:fullscreen .shell{max-width:1700px}
 .module-button:hover{background:#eaf5ff;border-color:#95c8ea}.module-button[aria-current="true"]{background:linear-gradient(110deg,#075cad,#0783be);border-color:#075cad;color:#fff;box-shadow:0 4px 12px #075cad24}
 .module-button .module-code{font-size:11px;font-weight:800;letter-spacing:.02em}.module-button .module-label{font-size:15px;font-weight:800;line-height:1.3}.module-button .module-arrow{text-align:right;font-size:20px;opacity:.8}
 .workbench-main{padding:22px 24px;min-height:365px}.workbench-head{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;border-bottom:1px solid #e2edf5;padding-bottom:14px;margin-bottom:16px}.workbench-head h2{font-size:23px;margin:3px 0;color:#073b78}.workbench-head p{margin:0}
-#workspaceStatus{font-size:13px;color:#476881;margin:10px 0;white-space:pre-wrap}#workspaceStatus:empty{display:none}
+#workspaceStatus{font-size:13px;color:#476881;margin:10px 0;white-space:pre-wrap}#workspaceStatus:empty{display:none}#workspaceStatus.is-loading{display:flex;align-items:center;gap:8px;color:#0f766e;font-weight:650}#workspaceStatus.is-loading::before{content:'';width:14px;height:14px;border:2px solid #99d5cc;border-top-color:#0f766e;border-radius:50%;animation:nqspin .75s linear infinite;flex:none}
 .workspace-record{border:1px solid #dce8f1;border-radius:12px;padding:15px;margin:10px 0;background:#fbfdff;overflow-wrap:anywhere}.workspace-record h3{font-size:16px;color:#075cad;margin:0 0 7px}.workspace-record p{margin:6px 0;white-space:pre-wrap}
 .workspace-form{display:grid;gap:10px;margin-top:12px}.workspace-form label{display:grid;gap:4px;font-weight:700;font-size:13px}.workspace-form textarea{min-height:85px;padding:10px;border:1px solid #b7cee4;border-radius:8px;resize:vertical;font:inherit;width:100%}.workspace-form select{width:100%}.workspace-form .btn{justify-self:start}.workspace-note{padding:12px;background:#f2f8fd;border-radius:8px;color:#365f7f;margin:10px 0;white-space:pre-wrap}
 @media(max-width:850px){.workbench{grid-template-columns:1fr;gap:12px;scroll-margin-top:185px}.workbench-sidebar{padding:12px}.module-button{min-height:48px}.workbench-main{padding:15px;min-height:280px}.workbench-head h2{font-size:19px}}
@@ -710,15 +710,33 @@ document.addEventListener('fullscreenchange',syncFullscreen);
 document.addEventListener('webkitfullscreenchange',syncFullscreen);
 syncFullscreen();
 function setBackendStatus(message){$('backendStatus').textContent=message;$('backendPreviewStatus').textContent=message;$('epsAcceptanceStatus').classList.toggle('is-connected',epsPersonnelReady);}
-let backendSynced=false, backendCheckFailed=false, backendCheckPromise=null;
+const EPS_CAPS_CACHE_KEY='eps_backend_caps_v1', EPS_CAPS_TTL=24*60*60*1000;
+let backendSynced=false, backendCheckFailed=false, backendCheckPromise=null, backendCapsWarm=false;
+function epsHydrateBackendCaps(){
+  try{
+    const raw=localStorage.getItem(EPS_CAPS_CACHE_KEY);if(!raw)return;
+    const c=JSON.parse(raw);
+    if(!c||typeof c.ts!=='number'||Date.now()-c.ts>EPS_CAPS_TTL)return;
+    epsPersonnelReady=!!c.epsPersonnelReady;
+    pilotReady=!!c.pilotReady;
+    assessmentDraftReady=!!c.assessmentDraftReady;
+    monthlyDraftReady=!!c.monthlyDraftReady;
+    leadershipReady=!!c.leadershipReady;
+    backendCapsWarm=true;
+    setBackendStatus(epsPersonnelReady?'Đã kết nối EPS':'Sẵn sàng đăng nhập EPS');
+  }catch(_){}
+}
+function epsSaveBackendCaps(){
+  try{localStorage.setItem(EPS_CAPS_CACHE_KEY,JSON.stringify({epsPersonnelReady,pilotReady,assessmentDraftReady,monthlyDraftReady,leadershipReady,ts:Date.now()}));}catch(_){}
+}
 function checkBackend(){
   if(healthChecking&&backendCheckPromise)return backendCheckPromise;
   healthChecking=true;backendCheckFailed=false;
   const startedAt=Date.now();
-  setBackendStatus('Đang kiểm tra kết nối EPS…');
+  if(!backendCapsWarm)setBackendStatus('Đang kiểm tra kết nối EPS…');
   setLoginControls();
   const controller=new AbortController();let timedOut=false;
-  const timeout=setTimeout(()=>{timedOut=true;controller.abort();},15000);
+  const timeout=setTimeout(()=>{timedOut=true;controller.abort();},12000);
   backendCheckPromise=(async()=>{
     try{
       const response=await fetch(NQ52_API_URL,{method:'GET',credentials:'omit',redirect:'follow',cache:'no-store',signal:controller.signal});
@@ -730,16 +748,17 @@ function checkBackend(){
       assessmentDraftReady=result.data.assessmentDraftVersion==="QD32-M03-2026-04-23-DRAFT1";
       monthlyDraftReady=result.data.monthlyDraftVersion==="MONTHLY-DRAFT-2";
       leadershipReady=result.data.leadershipVersion==="LEADERSHIP-DRAFT-1";
-      backendSynced=true;backendCheckFailed=false;
+      backendSynced=true;backendCapsWarm=true;backendCheckFailed=false;
+      epsSaveBackendCaps();
       const elapsed=((Date.now()-startedAt)/1000).toFixed(1);
       setBackendStatus(epsPersonnelReady?'Đã kết nối EPS ('+elapsed+'s)':'Đã kết nối máy chủ EPS ('+elapsed+'s)');
       $('loginStatus').textContent='Hệ thống đã sẵn sàng.';
     }catch(err){
-      backendCheckFailed=true;
+      if(!session)backendCheckFailed=true;
       const elapsed=((Date.now()-startedAt)/1000).toFixed(1);
       if(timedOut||err?.name==='AbortError'){
-        setBackendStatus('Kết nối kiểm tra chậm (quá 15s).');
-        $('loginStatus').textContent='Bạn vẫn có thể nhập tài khoản, mật khẩu và bấm ĐĂNG NHẬP trực tiếp, hoặc bấm Thử kết nối lại.';
+        setBackendStatus('Kết nối kiểm tra chậm (quá 12s).');
+        $('loginStatus').textContent='Bạn vẫn có thể nhập tài khoản, mật khẩu và bấm ĐĂNG NHẬP trực tiếp.';
       }else if(String(err?.message||'').startsWith('HTTP_')){
         setBackendStatus('Backend trả về mã lỗi '+err.message+' ('+elapsed+'s).');
         $('loginStatus').textContent='Kiểm tra bản triển khai Web App trên Apps Script hoặc bấm Thử kết nối lại.';
@@ -1762,32 +1781,64 @@ async function epsUnifiedHistoryWorkspace(month,token,current,user){
  }
  picker.s.onchange=renderResult;year.onchange=period.onchange=m.s.onchange=q.s.onchange=invalidate;
  exportBtn.onclick=()=>{if(!snapshot||!helper||!current()||!card.isConnected)return;try{const r=resultData(),blob=scope==='person'?helper.makePersonalHistoryXlsx(r.person):helper.makeScopedHistoryXlsx(r.data,scope,r.label),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='EPS_'+scope+'_'+snapshot.start+'_'+snapshot.end+'.xlsx';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){status.textContent='Không xuất được Excel: '+workError(e);}};
- async function load(){
+ async function load(forceHist=false){
   invalidate();const req=seq,y=year.value;if(!/^20\d{2}$/.test(y)){status.textContent='Năm đánh giá không hợp lệ.';return;}
   let start=y+'-01',end=y+'-12';if(period.value==='month')start=end=y+'-'+m.s.value;else if(period.value==='quarter'){const n=Number(q.s.value)*3;start=y+'-'+String(n-2).padStart(2,'0');end=y+'-'+String(n).padStart(2,'0');}
   query.disabled=true;status.textContent='Đang tải dữ liệu - Thầy/cô vui lòng không thao tác tra cứu lại!';
-  try{const [d,mod]=await Promise.all([api('getHistoryPeoplePeriod',{token,start,end}),import('./assets/ho-so-lich-su.js?v=6')]);if(req!==seq||!current()||!card.isConnected)return;if(!Array.isArray(d.people)||d.start!==start||d.end!==end)throw Error('SERVER_ERROR');helper=mod;const months=[];for(let i=Number(start.slice(5));i<=Number(end.slice(5));i++)months.push(y+'-'+String(i).padStart(2,'0'));snapshot={...d,months};renderScope();}
+  try{const hKey=token+'|HIST|'+start+'|'+end, hit=!forceHist&&epsReadCache.get(hKey);const dataP=hit&&Date.now()-hit.ts<EPS_READ_TTL?Promise.resolve(hit.data):api('getHistoryPeoplePeriod',{token,start,end},activeModuleAbort?.signal||null).then(res=>{if(session?.token===token)epsReadCache.set(hKey,{data:res,ts:Date.now()});return res;});const [d,mod]=await Promise.all([dataP,import('./assets/ho-so-lich-su.js?v=6')]);if(req!==seq||!current()||!card.isConnected)return;if(!Array.isArray(d.people)||d.start!==start||d.end!==end)throw Error('SERVER_ERROR');helper=mod;const months=[];for(let i=Number(start.slice(5));i<=Number(end.slice(5));i++)months.push(y+'-'+String(i).padStart(2,'0'));snapshot={...d,months};renderScope();}
   catch(e){if(req===seq&&current()&&card.isConnected)status.textContent=workError(e);}
   finally{if(req===seq&&card.isConnected)query.disabled=false;}
  }
- query.onclick=load;syncTabs();syncPeriod();await load();
+ query.onclick=()=>load(true);syncTabs();syncPeriod();await load(false);
 }
 
-let sessionPeopleCache=null;
+let sessionPeopleCache=null, activeModuleAbort=null;
+const EPS_READ_TTL=90*1000;
+const EPS_STATIC_READS=new Set(['listPeople','assessmentProfile']);
+const EPS_SHARED_READS=new Set(['listTasks','listReports','listPeople','assessmentProfile']);
+const EPS_WRITE_ACTIONS=new Set(['assignTaskBatch','saveAssignmentDraft','acceptTask','pilotReview','saveReportDraft','submitInternalSelf','saveTeamProposal']);
+const epsReadCache=new Map(), epsInFlight=new Map();
+function epsCacheKey(token,month,action){return token+'|'+(EPS_STATIC_READS.has(action)?'STATIC':month)+'|'+action;}
+function epsClearDataCache(month=''){
+  if(!month){epsReadCache.clear();epsInFlight.clear();sessionPeopleCache=null;return;}
+  const marker='|'+month+'|';
+  for(const k of [...epsReadCache.keys()])if(k.includes(marker))epsReadCache.delete(k);
+  for(const k of [...epsInFlight.keys()])if(k.includes(marker))epsInFlight.delete(k);
+}
 async function loadModule(message='',forceRefresh=false){
+  if(activeModuleAbort){try{activeModuleAbort.abort();}catch(_){}activeModuleAbort=null;}
   const request=++moduleRequest,id=selectedModule,m=modules.find(x=>x[0]===id),u=session?.user,token=session?.token,month=$('month').value;
-  $('workspaceCode').textContent='';$('workspaceCode').hidden=true;$('workspaceTitle').textContent=m?m[1]:'Không gian nghiệp vụ';$('workspaceDesc').textContent=m?m[2]:'';$('workspaceBody').replaceChildren();$('workspaceStatus').textContent='';$('refreshModule').hidden=!m||!token||id==='08'&&!!u&&u.roles.some(x=>['BGH','DECIDER','TTCM','TTVP'].includes(x));$('refreshModule').textContent=id==='08'?'Tra cứu':'Tải lại';
+  $('workspaceCode').textContent='';$('workspaceCode').hidden=true;$('workspaceTitle').textContent=m?m[1]:'Không gian nghiệp vụ';$('workspaceDesc').textContent=m?m[2]:'';$('workspaceBody').replaceChildren();$('workspaceStatus').textContent='';$('workspaceStatus').classList.remove('is-loading');$('refreshModule').hidden=!m||!token||id==='08'&&!!u&&u.roles.some(x=>['BGH','DECIDER','TTCM','TTVP'].includes(x));$('refreshModule').textContent=id==='08'?'Tra cứu':'Tải lại';
   if(!m){workspaceNote('Chọn nhóm nghiệp vụ để làm việc.');return;}
   if(!token){m[5].forEach(t=>workspaceNote(t));workspaceNote('Đăng nhập bằng tài khoản đã được cấp để kết nối dữ liệu.');return;}
+  if(forceRefresh)epsClearDataCache();
+  const modCtrl=new AbortController();activeModuleAbort=modCtrl;
   const current=()=>request===moduleRequest&&session?.token===token&&$('month').value===month;
-  const read=(action)=>api(action,{token,month});
-  const readPeople=async()=>{
-    if(!forceRefresh&&sessionPeopleCache&&sessionPeopleCache.token===token)return sessionPeopleCache.data;
-    const data=await read('listPeople');
-    if(session?.token===token)sessionPeopleCache={token,data};
-    return data;
+  const startedAt=Date.now();let fetchedCount=0, cachedCount=0;
+  const read=(action)=>{
+    const key=epsCacheKey(token,month,action), ttl=EPS_STATIC_READS.has(action)?30*60*1000:EPS_READ_TTL;
+    if(!forceRefresh){
+      const hit=epsReadCache.get(key);
+      if(hit&&Date.now()-hit.ts<ttl){cachedCount++;return Promise.resolve(hit.data);}
+      const pending=epsInFlight.get(key);
+      if(pending){fetchedCount++;return pending;}
+    }
+    fetchedCount++;
+    const signal=EPS_SHARED_READS.has(action)?null:modCtrl.signal;
+    const p=api(action,{token,month},signal).then(data=>{
+      if(session?.token===token)epsReadCache.set(key,{data,ts:Date.now()});
+      return data;
+    }).finally(()=>{if(epsInFlight.get(key)===p)epsInFlight.delete(key);});
+    epsInFlight.set(key,p);
+    return p;
   };
-  const ctx={write:async(action,fields,success)=>{if(!current())throw Error('INVALID_STATE');await api(action,{token,month,...fields});if(current())await loadModule(success);}};
+  const readPeople=()=>read('listPeople');
+  const ctx={write:async(action,fields,success)=>{if(!current())throw Error('INVALID_STATE');await api(action,{token,month,...fields});epsClearDataCache(month);if(current())await loadModule(success,false);}};
+  if(!backendSynced&&!backendCapsWarm&&['03','04','05','07'].includes(id)&&backendCheckPromise){
+    await Promise.race([backendCheckPromise.catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+    if(!current())return;
+  }
+  $('workspaceStatus').classList.add('is-loading');
   $('workspaceStatus').textContent='Đang tải dữ liệu tháng '+month+'…';
   try{
     if(id==='02'){
@@ -1822,7 +1873,7 @@ async function loadModule(message='',forceRefresh=false){
     }else if(id==='04'){
       const [rows,allTasks,profile]=await Promise.all([read('listReports'),read('listTasks'),leadershipReady?read('assessmentProfile'):Promise.resolve({form:u.group==='CBQL'?'M5A':'M03'})]);if(!current())return;
       const report=ownRecords(rows,u)[0],tasks=ownRecords(allTasks,u);
-      if(['M02','M5A'].includes(profile.form)){const m=await import('./assets/tu-danh-gia-quan-ly.js?v=1');if(!current())return;m.openLeadershipDraft($('workspaceBody'),{user:u,month,report,tasks,profile,ready:leadershipReady,write:ctx.write,errorText:workError});epsInternalSelfSend($('workspaceBody'),u,report,ctx);if(current())$('workspaceStatus').textContent=message||'Đã tải biểu mẫu quản lý.';return;}
+      if(['M02','M5A'].includes(profile.form)){const m=await import('./assets/tu-danh-gia-quan-ly.js?v=1');if(!current())return;m.openLeadershipDraft($('workspaceBody'),{user:u,month,report,tasks,profile,ready:leadershipReady,write:ctx.write,errorText:workError});epsInternalSelfSend($('workspaceBody'),u,report,ctx);if(current()){$('workspaceStatus').classList.remove('is-loading');$('workspaceStatus').textContent=message||'Đã tải biểu mẫu quản lý.';}return;}
       if(profile.form!=='M03'){workspaceNote('Chưa xác định biểu mẫu theo chức vụ pháp lý. Liên hệ quản trị.');return;}
       const helper=await import('./assets/tu-bao-cao.js?v=7');if(!current())return;
       originalEvaluationWorkspace($('workspaceBody'),u,month,report,tasks,ctx,helper.summarizeMonthlyDraft,helper.reviewMonthlyDraft,helper.reviewProposedClass);epsInternalSelfSend($('workspaceBody'),u,report,ctx);
@@ -1839,10 +1890,19 @@ async function loadModule(message='',forceRefresh=false){
       await epsUnifiedHistoryWorkspace(month,token,current,u);if(!current())return;
       workspaceNote('Dữ liệu lịch sử được tiếp nhận và đối chiếu tập trung tại cơ sở dữ liệu EPS. Phân hệ này chỉ tra cứu, không nhập hoặc sửa hồ sơ.');
     }
-    if(current())$('workspaceStatus').textContent=message||(id==='01'?'':'Đã tải dữ liệu từ Backend.');
-  }catch(e){if(current())$('workspaceStatus').textContent=workError(e);}
+    if(current()){
+      $('workspaceStatus').classList.remove('is-loading');
+      const sec=((Date.now()-startedAt)/1000).toFixed(1);
+      $('workspaceStatus').textContent=message||(id==='01'||id==='08'?'':fetchedCount===0&&cachedCount>0?'Mở nhanh từ bộ nhớ tạm (bấm Tải lại để đồng bộ mới).':'Đã đồng bộ dữ liệu ('+sec+'s).');
+    }
+  }catch(e){
+    if(current()){
+      $('workspaceStatus').classList.remove('is-loading');
+      if(e?.name!=='AbortError'&&e?.message!=='ABORTED')$('workspaceStatus').textContent=workError(e);
+    }
+  }
 }
-$('refreshModule').onclick=()=>{sessionPeopleCache=null;loadModule('',true);};
+$('refreshModule').onclick=()=>{epsClearDataCache();loadModule('',true);};
 $('month').onchange=()=>loadModule();
 function show(title,desc,items=[],meeting=false){$('dt').textContent=title;$('dd').textContent=desc;$('dl').replaceChildren(...items.map(s=>el('li',s)));$('ds').textContent='Bản xem trước – chưa vận hành nghiệp vụ thật.';$('meetingLink').hidden=!meeting;$('detail').showModal()}
 let epsDialogQueue=Promise.resolve();
@@ -1908,18 +1968,22 @@ function setLoginControls(){
     b.disabled=busy||!target||target.disabled;
   });
 }
-async function api(action,fields={}){
-  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),120000);
+async function api(action,fields={},extSignal=null){
+  const ctrl=new AbortController();let timedOut=false;
+  const onExtAbort=()=>ctrl.abort();
+  if(extSignal){if(extSignal.aborted)throw Error('ABORTED');extSignal.addEventListener('abort',onExtAbort,{once:true});}
+  const timer=setTimeout(()=>{timedOut=true;ctrl.abort();},120000);
   try{
     const response=await fetch(NQ52_API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,...fields}),credentials:'omit',redirect:'follow',signal:ctrl.signal});
     if(!response.ok)throw Error('CONNECTION');
     const data=await response.json();
     if(data.ok!==true)throw Error(data.code||'SERVER_ERROR');
+    if(EPS_WRITE_ACTIONS.has(action))epsClearDataCache(fields.month||'');
     return data.data;
   }catch(e){
-    if(e?.name==='AbortError')throw Error('TIMEOUT');
+    if(e?.name==='AbortError')throw Error(timedOut?'TIMEOUT':'ABORTED');
     throw e;
-  }finally{clearTimeout(timer);}
+  }finally{clearTimeout(timer);if(extSignal)extSignal.removeEventListener('abort',onExtAbort);}
 }
 function authMessage(e){return ({INVALID_CREDENTIALS:'Tài khoản hoặc mật khẩu không đúng. (Nếu đăng nhập lần đầu, nhập HVA@ kèm 4 chữ số khởi tạo.)',RECOVERY_REQUIRED:'Liên hệ quản trị viên để xác minh và đặt lại mật khẩu EPS.',TRY_LATER:'Thử quá nhiều lần. Vui lòng thử lại sau.',PASSWORD_POLICY:'Mật khẩu mới cần 6–128 ký tự, có ít nhất một chữ hoa và một trong các ký tự !, @, #.',AUTH_REQUIRED:'Phiên đăng nhập không còn hiệu lực.',CONFIG_REQUIRED:'Quản trị chưa hoàn tất cấu hình xác thực.',TIMEOUT:'Máy chủ phản hồi quá lâu. Vui lòng thử bấm ĐĂNG NHẬP lại.',CONNECTION:'Không kết nối được tới máy chủ EPS. Kiểm tra mạng hoặc bản triển khai Apps Script.'})[e.message]||'Không thể hoàn tất yêu cầu. Kiểm tra kết nối hoặc liên hệ quản trị.';}
 function clearLogin(){
@@ -1930,7 +1994,7 @@ function clearLogin(){
 }
 function enterPortal(){
   const u=session?.user, role=u?(u.roles.includes('BGH')?'bgh':u.roles.some(r=>['TTCM','TTVP'].includes(r))?'tt':u.group==='NV'?'nv':'gv'):'all';
-  gate='all';selectedModule=null;$('role').value=role;$('roleLabel').hidden=!!u;$('role').disabled=!!u;
+  gate='all';selectedModule='02';$('role').value=role;$('roleLabel').hidden=!!u;$('role').disabled=!!u;
   const adminHidden=!!u&&!['bgh','tt'].includes(role);
   document.querySelector('[data-gate="admin"]').hidden=adminHidden;
   document.querySelector('[data-gate="all"]').hidden=adminHidden;
@@ -1953,16 +2017,15 @@ async function login(){
   if(!password){$('authHelp').textContent='Vui lòng nhập mật khẩu.';$('loginPass').focus();return;}
   epsMaskPasswords();busy=true;setLoginControls();
   $('loginBtn').classList.add('is-checking');$('loginBtn').textContent='ĐANG XÁC THỰC…';
-  $('authHelp').textContent='Đang kiểm tra tài khoản và mật khẩu…';
-  const syncP=!backendSynced?checkBackend():backendCheckPromise;
+  $('authHelp').textContent='Đang đăng nhập…';
   try{
     const data=await api('login',{username,password});
     if(typeof data?.token!=='string'||!Array.isArray(data?.user?.roles))throw Error('SERVER_ERROR');
     epsPersonnelReady=data.authMode==='EPS_PERSONNEL'||epsPersonnelReady;
     backendCheckFailed=false;
     setBackendStatus('Đã kết nối EPS');
-    if(!backendSynced&&syncP){await Promise.race([syncP.catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);}
-    sessionPeopleCache=null;session=data;clearLogin();
+    if(!backendSynced)checkBackend();
+    epsClearDataCache();session=data;clearLogin();
     if(data.user.mustChange){
       $('authHelp').textContent='Đăng nhập lần đầu: vui lòng đổi sang mật khẩu cá nhân trước khi vào hệ thống.';
       showChange();
@@ -1983,7 +2046,7 @@ async function changePassword(){
   epsMaskPasswords();busy=true;setLoginControls();$('authHelp').textContent='Đang đổi mật khẩu…';
   try{
     await api('changePassword',{token:session.token,oldPassword,newPassword});
-    sessionPeopleCache=null;session=null;clearLogin();
+    epsClearDataCache();session=null;clearLogin();
     $('changePanel').hidden=true;
     if(uname)$('loginUser').value=uname;
     $('authHelp').textContent='Đổi mật khẩu thành công. Nhập mật khẩu mới để đăng nhập.';
@@ -1991,7 +2054,7 @@ async function changePassword(){
     $('loginPass').focus();
   }catch(e){
     $('authHelp').textContent=authMessage(e);
-    if(e.message==='AUTH_REQUIRED'){sessionPeopleCache=null;session=null;$('changePanel').hidden=true;}
+    if(e.message==='AUTH_REQUIRED'){epsClearDataCache();session=null;$('changePanel').hidden=true;}
   }finally{
     $('oldPass').value='';$('newPass').value='';$('confirmPass').value='';busy=false;setLoginControls();
   }
@@ -2005,8 +2068,9 @@ $('switchAccount').onclick=()=>{if(!busy){clearLogin();$('loginUser').focus();}}
 $('forgotPassword').onclick=()=>{$('authHelp').textContent='Liên hệ quản trị viên EPS nhà trường để xác minh và đặt lại mật khẩu. Không cung cấp mật khẩu cũ cho bất kỳ ai.';};
 async function exitPreview(){
   if(busy)return;
-  const token=session?.token;sessionPeopleCache=null;session=null;moduleRequest++;
-  $('workspaceBody').replaceChildren();$('workspaceStatus').textContent='';
+  if(activeModuleAbort){try{activeModuleAbort.abort();}catch(_){}activeModuleAbort=null;}
+  const token=session?.token;epsClearDataCache();session=null;moduleRequest++;
+  $('workspaceBody').replaceChildren();$('workspaceStatus').textContent='';$('workspaceStatus').classList.remove('is-loading');
   clearLogin();if($('detail').open)$('detail').close();
   $('app').hidden=true;$('app').inert=true;$('auth').hidden=false;$('changePanel').hidden=true;
   busy=!!token;setLoginControls();
@@ -2017,10 +2081,11 @@ $('preview').onclick=()=>{if(!session&&!busy)enterPortal();};
 $('returnLogin').onclick=exitPreview;
 const d=new Date();$('month').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');$('role').onchange=render;
 document.querySelectorAll('[data-gate]').forEach(b=>b.onclick=()=>{gate=b.dataset.gate;render();$('catalog').scrollIntoView({block:'start'})});
-$('home').onclick=()=>{gate=document.querySelector('[data-gate="all"]').hidden?'work':'all';if(!session)$('role').value='all';selectedModule=null;render();window.scrollTo(0,0)};
+$('home').onclick=()=>{gate=document.querySelector('[data-gate="all"]').hidden?'work':'all';if(!session)$('role').value='all';selectedModule='02';render();window.scrollTo(0,0)};
 $('personal').onclick=()=>{if(session){showChange();return;}show('Cá nhân','Tài khoản và bảo mật',['Đổi tài khoản: trở về màn hình đăng nhập.','Đổi mật khẩu: bắt buộc ở lần đăng nhập đầu; sau khi đổi đăng nhập trực tiếp bằng mật khẩu cá nhân.','Quên mật khẩu: liên hệ quản trị viên EPS của nhà trường để đặt lại.','Chế độ xem trước không xác thực; không nhập mật khẩu thật.']);};
 $('history').onclick=()=>{gate='all';selectedModule='08';render();$('catalog').scrollIntoView({block:'start'});};
 $('about').onclick=()=>show('Về EPS','Employee Performance System – Nền tảng web của Trường THPT Hòa Vang',['Chủ nhiệm dự án: TS. Nguyễn Văn Thà.','Quản trị và đánh giá hiệu quả công việc; hỗ trợ đối chiếu chính sách theo từng giai đoạn (NQ 52 và NQ 134/2026/NQ-HĐND).','EPS xác thực độc lập bằng danh mục nhân sự của nhà trường.']);
+epsHydrateBackendCaps();
 setLoginControls();
 checkBackend();
 </script></body></html>
