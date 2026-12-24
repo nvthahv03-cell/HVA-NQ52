@@ -612,6 +612,21 @@ function epsPlanStore27_(u,p,write){
  if(sh&&(!sh.getLastRow()||sh.getRange(1,1,1,5).getDisplayValues()[0].join('|')!==cols.join('|')))nqError_('SCHEMA_MISMATCH');
  const last=sh&&sh.getLastRow()>1?sh.getRange(sh.getLastRow(),1,1,5).getDisplayValues()[0]:null;
  const revision=last?last[0]:'';
+ const previous=last?JSON.parse(last[4]):null;
+ const policies=previous?.policies||[];
+ const canPolicy=nqHas_(u,'DECIDER')||(
+   typeof PropertiesService!=='undefined'&&!!u.id&&
+   (PropertiesService.getScriptProperties().getProperty('EPS_POLICY_EDITORS')||'').split(',').map(x=>x.trim()).includes(String(u.id))
+ );
+ if(!write&&p.policyHistory===true){
+  const end=Math.min(sh?sh.getLastRow():1,Number.isInteger(p.before)?p.before-1:Infinity);
+  const start=Math.max(2,end-39);
+  const items=end<2?[]:sh.getRange(start,1,end-start+1,5).getDisplayValues().reverse().flatMap(r=>{
+   const policy=JSON.parse(r[4]).policyChange;
+   return policy?[{revision:r[0],at:r[1],by:r[2],policy}]:[];
+  });
+  return {items,before:start>2?start:null,official:false};
+ }
  if(!write){
   const members=users.filter(t=>t.group!=='CBQL'&&nqCanManageTarget_(u,t)).map(t=>({id:String(t.id),unit:String(t.unit),name:String(t.name),group:String(t.group)}));
   const counts=new Map();
@@ -620,13 +635,28 @@ function epsPlanStore27_(u,p,write){
    if(!counts.has(k))counts.set(k,{group,unit,active:0});counts.get(k).active++;
   });
   for(const g of counts.values())if(g.group==='NV'&&g.unit==='Văn phòng')g.excludedCount=excluded.size;
-  return {members,population:{scope:'SCHOOL',official:false,groups:[...counts.values()]},revision,roster,at:last?last[1]:'',changed:!!last&&last[3]!==roster,plan:last?JSON.parse(last[4]):null,official:false};
+  return {members,population:{scope:'SCHOOL',official:false,groups:[...counts.values()]},revision,roster,at:last?last[1]:'',changed:!!last&&last[3]!==roster,plan:previous,canPolicy,policyVersion:1,official:false};
  }
  if(p.revision!==revision||p.roster!==roster)nqError_('INVALID_STATE');
  const v=p.plan;
+ if(v&&(v.policies!==undefined||v.policyChange!==undefined))nqError_('INVALID_INPUT');
+ if(p.policy!==undefined&&!canPolicy)nqError_('FORBIDDEN');
+ let change=null;
+ if(p.policy!==undefined){
+  const c=p.policy, groups=c&&c.groups;
+  const valid=new Set(users.filter(t=>t.group==='GV').map(t=>String(t.unit)));
+  if(!c||!Number.isInteger(c.from)||!Number.isInteger(c.to)||c.from<1||c.to>12||c.from>c.to||
+    !Number.isInteger(c.rate)||c.rate<1||c.rate>25||
+    !['group','unit'].includes(c.scope)||!['carry','monthly'].includes(c.method)||
+    !['pending','strict','trial'].includes(c.small)||!['assigned','skip'].includes(c.summer)||
+    typeof c.basis!=='string'||c.basis.trim().length<4||c.basis.length>240||
+    !Array.isArray(groups)||groups.length!==valid.size||groups.some(a=>!Array.isArray(a)||a.length!==2||!valid.delete(a[0])||!Number.isInteger(a[1])||a[1]<1||a[1]>30))nqError_('INVALID_INPUT');
+  change={from:c.from,to:c.to,rate:c.rate,scope:c.scope,method:c.method,small:c.small,summer:c.summer,basis:c.basis.trim(),groups};
+ }
+ if(policies.length&&p.policyVersion!==1)nqError_('INVALID_STATE');
  if(!v||!['unit','pool'].includes(v.mode)||!Array.isArray(v.entries)||v.entries.length>ids.size)nqError_('INVALID_INPUT');
  const seen=new Set(),entries=v.entries.map(item=>{
-  if(!Array.isArray(item)||item.length!==2||typeof item[0]!=='string'||typeof item[1]!=='string'||!/^[0-4]{12}$/.test(item[1]))nqError_('INVALID_INPUT');
+  if(!Array.isArray(item)||item.length!==2||typeof item[0]!=='string'||typeof item[1]!=='string'||!/^[0-6]{12}$/.test(item[1]))nqError_('INVALID_INPUT');
   const [id,codes]=item,t=ids.get(id);
   if(!t||seen.has(id)||!nqCanManageTarget_(u,t)||!['GV','NV'].includes(String(t.group)))nqError_('FORBIDDEN');
   seen.add(id);
@@ -636,12 +666,24 @@ function epsPlanStore27_(u,p,write){
   }
   return [id,codes];
  });
- const json=JSON.stringify({mode:v.mode,entries});
+ const payload={mode:v.mode,entries};
+ if(change){
+  // Each month points to its last applicable version. Retain prior rows for audit.
+  const used=policies.concat(change);
+  const latest=new Set();
+  for(let m=1;m<=12;m++){
+   const c=used.slice().reverse().find(x=>x.from<=m&&m<=x.to);
+   if(c)latest.add(c);
+  }
+  payload.policies=used.filter(x=>latest.has(x));
+  payload.policyChange=change;
+ }else if(policies.length)payload.policies=policies;
+ const json=JSON.stringify(payload);
  if(json.length>44000)nqError_('REPORT_TOO_LARGE');
  if(!sh){sh=book.insertSheet(name);sh.getRange(1,1,1,5).setValues([cols]);sh.setFrozenRows(1);}
  const next=Utilities.getUuid(),at=nqNow_(),rg=sh.getRange(sh.getLastRow()+1,1,1,5);
  rg.setNumberFormats([cols.map(()=> '@')]);rg.setValues([[next,at,String(u.id),roster,json].map(nqCell_)]);
- return {revision:next,at,roster,official:false};
+ return {revision:next,at,roster,official:false,canPolicy,policyVersion:1,plan:payload};
 }
 
 // Scope only. Keep accounts, assignments and historical records intact.
