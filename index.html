@@ -470,6 +470,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #app .eps-annual-table th,#app .eps-annual-table td{text-align:center;padding:7px 6px;font-size:12px;white-space:nowrap!important}
 #app .eps-annual-table th:first-child,#app .eps-annual-table td:first-child{text-align:left;white-space:normal!important;min-width:140px}
 #app .eps-annual-table tfoot td{background:#E6F4F1;color:#134E4A;font-weight:700}
+#app .eps-annual-table th.is-summer,#app .eps-annual-table td.is-summer{background:#FEF3C7;color:#92400E}
+#app .eps-annual-table tr.is-summer-row td{background:#FFFBEB;color:#92400E;font-weight:650}
+#app .eps-annual-config{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 12px;margin:8px 0;background:#F3FAF8;border:1px solid #CBE4DF;border-radius:8px;font-size:12px}
+#app .eps-annual-config label{display:inline-flex;align-items:center;gap:5px;font-weight:650;color:#134E4A;margin:0}
+#app .eps-annual-config input[type=number]{width:62px;min-height:30px;padding:3px 6px;border:1px solid #BFD8D4;border-radius:6px;text-align:center;font-weight:700;color:#134E4A;background:#fff}
+#app .eps-annual-config select{min-height:30px;padding:3px 7px;border:1px solid #BFD8D4;border-radius:6px;font-size:12px;font-weight:650;color:#134E4A;background:#fff}
+#app .eps-annual-config input[type=checkbox]{width:16px;height:16px;accent-color:#0F766E;margin:0}
+#app .eps-2pa-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+#app .eps-2pa-kpi{padding:9px 12px;border-radius:8px;border:1px solid #D5E5E3;background:#fff;display:flex;flex-direction:column;gap:2px}
+#app .eps-2pa-kpi span{font-size:11px;font-weight:700;color:#526968;text-transform:uppercase;letter-spacing:.03em}
+#app .eps-2pa-kpi strong{font-size:15px;color:#134E4A}
+#app .eps-2pa-kpi.is-active{background:#ECFAF6;border-color:#0F766E;box-shadow:inset 3px 0 0 #0F766E}
+#app .eps-2pa-kpi.is-pa2.is-active{background:#EEF2F7;border-color:#1E3A5F;box-shadow:inset 3px 0 0 #1E3A5F}
+@media(max-width:680px){#app .eps-2pa-strip{grid-template-columns:1fr}}
 @media(max-width:680px){#app .eps-quota-modes{grid-template-columns:1fr}}
 
 /* EPS01 – compact navigation; preserve existing gate behavior and access control. */
@@ -1543,223 +1557,383 @@ function epsBuildXlsxBlob_(sheets){
   ...entries
  ]);
 }
-function epsPlan12MonthSchedule_(rows,mode,full){
- // Computes 12-month (01..12) HTXSNV allocation per unit.
- // mode 'unit': each unit gets its independent floor(E_i/6) every month.
- // mode 'pool': each equivalent group gets floor(E_group/6) every month, with extra remainder slots rotating across months by cumulative deficit so total 12-month slots stay fair while EVERY month strictly obeys <= 20% HTTNV.
+const EPS_VP_NAMES_5_=['Thu Dung','Hồng Mơ','Hoài Thương','Oanh','Kim Phát'];
+function epsDefault12Opts_(){
+ return {vpCount:5,gvSkipSummer:true,gvJune:0,gvJuly:0,vpAllowOne:true};
+}
+function epsCapByRule_(eligible,group,full,vpAllowOne){
+ if(eligible<=0)return 0;
+ if(group==='CBQL')return full?(eligible>=6?Math.floor(eligible/6):(eligible>1?1:0)):0;
+ if(group==='NV'&&vpAllowOne&&eligible===5)return 1;
+ return Math.floor(eligible/6);
+}
+function epsTheoByRule_(eligible,group,full,vpAllowOne){
+ if(eligible<=0)return 0;
+ if(group==='CBQL')return full?(eligible>=6?eligible/6:(eligible>1?1:0)):0;
+ if(group==='NV'&&vpAllowOne&&eligible===5)return 1;
+ return eligible/6;
+}
+function epsPlan12MonthSchedule_(rows,mode,full,rawOpts){
+ const opts={...epsDefault12Opts_(),...(rawOpts||{})};
+ const vpCapN=Math.max(0,Number(opts.vpCount)||0);
+ const gvJune=Math.max(0,Number(opts.gvJune)||0),gvJuly=Math.max(0,Number(opts.gvJuly)||0);
  const items=rows.map(r=>{
-  const e=Math.max(0,Number(r.n||0)-Number(r.h||0)-Number(r.k||0));
   const isCBQL=!!r.isCBQL,grp=r.primaryGroup||(isCBQL?'CBQL':'GV');
-  const unitCap=epsCapForEligible(e,isCBQL,full);
-  const theo=isCBQL?(full?(e>=6?e/6:(e>1?1:0)):0):(e/6);
-  return {unit:r.unit,group:grp,isCBQL,e,theo,unitCap,months:Array(12).fill(unitCap),cum:0};
+  const rawE=Math.max(0,Number(r.n||0)-Number(r.h||0)-Number(r.k||0));
+  const e=(grp==='NV'&&vpCapN>0)?Math.min(rawE||vpCapN,vpCapN):rawE;
+  const isGV=grp==='GV';
+  const activeMonths=(isGV&&opts.gvSkipSummer)?10:12;
+  const eMonths=Array.from({length:12},(_,m)=>(isGV&&opts.gvSkipSummer&&(m===5||m===6))?0:e);
+  const theoMonths=eMonths.map(em=>epsTheoByRule_(em,grp,full,opts.vpAllowOne));
+  const baseMonths=eMonths.map(em=>epsCapByRule_(em,grp,full,opts.vpAllowOne));
+  const displayUnit=grp==='NV'?(r.unit+' ('+e+' người)'):r.unit;
+  return {unit:displayUnit,rawUnit:r.unit,group:grp,isCBQL,e,activeMonths,eMonths,theoMonths,baseMonths,months:[...baseMonths],cum:0,cumShare:0};
  });
  if(mode==='pool'){
   const buckets=new Map();
   for(const it of items){
-   if(!buckets.has(it.group))buckets.set(it.group,{group:it.group,e:0,list:[]});
-   const b=buckets.get(it.group);b.e+=it.e;b.list.push(it);
+   if(!buckets.has(it.group))buckets.set(it.group,[]);
+   buckets.get(it.group).push(it);
   }
-  for(const b of buckets.values()){
-   const target=epsCapForEligible(b.e,b.group==='CBQL',full);
+  for(const [grp,list] of buckets.entries()){
    for(let m=0;m<12;m++){
+    const eTot=list.reduce((s,it)=>s+it.eMonths[m],0);
+    const target=epsCapByRule_(eTot,grp,full,opts.vpAllowOne);
     let used=0;
-    for(const it of b.list){it.months[m]=Math.min(it.unitCap,it.e);used+=it.months[m];}
+    for(const it of list){
+     it.months[m]=Math.min(it.baseMonths[m],it.eMonths[m]);
+     used+=it.months[m];
+     it.cumShare+=eTot>0?(it.eMonths[m]*target/eTot):0;
+    }
     let rem=Math.max(0,target-used);
     while(rem>0){
-     const cand=b.list.filter(it=>it.months[m]<it.e);
+     let cand=list.filter(it=>it.months[m]<Math.min(it.eMonths[m],it.baseMonths[m]+1));
+     if(!cand.length)cand=list.filter(it=>it.months[m]<it.eMonths[m]);
      if(!cand.length)break;
-     cand.sort((a,b2)=>{
-      const shareA=b.e?(a.e*target/b.e):0,shareB=b.e?(b2.e*target/b.e):0;
-      const defA=((m+1)*shareA)-(a.cum+a.months[m]),defB=((m+1)*shareB)-(b2.cum+b2.months[m]);
+     cand.sort((a,b)=>{
+      const defA=a.cumShare-(a.cum+a.months[m]),defB=b.cumShare-(b.cum+b.months[m]);
       if(Math.abs(defB-defA)>1e-9)return defB-defA;
-      return b2.e-a.e||a.unit.localeCompare(b2.unit,'vi');
+      return b.eMonths[m]-a.eMonths[m]||a.unit.localeCompare(b.unit,'vi');
      });
      cand[0].months[m]++;rem--;
     }
-    for(const it of b.list)it.cum+=it.months[m];
+    for(const it of list)it.cum+=it.months[m];
    }
   }
  }
- return items.map(it=>({...it,sum12:it.months.reduce((a,b)=>a+b,0),theo12:it.theo*12}));
+ if(opts.gvSkipSummer&&items.some(it=>it.group==='GV')){
+  const mArr=Array(12).fill(0);
+  mArr[5]=Math.floor(gvJune/6);mArr[6]=Math.floor(gvJuly/6);
+  const eArr=Array(12).fill(0);eArr[5]=gvJune;eArr[6]=gvJuly;
+  const tArr=Array(12).fill(0);tArr[5]=gvJune/6;tArr[6]=gvJuly/6;
+  items.push({
+   unit:'GV điều động hè (coi thi, chấm thi, công tác)',rawUnit:'GV_HE',group:'GV_HE',isCBQL:false,
+   e:Math.max(gvJune,gvJuly),activeMonths:2,eMonths:eArr,theoMonths:tArr,baseMonths:[...mArr],months:mArr,
+   gvJune,gvJuly,isSummerRow:true
+  });
+ }
+ return items.map(it=>({
+  ...it,
+  theoPerMonth:it.group==='GV_HE'?(Math.max(it.gvJune||0,it.gvJuly||0)/6):it.theoMonths[0],
+  sum12:it.months.reduce((a,b)=>a+b,0),
+  theo12:it.theoMonths.reduce((a,b)=>a+b,0),
+  personMonths:it.eMonths.reduce((a,b)=>a+b,0)
+ }));
 }
-function epsExport12MonthXlsx_(rows,mode,full,year,scopeTitle,filePrefix,headerStyleIdx=3){
- const y=String(year||'2027'),pol=epsPolicyForMonth(y+'-01');
- const activePlan=epsPlan12MonthSchedule_(rows,mode,full);
- const unitPlan=epsPlan12MonthSchedule_(rows,'unit',full);
- const poolPlan=epsPlan12MonthSchedule_(rows,'pool',full);
- const modeLabel=mode==='pool'?'20% trên toàn bộ HTTNV (xoay vòng phần dư 12 tháng)':'20% theo từng tổ / bộ phận (độc lập từng tháng)';
- const hs=headerStyleIdx;
-
- // Sheet 1: KeHoach_12Thang_20pct
- const mHeaders=Array.from({length:12},(_,i)=>({v:'T'+String(i+1).padStart(2,'0')+'/'+y,s:hs}));
- const s1Rows=[
-  {ht:24,cells:[{v:'TRƯỜNG THPT HÒA VANG — THỐNG KÊ ĐỊNH MỨC 20% HTXSNV THEO TỔ (01/'+y+' – 12/'+y+')',s:1}]},
-  {ht:19,cells:[{v:scopeTitle+' · Chế độ xuất: '+modeLabel+' · '+pol.shortLabel,s:2}]},
-  {ht:18,cells:[{v:'Công thức 20% trên số HTTNV: X <= 20% x T <=> 5X <= T <=> X <= INT(E/6). Bảng mô phỏng tham khảo (official: false), có thể chỉnh trực tiếp số tháng trên Excel.',s:2}]},
+function epsBuildPaSheetRows_(plan,title,subtitle,y,hs,opts){
+ const mHeaders=Array.from({length:12},(_,i)=>({v:'T'+String(i+1).padStart(2,'0')+(opts.gvSkipSummer&&(i===5||i===6)?' (Hè)':'/'+y.slice(2)),s:hs}));
+ const rows=[
+  {ht:24,cells:[{v:title,s:1}]},
+  {ht:19,cells:[{v:subtitle,s:2}]},
+  {ht:19,cells:[{v:(opts.gvSkipSummer?'GV tính 10 tháng học (T01–T05, T08–T12); T06 & T07 nghỉ hè (chỉ tính GV được điều động tại Sheet To_VP_Va_He). ':'Tính đủ 12 tháng. ')+'BGH & Tổ VP ('+opts.vpCount+' người: '+EPS_VP_NAMES_5_.join(', ')+') tính đủ 12 tháng.',s:2}]},
   {ht:32,cells:[
-   {v:'STT',s:hs},{v:'Tổ / Bộ phận',s:hs},{v:'Nhóm',s:hs},{v:'Nhân sự xét (E)',s:hs},
-   {v:'Lý thuyết / tháng',s:hs},{v:'Trần tổ / tháng',s:hs},
+   {v:'STT',s:hs},{v:'Tổ / Bộ phận',s:hs},{v:'Nhóm',s:hs},{v:'Quân số (E)',s:hs},{v:'Số tháng',s:hs},
+   {v:'Lý thuyết / T',s:hs},{v:'Trần tổ / T',s:hs},
    ...mHeaders,
-   {v:'Tổng 12 tháng',s:hs},{v:'Lý thuyết 12T',s:hs},{v:'Dư / Chênh 12T',s:hs},{v:'% XS / Tổng',s:hs},{v:'% XS / Tốt TB',s:hs}
+   {v:'Tổng năm',s:hs},{v:'Lý thuyết năm',s:hs},{v:'Dư / Chênh',s:hs},{v:'% XS / Tổng',s:hs},{v:'% XS / Tốt TB',s:hs}
   ]}
  ];
  const firstDataRow=5;
- activePlan.forEach((it,idx)=>{
+ plan.forEach((it,idx)=>{
   const r=firstDataRow+idx;
-  const theoF='IF(C'+r+'="CBQL",IF(D'+r+'>=6,D'+r+'/6,IF(D'+r+'>1,1,0)),D'+r+'/6)';
-  const capF='IF(C'+r+'="CBQL",IF(D'+r+'>=6,INT(D'+r+'/6),IF(D'+r+'>1,1,0)),INT(D'+r+'/6))';
-  s1Rows.push({ht:21,cells:[
-   {v:idx+1,s:5},{v:it.unit,s:4},{v:it.group,s:5},{v:it.e,s:5},
+  let theoF,capF,monthCells,ltYearF,pmExpr;
+  if(it.isSummerRow){
+   theoF='D'+r+'/6';
+   capF='INT(D'+r+'/6)';
+   monthCells=it.months.map((v,mi)=>mi===5?{f:'INT(To_VP_Va_He!C14/6)',s:5}:mi===6?{f:'INT(To_VP_Va_He!D14/6)',s:5}:{v:0,s:5});
+   ltYearF='(To_VP_Va_He!C14+To_VP_Va_He!D14)/6';
+   pmExpr='(To_VP_Va_He!C14+To_VP_Va_He!D14)';
+  }else{
+   theoF=opts.vpAllowOne
+    ?'IF(C'+r+'="CBQL",IF(D'+r+'>=6,D'+r+'/6,IF(D'+r+'>1,1,0)),IF(AND(C'+r+'="NV",D'+r+'=5),1,D'+r+'/6))'
+    :'IF(C'+r+'="CBQL",IF(D'+r+'>=6,D'+r+'/6,IF(D'+r+'>1,1,0)),D'+r+'/6)';
+   capF=opts.vpAllowOne
+    ?'IF(C'+r+'="CBQL",IF(D'+r+'>=6,INT(D'+r+'/6),IF(D'+r+'>1,1,0)),IF(AND(C'+r+'="NV",D'+r+'=5),1,INT(D'+r+'/6)))'
+    :'IF(C'+r+'="CBQL",IF(D'+r+'>=6,INT(D'+r+'/6),IF(D'+r+'>1,1,0)),INT(D'+r+'/6))';
+   monthCells=it.group==='NV'
+    ?Array.from({length:12},(_,mi)=>({f:'To_VP_Va_He!'+epsColLetter_(3+mi)+'10',s:5}))
+    :it.months.map(v=>({v,s:5}));
+   ltYearF='F'+r+'*E'+r;
+   pmExpr='(D'+r+'*E'+r+')';
+  }
+  rows.push({ht:21,cells:[
+   {v:idx+1,s:5},{v:it.unit,s:4},{v:it.group,s:5},
+   it.isSummerRow?{f:'MAX(To_VP_Va_He!C14:D14)',s:5}:{v:it.e,s:5},
+   {v:it.activeMonths,s:5},
    {f:theoF,s:6},{f:capF,s:5},
-   ...it.months.map(v=>({v,s:5})),
-   {f:'SUM(G'+r+':R'+r+')',s:5},
-   {f:'E'+r+'*12',s:6},
-   {f:'T'+r+'-S'+r,s:6},
-   {f:'IF(D'+r+'>0,S'+r+'/(D'+r+'*12),0)',s:7},
-   {f:'IF((D'+r+'*12-S'+r+')>0,S'+r+'/(D'+r+'*12-S'+r+'),0)',s:7}
+   ...monthCells,
+   {f:'SUM(H'+r+':S'+r+')',s:5},
+   {f:ltYearF,s:6},
+   {f:'U'+r+'-T'+r,s:6},
+   {f:'IF('+pmExpr+'>0,T'+r+'/'+pmExpr+',0)',s:7},
+   {f:'IF(('+pmExpr+'-T'+r+')>0,T'+r+'/('+pmExpr+'-T'+r+'),0)',s:7}
   ]});
  });
- const lastDataRow=firstDataRow+activePlan.length-1;
- const gvRow=lastDataRow+1,totRow=lastDataRow+2,chkRow=lastDataRow+3;
+ const lastDataRow=firstDataRow+plan.length-1;
+ const hasSummerRow=plan.some(x=>x.isSummerRow);
+ const lastRegRow=hasSummerRow?(lastDataRow-1):lastDataRow;
+ const gvRow=lastDataRow+1,totRow=lastDataRow+2;
  const sumifRange='$C$'+firstDataRow+':$C$'+lastDataRow;
- if(activePlan.length){
-  const gvMonthCells=Array.from({length:12},(_,i)=>{const col=epsColLetter_(7+i);return {f:'SUMIF('+sumifRange+',"<>CBQL",'+col+firstDataRow+':'+col+lastDataRow+')',s:9};});
-  s1Rows.push({ht:22,cells:[
-   {v:'',s:8},{v:'Cộng GV + NV (áp dụng trần 20% HTTNV)',s:8},{v:'GV+NV',s:9},
-   {f:'SUMIF('+sumifRange+',"<>CBQL",D'+firstDataRow+':D'+lastDataRow+')',s:9},
-   {f:'SUMIF('+sumifRange+',"<>CBQL",E'+firstDataRow+':E'+lastDataRow+')',s:10},
-   {f:'SUMIF('+sumifRange+',"<>CBQL",F'+firstDataRow+':F'+lastDataRow+')',s:9},
+ if(plan.length){
+  const gvMonthCells=Array.from({length:12},(_,i)=>{const col=epsColLetter_(8+i);return {f:'SUMIF('+sumifRange+',"GV",'+col+firstDataRow+':'+col+lastDataRow+')'+(hasSummerRow?'+'+col+lastDataRow:''),s:9};});
+  const gvPmExpr='(D'+gvRow+'*'+(opts.gvSkipSummer?10:12)+(hasSummerRow?'+To_VP_Va_He!C14+To_VP_Va_He!D14':'')+')';
+  rows.push({ht:22,cells:[
+   {v:'',s:8},{v:'Cộng khối Giáo viên ('+(opts.gvSkipSummer?'10 tháng học + điều động hè':'12 tháng')+')',s:8},{v:'GV',s:9},
+   {f:'SUMIF('+sumifRange+',"GV",D'+firstDataRow+':D'+lastDataRow+')',s:9},
+   {v:opts.gvSkipSummer?10:12,s:9},
+   {f:'SUMIF('+sumifRange+',"GV",F'+firstDataRow+':F'+lastDataRow+')',s:10},
+   {f:'SUMIF('+sumifRange+',"GV",G'+firstDataRow+':G'+lastDataRow+')',s:9},
    ...gvMonthCells,
-   {f:'SUM(G'+gvRow+':R'+gvRow+')',s:9},
-   {f:'E'+gvRow+'*12',s:10},
-   {f:'T'+gvRow+'-S'+gvRow,s:10},
-   {f:'IF(D'+gvRow+'>0,S'+gvRow+'/(D'+gvRow+'*12),0)',s:11},
-   {f:'IF((D'+gvRow+'*12-S'+gvRow+')>0,S'+gvRow+'/(D'+gvRow+'*12-S'+gvRow+'),0)',s:11}
+   {f:'SUM(H'+gvRow+':S'+gvRow+')',s:9},
+   {f:'SUMIF('+sumifRange+',"GV",U'+firstDataRow+':U'+lastDataRow+')'+(hasSummerRow?'+U'+lastDataRow:''),s:10},
+   {f:'U'+gvRow+'-T'+gvRow,s:10},
+   {f:'IF('+gvPmExpr+'>0,T'+gvRow+'/'+gvPmExpr+',0)',s:11},
+   {f:'IF(('+gvPmExpr+'-T'+gvRow+')>0,T'+gvRow+'/('+gvPmExpr+'-T'+gvRow+'),0)',s:11}
   ]});
-  const totMonthCells=Array.from({length:12},(_,i)=>{const col=epsColLetter_(7+i);return {f:'SUM('+col+firstDataRow+':'+col+lastDataRow+')',s:9};});
-  s1Rows.push({ht:23,cells:[
-   {v:'',s:8},{v:'TỔNG TOÀN PHẠM VI (gồm CBQL nếu có)',s:8},{v:'ALL',s:9},
-   {f:'SUM(D'+firstDataRow+':D'+lastDataRow+')',s:9},
-   {f:'SUM(E'+firstDataRow+':E'+lastDataRow+')',s:10},
-   {f:'SUM(F'+firstDataRow+':F'+lastDataRow+')',s:9},
+  const totMonthCells=Array.from({length:12},(_,i)=>{const col=epsColLetter_(8+i);return {f:'SUM('+col+firstDataRow+':'+col+lastDataRow+')',s:9};});
+  const allPmExpr='(SUMPRODUCT(D'+firstDataRow+':D'+lastRegRow+',E'+firstDataRow+':E'+lastRegRow+')'+(hasSummerRow?'+To_VP_Va_He!C14+To_VP_Va_He!D14':'')+')';
+  rows.push({ht:23,cells:[
+   {v:'',s:8},{v:'TỔNG TOÀN PHẠM VI (BGH + GV + VP)',s:8},{v:'ALL',s:9},
+   {f:'SUM(D'+firstDataRow+':D'+lastRegRow+')',s:9},{v:'',s:9},
+   {f:'SUM(F'+firstDataRow+':F'+lastRegRow+')',s:10},{f:'SUM(G'+firstDataRow+':G'+lastRegRow+')',s:9},
    ...totMonthCells,
-   {f:'SUM(G'+totRow+':R'+totRow+')',s:9},
-   {f:'E'+totRow+'*12',s:10},
-   {f:'T'+totRow+'-S'+totRow,s:10},
-   {f:'IF(D'+totRow+'>0,S'+totRow+'/(D'+totRow+'*12),0)',s:11},
-   {f:'IF((D'+totRow+'*12-S'+totRow+')>0,S'+totRow+'/(D'+totRow+'*12-S'+totRow+'),0)',s:11}
+   {f:'SUM(H'+totRow+':S'+totRow+')',s:9},
+   {f:'SUM(U'+firstDataRow+':U'+lastDataRow+')',s:10},
+   {f:'U'+totRow+'-T'+totRow,s:10},
+   {f:'IF('+allPmExpr+'>0,T'+totRow+'/'+allPmExpr+',0)',s:11},
+   {f:'IF(('+allPmExpr+'-T'+totRow+')>0,T'+totRow+'/('+allPmExpr+'-T'+totRow+'),0)',s:11}
   ]});
-  const chkMonthCells=Array.from({length:12},(_,i)=>{const col=epsColLetter_(7+i);return {f:'IF('+col+gvRow+'*5<=(D'+gvRow+'-'+col+gvRow+'),"Đạt <=20%","Vượt 20%")',s:12};});
-  s1Rows.push({ht:22,cells:[
-   {v:'',s:15},{v:'Kiểm tra trần 20% GV+NV theo từng tháng',s:15},{v:'5X<=T',s:15},{v:'',s:15},{v:'',s:15},{v:'',s:15},
+  const chkMonthCells=Array.from({length:12},(_,i)=>{
+   const col=epsColLetter_(8+i);
+   const eRef=(opts.gvSkipSummer&&i===5)?'To_VP_Va_He!C14':(opts.gvSkipSummer&&i===6)?'To_VP_Va_He!D14':'D'+gvRow;
+   return {f:'IF('+eRef+'=0,"Nghỉ hè",IF('+col+gvRow+'*5<=('+eRef+'-'+col+gvRow+'),"Đạt","Vượt"))',s:12};
+  });
+  rows.push({ht:22,cells:[
+   {v:'',s:15},{v:'Kiểm tra trần 20% HTTNV khối GV theo từng tháng (5X <= T)',s:15},{v:'5X<=T',s:15},{v:'',s:15},{v:'',s:15},{v:'',s:15},{v:'',s:15},
    ...chkMonthCells,
-   {f:'IF(S'+gvRow+'*5<=(D'+gvRow+'*12-S'+gvRow+'),"Đạt cả năm","Vượt 20%")',s:12},
+   {f:'IF(T'+gvRow+'*5<=('+gvPmExpr+'-T'+gvRow+'),"Đạt cả năm","Vượt 20%")',s:12},
    {v:'',s:15},{v:'',s:15},{v:'',s:15},{v:'',s:15}
   ]});
  }
+ return {rows,lastDataRow,lastRegRow,hasSummerRow,gvRow,totRow};
+}
+function epsExport12MonthXlsx_(rows,mode,full,year,scopeTitle,filePrefix,headerStyleIdx=3,rawOpts){
+ const opts={...epsDefault12Opts_(),...(rawOpts||{})};
+ const y=String(year||'2027'),pol=epsPolicyForMonth(y+'-01');
+ const pa1Plan=epsPlan12MonthSchedule_(rows,'pool',full,opts);
+ const pa2Plan=epsPlan12MonthSchedule_(rows,'unit',full,opts);
+ const gvJune=Math.max(0,Number(opts.gvJune)||0),gvJuly=Math.max(0,Number(opts.gvJuly)||0);
+ const vpNote=opts.vpAllowOne?'Tổ VP 5 người: mở 1 suất/tháng (nhóm nhỏ 5 người)':'Tổ VP 5 người: giữ 0 theo INT(5/6)';
 
- // Sheet 2: SoSanh_2CheDo
- const s2Rows=[
-  {ht:24,cells:[{v:'SO SÁNH 2 CHẾ ĐỘ TÍNH 20% HTXSNV — NĂM '+y,s:1}]},
-  {ht:19,cells:[{v:'So sánh giữa áp trần 20% độc lập từng tổ và gộp 20% trên toàn bộ HTTNV (xoay vòng phần dư lũy kế qua 12 tháng).',s:2}]},
-  {ht:12,cells:[]},
-  {ht:32,cells:[
-   {v:'STT',s:hs},{v:'Tổ / Bộ phận',s:hs},{v:'Nhóm',s:hs},{v:'Nhân sự xét (E)',s:hs},{v:'Lý thuyết / tháng',s:hs},
-   {v:'Theo tổ: Trần / tháng',s:hs},{v:'Theo tổ: Tổng 12T',s:hs},{v:'Theo tổ: Dư lẻ / năm',s:hs},
-   {v:'Toàn bộ HTTNV: TB / tháng',s:14},{v:'Toàn bộ HTTNV: Tổng 12T',s:14},{v:'Chênh lệch (+ suất/năm)',s:14}
+ // Sheet 2 & 3: PA1 & PA2 full 12-month schedules
+ const pa1Built=epsBuildPaSheetRows_(
+  pa1Plan,
+  'PHƯƠNG ÁN 1: 20% TRÊN TOÀN BỘ HTTNV (XOAY VÒNG PHẦN DƯ) — NĂM '+y,
+  scopeTitle+' · Trần 20% HTTNV (5X <= T) trên toàn khối GV, xoay vòng phần dư · '+vpNote+' · '+pol.shortLabel,
+  y,3,opts
+ );
+ const pa2Built=epsBuildPaSheetRows_(
+  pa2Plan,
+  'PHƯƠNG ÁN 2: 20% ĐỘC LẬP THEO TỪNG TỔ / BỘ PHẬN (INT(E/6)) — NĂM '+y,
+  scopeTitle+' · Trần 20% HTTNV độc lập từng tổ / bộ phận · '+vpNote+' · '+pol.shortLabel,
+  y,14,opts
+ );
+
+ // Sheet 1: TongQuan_SoSanh_2PA (Side-by-side PA1 vs PA2 + NQ 134 coefficients + 4-Quarter comparison)
+ const s1Ref='PA1_ToanBo_HTTNV!',s2Ref='PA2_TheoTungTo!';
+ const cmpRows=[
+  {ht:24,cells:[{v:'TRƯỜNG THPT HÒA VANG — SO SÁNH 2 PHƯƠNG ÁN ĐỊNH MỨC 20% HTXSNV NĂM '+y,s:1}]},
+  {ht:19,cells:[{v:scopeTitle+' · PA1: 20% trên toàn bộ HTTNV  |  PA2: 20% độc lập từng tổ  |  '+pol.shortLabel,s:2}]},
+  {ht:19,cells:[{v:'GV tính '+(opts.gvSkipSummer?'10 tháng học (T06–T07 chỉ tính GV điều động ở Sheet To_VP_Va_He)':'12 tháng')+'; BGH & Tổ VP ('+opts.vpCount+' người) tính đủ 12 tháng. '+vpNote+'.',s:2}]},
+  {ht:34,cells:[
+   {v:'STT',s:14},{v:'Tổ / Bộ phận',s:14},{v:'Nhóm',s:14},{v:'Quân số',s:14},{v:'Số tháng',s:14},{v:'Lý thuyết năm',s:14},
+   {v:'PA1: Toàn bộ HTTNV',s:3},{v:'PA2: Theo từng tổ',s:14},{v:'Chênh (PA1−PA2)',s:14},
+   {v:'PA1: Hệ số NQ134',s:3},{v:'PA1: % Quỹ / 0,8',s:3},{v:'PA2: Hệ số NQ134',s:14},{v:'PA2: % Quỹ / 0,8',s:14}
   ]}
  ];
- activePlan.forEach((it,idx)=>{
-  const r=5+idx,uIt=unitPlan[idx],pIt=poolPlan[idx];
-  s2Rows.push({ht:21,cells:[
-   {v:idx+1,s:5},{v:it.unit,s:4},{v:it.group,s:5},
-   {f:'KeHoach_12Thang_20pct!D'+r,s:5},
-   {f:'KeHoach_12Thang_20pct!E'+r,s:6},
-   {f:'KeHoach_12Thang_20pct!F'+r,s:5},
-   {v:uIt.sum12,s:5},
-   {f:'E'+r+'*12-G'+r,s:6},
-   {f:'J'+r+'/12',s:6},
-   {v:pIt.sum12,s:5},
-   {f:'J'+r+'-G'+r,s:5}
+ pa1Plan.forEach((it,idx)=>{
+  const r=5+idx;
+  const pmF=it.isSummerRow?'(To_VP_Va_He!$C$14+To_VP_Va_He!$D$14)':'(D'+r+'*E'+r+')';
+  cmpRows.push({ht:21,cells:[
+   {v:idx+1,s:5},{f:s1Ref+'B'+r,s:4},{f:s1Ref+'C'+r,s:5},{f:s1Ref+'D'+r,s:5},{f:s1Ref+'E'+r,s:5},{f:s1Ref+'U'+r,s:6},
+   {f:s1Ref+'T'+r,s:5},{f:s2Ref+'T'+r,s:5},{f:'G'+r+'-H'+r,s:5},
+   {f:'G'+r+'*0.7+('+pmF+'-G'+r+')*0.5',s:6},{f:'IF('+pmF+'>0,J'+r+'/('+pmF+'*0.8),0)',s:7},
+   {f:'H'+r+'*0.7+('+pmF+'-H'+r+')*0.5',s:6},{f:'IF('+pmF+'>0,L'+r+'/('+pmF+'*0.8),0)',s:7}
   ]});
  });
- if(activePlan.length){
-  const rEnd=4+activePlan.length,tR=rEnd+1;
-  s2Rows.push({ht:23,cells:[
-   {v:'',s:8},{v:'CỘNG TOÀN PHẠM VI',s:8},{v:'',s:9},
-   {f:'SUM(D5:D'+rEnd+')',s:9},{f:'SUM(E5:E'+rEnd+')',s:10},
-   {f:'SUM(F5:F'+rEnd+')',s:9},{f:'SUM(G5:G'+rEnd+')',s:9},{f:'SUM(H5:H'+rEnd+')',s:10},
-   {f:'SUM(I5:I'+rEnd+')',s:10},{f:'SUM(J5:J'+rEnd+')',s:9},{f:'SUM(K5:K'+rEnd+')',s:9}
+ if(pa1Plan.length){
+  const rEnd=pa1Built.lastDataRow,rRegEnd=pa1Built.lastRegRow,gvR=pa1Built.gvRow,totR=pa1Built.totRow;
+  const gvPm='(D'+gvR+'*'+(opts.gvSkipSummer?10:12)+(pa1Built.hasSummerRow?'+To_VP_Va_He!$C$14+To_VP_Va_He!$D$14':'')+')';
+  cmpRows.push({ht:22,cells:[
+   {v:'',s:15},{v:'Cộng khối Giáo viên',s:15},{v:'GV',s:15},{f:s1Ref+'D'+gvR,s:9},{v:opts.gvSkipSummer?10:12,s:9},{f:s1Ref+'U'+gvR,s:10},
+   {f:s1Ref+'T'+gvR,s:9},{f:s2Ref+'T'+gvR,s:9},{f:'G'+gvR+'-H'+gvR,s:9},
+   {f:'G'+gvR+'*0.7+('+gvPm+'-G'+gvR+')*0.5',s:10},{f:'IF('+gvPm+'>0,J'+gvR+'/('+gvPm+'*0.8),0)',s:11},
+   {f:'H'+gvR+'*0.7+('+gvPm+'-H'+gvR+')*0.5',s:10},{f:'IF('+gvPm+'>0,L'+gvR+'/('+gvPm+'*0.8),0)',s:11}
+  ]});
+  const allPm='(SUMPRODUCT(D5:D'+rRegEnd+',E5:E'+rRegEnd+')'+(pa1Built.hasSummerRow?'+To_VP_Va_He!$C$14+To_VP_Va_He!$D$14':'')+')';
+  cmpRows.push({ht:24,cells:[
+   {v:'',s:8},{v:'TỔNG TOÀN PHẠM VI NĂM '+y,s:8},{v:'ALL',s:9},{f:'SUM(D5:D'+rRegEnd+')',s:9},{v:'',s:9},{f:'SUM(F5:F'+rEnd+')',s:10},
+   {f:'SUM(G5:G'+rEnd+')',s:9},{f:'SUM(H5:H'+rEnd+')',s:9},{f:'G'+totR+'-H'+totR,s:9},
+   {f:'SUM(J5:J'+rEnd+')',s:10},{f:'IF('+allPm+'>0,J'+totR+'/('+allPm+'*0.8),0)',s:11},
+   {f:'SUM(L5:L'+rEnd+')',s:10},{f:'IF('+allPm+'>0,L'+totR+'/('+allPm+'*0.8),0)',s:11}
+  ]});
+  cmpRows.push({ht:12,cells:[]});
+  cmpRows.push({ht:22,cells:[{v:'TỔNG HỢP 4 QUÝ NĂM '+y+' (ĐỐI CHIẾU PA1 vs PA2)',s:15}]});
+  cmpRows.push({ht:28,cells:[
+   {v:'Quý',s:14},{v:'Các tháng',s:14},{v:'PA1: Tổng XS',s:3},{v:'PA2: Tổng XS',s:14},{v:'Chênh (PA1−PA2)',s:14},
+   {v:'PA1: GV (XS)',s:3},{v:'PA2: GV (XS)',s:14},{v:'Ghi chú',s:14}
+  ]});
+  const qStart=cmpRows.length+1;
+  [['Quý I','T01–T03','H','J','3 tháng học đủ'],['Quý II','T04–T06','K','M',opts.gvSkipSummer?'T06 GV nghỉ hè (chỉ tính GV điều động)':'3 tháng đủ'],['Quý III','T07–T09','N','P',opts.gvSkipSummer?'T07 GV nghỉ hè (chỉ tính GV điều động)':'3 tháng đủ'],['Quý IV','T10–T12','Q','S','3 tháng học đủ']].forEach(([qn,md,c1,c2,nt],qi)=>{
+   const qr=qStart+qi;
+   cmpRows.push({ht:21,cells:[
+    {v:qn,s:4},{v:md,s:5},{f:'SUM('+s1Ref+c1+totR+':'+c2+totR+')',s:5},{f:'SUM('+s2Ref+c1+totR+':'+c2+totR+')',s:5},{f:'C'+qr+'-D'+qr,s:5},
+    {f:'SUM('+s1Ref+c1+gvR+':'+c2+gvR+')',s:5},{f:'SUM('+s2Ref+c1+gvR+':'+c2+gvR+')',s:5},{v:nt,s:4}
+   ]});
+  });
+  const qEnd=qStart+3,qTot=qEnd+1;
+  cmpRows.push({ht:23,cells:[
+   {v:'Cả năm '+y,s:8},{v:'T01–T12',s:9},{f:'SUM(C'+qStart+':C'+qEnd+')',s:9},{f:'SUM(D'+qStart+':D'+qEnd+')',s:9},{f:'C'+qTot+'-D'+qTot,s:9},
+   {f:'SUM(F'+qStart+':F'+qEnd+')',s:9},{f:'SUM(G'+qStart+':G'+qEnd+')',s:9},{v:'Hệ số tham khảo NQ 134: XS=0,7; Tốt=0,5; HT=0,3 (official: false)',s:8}
   ]});
  }
 
- // Sheet 3: TongHop_Quy_NQ134
- const isNQ134=Number(y)>=2027&&Number(y)<=2029;
- const s3Rows=[
-  {ht:24,cells:[{v:'TỔNG HỢP 4 QUÝ & HỆ SỐ THAM KHẢO '+pol.label.toUpperCase()+' — NĂM '+y,s:1}]},
-  {ht:19,cells:[{v:isNQ134?'Tham chiếu Điều 3–4 Nghị quyết 134/2026/NQ-HĐND (HTXSNV = 0,7; HTTNV = 0,5; HTNV = 0,3 lần lương/người/tháng; trần quỹ 0,8 lần quỹ lương cơ bản). Số liệu mô phỏng giả định số còn lại đạt HTTNV.':'Năm '+y+' thuộc giai đoạn chuyển tiếp NQ 52/2025/NQ-HĐND; hệ số 0,7/0,5/0,3 bên dưới chỉ dùng đối chiếu tham khảo cho lộ trình từ 01/01/2027.',s:2}]},
-  {ht:12,cells:[]},
-  {ht:32,cells:[
-   {v:'STT',s:14},{v:'Tổ / Bộ phận',s:14},{v:'Nhóm',s:14},{v:'Nhân sự xét (E)',s:14},
-   {v:'Quý I (XS)',s:14},{v:'Quý II (XS)',s:14},{v:'Quý III (XS)',s:14},{v:'Quý IV (XS)',s:14},
-   {v:'Cả năm (lượt XS)',s:14},{v:'Cả năm (lượt Tốt)',s:14},
-   {v:'Tổng hệ số NQ134 (*)',s:14},{v:'% Quỹ / Trần 0,8',s:14}
-  ]}
+ // Sheet 4: To_VP_Va_He (5 VP members 12-month rotation + summer mobilized GV inputs)
+ const vpSchedule=[
+  [1,0,0,0,0,1,0,0,0,0,1,0],
+  [0,1,0,0,0,0,1,0,0,0,0,1],
+  [0,0,1,0,0,0,0,1,0,0,0,0],
+  [0,0,0,1,0,0,0,0,1,0,0,0],
+  [0,0,0,0,1,0,0,0,0,1,0,0]
  ];
- activePlan.forEach((it,idx)=>{
-  const r=5+idx,shRef='KeHoach_12Thang_20pct!';
-  s3Rows.push({ht:21,cells:[
-   {v:idx+1,s:5},{v:it.unit,s:4},{v:it.group,s:5},{f:shRef+'D'+r,s:5},
-   {f:'SUM('+shRef+'G'+r+':I'+r+')',s:5},
-   {f:'SUM('+shRef+'J'+r+':L'+r+')',s:5},
-   {f:'SUM('+shRef+'M'+r+':O'+r+')',s:5},
-   {f:'SUM('+shRef+'P'+r+':R'+r+')',s:5},
-   {f:'SUM(E'+r+':H'+r+')',s:5},
-   {f:'D'+r+'*12-I'+r,s:5},
-   {f:'I'+r+'*0.7+J'+r+'*0.5',s:6},
-   {f:'IF(D'+r+'>0,K'+r+'/(D'+r+'*12*0.8),0)',s:7}
+ const s4Rows=[
+  {ht:24,cells:[{v:'TỔ VĂN PHÒNG (5 NGƯỜI · 12 THÁNG) & GV ĐIỀU ĐỘNG HÈ T06–T07 — NĂM '+y,s:1}]},
+  {ht:19,cells:[{v:'Mọi thay đổi ở bảng Tổ VP (hàng 5–9) hoặc số GV điều động hè (ô C14, D14) tự động cập nhật đồng bộ sang cả PA1, PA2 và Bảng So sánh.',s:2}]},
+  {ht:12,cells:[]},
+  {ht:28,cells:[{v:'STT',s:3},{v:'Họ và tên (Tổ Văn phòng)',s:3},...Array.from({length:12},(_,i)=>({v:'T'+String(i+1).padStart(2,'0'),s:3})),{v:'Tổng XS',s:3},{v:'Hệ số NQ134',s:3}]}
+ ];
+ EPS_VP_NAMES_5_.forEach((name,idx)=>{
+  const r=5+idx;
+  s4Rows.push({ht:21,cells:[
+   {v:idx+1,s:5},{v:name,s:4},
+   ...vpSchedule[idx].map(v=>({v:opts.vpAllowOne?v:0,s:5})),
+   {f:'SUM(C'+r+':N'+r+')',s:5},{f:'O'+r+'*0.7+(12-O'+r+')*0.5',s:6}
   ]});
  });
- if(activePlan.length){
-  const rEnd=4+activePlan.length,tR=rEnd+1;
-  s3Rows.push({ht:23,cells:[
-   {v:'',s:8},{v:'CỘNG TOÀN PHẠM VI',s:8},{v:'',s:9},{f:'SUM(D5:D'+rEnd+')',s:9},
-   {f:'SUM(E5:E'+rEnd+')',s:9},{f:'SUM(F5:F'+rEnd+')',s:9},{f:'SUM(G5:G'+rEnd+')',s:9},{f:'SUM(H5:H'+rEnd+')',s:9},
-   {f:'SUM(I5:I'+rEnd+')',s:9},{f:'SUM(J5:J'+rEnd+')',s:9},
-   {f:'SUM(K5:K'+rEnd+')',s:10},{f:'IF(D'+tR+'>0,K'+tR+'/(D'+tR+'*12*0.8),0)',s:11}
-  ]});
- }
- s3Rows.push({ht:12,cells:[]});
- s3Rows.push({ht:19,cells:[{v:'(*) Lưu ý: Hệ số tham khảo giả định toàn bộ phần còn lại đạt HTTNV (0,5) và chưa trừ trường hợp kiêm nhiệm/nghỉ không lương/ngoại lệ. Không dùng làm bảng chi trả chính thức.',s:2}]});
+ // Row 10: VP Total (linked from PA1 & PA2!)
+ s4Rows.push({ht:22,cells:[
+  {v:'',s:8},{v:'Cộng Tổ Văn phòng (5 người · 12 tháng)',s:8},
+  ...Array.from({length:12},(_,i)=>{const cl=epsColLetter_(3+i);return {f:'SUM('+cl+'5:'+cl+'9)',s:9};}),
+  {f:'SUM(O5:O9)',s:9},{f:'SUM(P5:P9)',s:10}
+ ]});
+ s4Rows.push({ht:12,cells:[]});
+ s4Rows.push({ht:22,cells:[{v:'B. NHẬP SỐ GV ĐƯỢC ĐIỀU ĐỘNG HÈ (COI THI, CHẤM THI, TUYỂN SINH, CÔNG TÁC)',s:15}]});
+ s4Rows.push({ht:26,cells:[{v:'STT',s:14},{v:'Chỉ tiêu tháng hè (GV)',s:14},{v:'Tháng 06/'+y,s:14},{v:'Tháng 07/'+y,s:14},{v:'Tổng 2 tháng',s:14},{v:'Ghi chú',s:14}]});
+ // Row 14 -> C14 (gvJune), D14 (gvJuly)
+ s4Rows.push({ht:23,cells:[{v:1,s:5},{v:'Số GV được điều động thực tế (sửa trực tiếp ô C14, D14)',s:4},{v:gvJune,s:5},{v:gvJuly,s:5},{f:'C14+D14',s:5},{v:'Mặc định 0 (GV nghỉ hè). Nhập số GV đi coi/chấm thi hoặc công tác.',s:4}]});
+ s4Rows.push({ht:22,cells:[{v:2,s:5},{v:'Trần HTXSNV tháng hè theo 20% HTTNV — INT(E/6)',s:4},{f:'INT(C14/6)',s:5},{f:'INT(D14/6)',s:5},{f:'C15+D15',s:5},{v:'Tự động cập nhật vào dòng GV điều động hè ở cả PA1, PA2 và So sánh.',s:4}]});
 
  const blob=epsBuildXlsxBlob_([
-  {name:'KeHoach_12Thang_20pct',freezeRow:4,widths:[6,28,9,13,13,13,...Array(12).fill(9.5),12,13,13,12,13],merges:['A1:W1','A2:W2','A3:W3'],rows:s1Rows},
-  {name:'SoSanh_2CheDo',freezeRow:4,widths:[6,28,9,14,14,15,15,15,16,16,16],merges:['A1:K1','A2:K2'],rows:s2Rows},
-  {name:'TongHop_Quy_NQ134',freezeRow:4,widths:[6,28,9,14,11,11,11,11,14,14,18,15],merges:['A1:L1','A2:L2'],rows:s3Rows}
+  {name:'TongQuan_SoSanh_2PA',freezeRow:4,widths:[6,32,9,10,10,13,15,15,13,15,13,15,13],merges:['A1:M1','A2:M2','A3:M3'],rows:cmpRows},
+  {name:'PA1_ToanBo_HTTNV',freezeRow:4,widths:[6,30,9,12,10,13,12,...Array(12).fill(9),11,13,12,12,13],merges:['A1:X1','A2:X2','A3:X3'],rows:pa1Built.rows},
+  {name:'PA2_TheoTungTo',freezeRow:4,widths:[6,30,9,12,10,13,12,...Array(12).fill(9),11,13,12,12,13],merges:['A1:X1','A2:X2','A3:X3'],rows:pa2Built.rows},
+  {name:'To_VP_Va_He',freezeRow:4,widths:[6,36,11,11,11,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,8.5,12,14],merges:['A1:P1','A2:P2','A12:F12'],rows:s4Rows}
  ]);
  const url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download=filePrefix+'_12THANG_20PCT_'+mode.toUpperCase()+'_'+y+'.xlsx';
+ a.href=url;a.download=filePrefix+'_12THANG_2PA_'+y+'.xlsx';
  document.body.append(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
-function epsRender12MonthPreview_(container,rows,mode,full,year){
+function epsRender12MonthPreview_(container,rows,mode,full,year,opts,onChange){
  container.replaceChildren();
- const plan=epsPlan12MonthSchedule_(rows,mode,full),y=String(year||'2027');
- const modeLabel=mode==='pool'?'20% trên toàn bộ HTTNV (xoay vòng phần dư)':'20% theo từng tổ độc lập';
- container.append(el('p','Mô phỏng 12 tháng năm '+y+' theo chế độ: '+modeLabel+'. Chuyển chế độ ở trên để xem lại phân bổ hoặc bấm Xuất Excel 12 tháng (.xlsx) để tải bảng có công thức tự tính và tổng hợp 4 quý.','workspace-note'));
+ const cfg={...epsDefault12Opts_(),...(opts||{})},y=String(year||'2027');
+ const bar=el('div','','eps-annual-config');
+ const mkNum=(lbl,val,min,max,cb)=>{
+  const l=el('label',lbl),inp=document.createElement('input');
+  inp.type='number';inp.min=String(min);inp.max=String(max);inp.step='1';inp.value=String(val);
+  inp.onchange=()=>{const v=Math.max(min,Math.min(max,Math.floor(Number(inp.value)||0)));cb(v);onChange();};
+  l.append(inp);bar.append(l);
+ };
+ mkNum('Tổ VP (12T):',cfg.vpCount,0,20,v=>{opts.vpCount=v;});
+ const sumLbl=el('label','GV nghỉ hè T06–T07'),sumChk=document.createElement('input');
+ sumChk.type='checkbox';sumChk.checked=!!cfg.gvSkipSummer;
+ sumChk.onchange=()=>{opts.gvSkipSummer=sumChk.checked;onChange();};
+ sumLbl.prepend(sumChk);bar.append(sumLbl);
+ if(cfg.gvSkipSummer){
+  mkNum('GV điều động T06:',cfg.gvJune,0,100,v=>{opts.gvJune=v;});
+  mkNum('GV điều động T07:',cfg.gvJuly,0,100,v=>{opts.gvJuly=v;});
+ }
+ if(cfg.vpCount===5){
+  const vpLbl=el('label','VP 5 người:'),vpSel=document.createElement('select');
+  [['1','Mở 1 suất/T (20% của 5)'],['0','Giữ 0 theo ⌊5/6⌋']].forEach(([v,t])=>{const o=el('option',t);o.value=v;vpSel.append(o);});
+  vpSel.value=cfg.vpAllowOne?'1':'0';
+  vpSel.onchange=()=>{opts.vpAllowOne=vpSel.value==='1';onChange();};
+  vpLbl.append(vpSel);bar.append(vpLbl);
+ }
+ container.append(bar);
+
+ const plan1=epsPlan12MonthSchedule_(rows,'pool',full,cfg);
+ const plan2=epsPlan12MonthSchedule_(rows,'unit',full,cfg);
+ const plan=mode==='pool'?plan1:plan2;
+ const tot1=plan1.reduce((s,x)=>s+x.sum12,0),tot2=plan2.reduce((s,x)=>s+x.sum12,0);
+ const gv1=plan1.filter(x=>x.group==='GV'||x.isSummerRow).reduce((s,x)=>s+x.sum12,0);
+ const gv2=plan2.filter(x=>x.group==='GV'||x.isSummerRow).reduce((s,x)=>s+x.sum12,0);
+
+ // 2-PA quick comparison strip
+ const strip=el('div','','eps-2pa-strip');
+ const k1=el('div','','eps-2pa-kpi'+(mode==='pool'?' is-active':''));
+ k1.append(el('span','Phương án 1 · 20% toàn bộ HTTNV'),el('strong',tot1+' suất/năm (GV: '+gv1+')'));
+ const k2=el('div','','eps-2pa-kpi is-pa2'+(mode==='unit'?' is-active':''));
+ k2.append(el('span','Phương án 2 · 20% theo từng tổ'),el('strong',tot2+' suất/năm (GV: '+gv2+')'));
+ const k3=el('div','','eps-2pa-kpi');
+ k3.append(el('span','Chênh lệch (PA1 − PA2)'),el('strong',(tot1>=tot2?'+':'')+(tot1-tot2)+' suất/năm'));
+ strip.append(k1,k2,k3);
+ container.append(strip);
+
+ const modeLabel=mode==='pool'?'PA1 — 20% trên toàn bộ HTTNV (xoay vòng phần dư)':'PA2 — 20% độc lập theo từng tổ';
+ container.append(el('p','Đang xem: '+modeLabel+'. Tổ VP ('+cfg.vpCount+' người: '+EPS_VP_NAMES_5_.join(', ')+') & BGH tính đủ 12 tháng; 7 tổ GV tính '+(cfg.gvSkipSummer?'10 tháng học (T06–T07 chỉ tính GV điều động)':'12 tháng')+'. Bấm Xuất Excel sẽ tải file gồm ĐỦ CẢ 2 PA + So sánh 4 quý NQ 134.','workspace-note'));
+
  const wrap=el('div','','nq-table-wrap'),t=el('table','','nq-table eps-annual-table'),h=el('thead'),hr=el('tr'),b=el('tbody'),f=el('tfoot'),fr=el('tr');
- ['Tổ / Bộ phận','E','LT/T',...Array.from({length:12},(_,i)=>'T'+String(i+1).padStart(2,'0')),'Tổng 12T','Dư 12T'].forEach(x=>hr.append(el('th',x)));
+ ['Tổ / Bộ phận','E','Tháng','LT/T',...Array.from({length:12},(_,i)=>'T'+String(i+1).padStart(2,'0')),'Tổng năm','Dư'].forEach((x,idx)=>{
+  const th=el('th',x);if(cfg.gvSkipSummer&&(idx===9||idx===10))th.classList.add('is-summer');hr.append(th);
+ });
  h.append(hr);t.append(h,b,f);
  const colSums=Array(12).fill(0);let sumE=0,sumLT=0,sum12=0,sumRem=0;
  plan.forEach(it=>{
   const tr=el('tr'),rem=it.theo12-it.sum12;
-  sumE+=it.e;sumLT+=it.theo;sum12+=it.sum12;sumRem+=rem;
+  if(it.isSummerRow)tr.classList.add('is-summer-row');
+  if(!it.isSummerRow){sumE+=it.e;sumLT+=it.theoPerMonth;}
+  sum12+=it.sum12;sumRem+=rem;
   it.months.forEach((v,i)=>{colSums[i]+=v;});
-  [it.unit,it.e,it.theo.toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2}),...it.months,it.sum12,rem.toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})].forEach(v=>tr.append(el('td',String(v))));
+  const cells=[it.unit,it.e,it.activeMonths+'T',it.theoPerMonth.toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2}),...it.months,it.sum12,rem.toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})];
+  cells.forEach((v,idx)=>{
+   const td=el('td',String(v));
+   if(cfg.gvSkipSummer&&(idx===9||idx===10)&&it.group==='GV')td.classList.add('is-summer');
+   tr.append(td);
+  });
   b.append(tr);
  });
- ['Cộng ('+y+')',sumE,sumLT.toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2}),...colSums,sum12,sumRem.toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})].forEach(v=>fr.append(el('td',String(v))));
+ ['Cộng ('+y+')',sumE,'',sumLT.toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2}),...colSums,sum12,sumRem.toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})].forEach(v=>fr.append(el('td',String(v))));
  f.append(fr);wrap.append(t);container.append(wrap);
 }
 
@@ -1918,7 +2092,7 @@ function epsRenderNq52(panel,v,month){
  renderNqTables();
  panel.append(el('p','(*) Kịch bản tất cả VC/CC đạt từ HTTNV trở lên: trần tham khảo = ⌊N/6⌋. Có thể chuyển đổi giữa 2 chế độ đối chiếu (theo toàn bộ HTTNV hoặc theo từng tổ). Hồ sơ CBQL và ngoại lệ xử lý riêng theo thẩm quyền; không phải kết luận vi phạm chính thức.','workspace-note'));
  const controls=el('div','','workspace-actions'),csv=el('button','Xuất tháng CSV','ghost'),print=el('button','In / lưu PDF','ghost');csv.type=print.type='button';
- const nq12Group=el('div','','eps-export-group'),nq12Label=el('label','Kế hoạch 12T VC/CC:'),nq12Year=document.createElement('select'),nq12Btn=el('button','Xuất Excel 12 tháng 20% VC/CC (.xlsx)','ghost eps-btn-accent');
+ const nq12Group=el('div','','eps-export-group'),nq12Label=el('label','Kế hoạch 12T VC/CC:'),nq12Year=document.createElement('select'),nq12Btn=el('button','Xuất Excel 12 tháng – 2 PA VC/CC (.xlsx)','ghost eps-btn-accent');
  nq12Btn.type='button';nq12Year.setAttribute('aria-label','Chọn năm xuất bảng 12 tháng 20% VC/CC');
  const nqDefYear=month>='2026-12'?'2027':month.slice(0,4);
  ['2026','2027','2028','2029'].forEach(y=>{const o=el('option','Năm '+y);o.value=y;nq12Year.append(o);});
@@ -1930,17 +2104,18 @@ function epsRenderNq52(panel,v,month){
   const gInfo=isCBQL?'CBQL':(u.unit==='Văn phòng'?'NV':'GV');
   return {unit:u.unit,n:u.included,h:0,k:0,isCBQL,primaryGroup:gInfo};
  });
+ const nqAnnualOpts=epsDefault12Opts_();
  const nqAnnualDetails=el('details','','eps-annual-details'),nqAnnualSum=el('summary',''),nqAnnualBody=el('div','');
  nqAnnualDetails.id='epsAnnual12Policy';
  nqAnnualDetails.open=true;
  nqAnnualDetails.append(nqAnnualSum,nqAnnualBody);
  function refreshNqAnnual(){
-  nqAnnualSum.textContent='Bảng 12 tháng định mức 20% VC/CC theo tổ — Năm '+nq12Year.value+' (01/'+nq12Year.value+' – 12/'+nq12Year.value+')';
-  if(nqAnnualDetails.open)epsRender12MonthPreview_(nqAnnualBody,nqRowsFor12,nqMode,m.scope==='SCHOOL',nq12Year.value);
+  nqAnnualSum.textContent='Bảng 12 tháng định mức 20% VC/CC theo tổ — Năm '+nq12Year.value+' (GV 10 tháng · BGH & VP 5 người 12 tháng)';
+  if(nqAnnualDetails.open)epsRender12MonthPreview_(nqAnnualBody,nqRowsFor12,nqMode,m.scope==='SCHOOL',nq12Year.value,nqAnnualOpts,refreshNqAnnual);
  }
  nqAnnualDetails.ontoggle=refreshNqAnnual;
  nq12Year.onchange=refreshNqAnnual;
- nq12Btn.onclick=()=>epsExport12MonthXlsx_(nqRowsFor12,nqMode,m.scope==='SCHOOL',nq12Year.value,'Đối chiếu VC/CC ('+epsPolicyForMonth(nq12Year.value+'-01').label+')','EPS_VCCC',14);
+ nq12Btn.onclick=()=>epsExport12MonthXlsx_(nqRowsFor12,nqMode,m.scope==='SCHOOL',nq12Year.value,'Đối chiếu VC/CC ('+epsPolicyForMonth(nq12Year.value+'-01').label+')','EPS_VCCC',14,nqAnnualOpts);
  panel.append(nqAnnualDetails);refreshNqAnnual();
  csv.onclick=()=>{const safe=v=>{let s=String(v??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const modeTag=nqMode==='pool'?'20% trên toàn bộ HTTNV':'20% theo từng tổ';const lines=[['EPS | '+_pol.label+' | ĐỐI CHIẾU DỰ KIẾN | '+month+' | '+modeTag],[note],['Chưa khớp tài khoản',missing,'Tài khoản chưa khớp danh mục',m.unmatchedActive,'Xung đột',total.conflicts],headers,...unitRows,[],groupHeaders,...groupRows];const blob=new Blob(['\ufeff'+lines.map(r=>r.map(safe).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='EPS_'+_pol.code+'_'+nqMode.toUpperCase()+'_'+month+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  print.onclick=async()=>{const w=window.open('','_blank');if(!w){await epsAlert('Vui lòng cho phép mở cửa sổ in.');return;}w.opener=null;const d=w.document;d.title='EPS | '+_pol.label+' '+month;const s=d.createElement('style');s.textContent='@page{size:A4 landscape;margin:10mm}body{font:11px Arial;color:#172d49}table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #aaa;padding:6px}th{background:#E8EFF6}h1{font-size:17px}';d.head.append(s);const h=d.createElement('h1');h.textContent='EPS | '+_pol.label+' – ĐỐI CHIẾU DỰ KIẾN '+month+' ('+(nqMode==='pool'?'20% trên toàn bộ HTTNV':'20% theo từng tổ')+')';const n=d.createElement('p');n.textContent=note;d.body.append(h,n,d.importNode(mainTable,true),d.importNode(gt,true));w.focus();w.print();};
@@ -2099,7 +2274,7 @@ function epsPlanningWorkspace(summary,month,user){
  const controls=el('div','','workspace-actions');
  const applyModeBtn=el('button','Áp dụng trần chế độ đang chọn','ghost eps-btn-accent'),baseline=el('button','Đặt 100% HTTNV','ghost'),exportBtn=el('button','Xuất tháng CSV','ghost');
  for(const b of [applyModeBtn,baseline,exportBtn])b.type='button';
- const exp12Group=el('div','','eps-export-group'),exp12Label=el('label','Kế hoạch 12T:'),exp12Year=document.createElement('select'),export12Btn=el('button','Xuất Excel 12 tháng 20% (.xlsx)','ghost eps-btn-accent');
+ const exp12Group=el('div','','eps-export-group'),exp12Label=el('label','Kế hoạch 12T:'),exp12Year=document.createElement('select'),export12Btn=el('button','Xuất Excel 12 tháng – 2 PA (.xlsx)','ghost eps-btn-accent');
  export12Btn.type='button';exp12Year.setAttribute('aria-label','Chọn năm xuất bảng 12 tháng 20%');
  const defaultPlanYear=month>='2026-12'?'2027':month.slice(0,4);
  ['2026','2027','2028','2029'].forEach(y=>{const o=el('option','Năm '+y);o.value=y;exp12Year.append(o);});
@@ -2237,17 +2412,18 @@ function epsPlanningWorkspace(summary,month,user){
   const lines=[['EPS | ĐÁNH GIÁ NỘI BỘ | '+label+' | '+modeLabel],[note],[p.modern?'Danh mục nội bộ':'Phạm vi cũ, chưa đủ nhân sự'],headers,...exportRows];
   const blob=new Blob(['\ufeff'+lines.map(r=>r.map(esc).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='EPS_NOI-BO_'+quotaMode.toUpperCase()+'_'+month+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
+ const annualOpts=epsDefault12Opts_();
  const annualDetails=el('details','','eps-annual-details'),annualSummary=el('summary',''),annualBody=el('div','');
  annualDetails.id='epsAnnual12Internal';
  annualDetails.open=true;
  annualDetails.append(annualSummary,annualBody);
  function refreshAnnualPreview(){
-  annualSummary.textContent='Bảng 12 tháng định mức 20% theo tổ — Năm '+exp12Year.value+' (01/'+exp12Year.value+' – 12/'+exp12Year.value+')';
-  if(annualDetails.open)epsRender12MonthPreview_(annualBody,rows,quotaMode,p.full,exp12Year.value);
+  annualSummary.textContent='Bảng 12 tháng định mức 20% theo tổ — Năm '+exp12Year.value+' (GV 10 tháng · BGH & VP 5 người 12 tháng)';
+  if(annualDetails.open)epsRender12MonthPreview_(annualBody,rows,quotaMode,p.full,exp12Year.value,annualOpts,refreshAnnualPreview);
  }
  annualDetails.ontoggle=refreshAnnualPreview;
  exp12Year.onchange=refreshAnnualPreview;
- const runExport12=()=>epsExport12MonthXlsx_(rows,quotaMode,p.full,exp12Year.value,'Đánh giá nội bộ EPS','EPS_NOI-BO',3);
+ const runExport12=()=>epsExport12MonthXlsx_(rows,quotaMode,p.full,exp12Year.value,'Đánh giá nội bộ EPS','EPS_NOI-BO',3,annualOpts);
  export12Btn.onclick=runExport12;
  window.__epsExport12Internal=runExport12;
  // refreshAnnualPreview is called inside update()
@@ -2315,7 +2491,7 @@ function epsProposalWorkspace(summary,month){
  const print=el('button','In / lưu PDF','ghost');print.type='button';print.onclick=async()=>{
   const w=window.open('','_blank');if(!w){await epsAlert('Vui lòng cho phép mở cửa sổ in.');return;}w.opener=null;const d=w.document;d.title='EPS | '+label;const style=d.createElement('style');style.textContent='@page{size:A4 landscape;margin:10mm}body{font:12px Arial;color:#163b38}h1{font-size:18px}p{line-height:1.4}table{border-collapse:collapse;width:100%}th,td{border:1px solid #aaa;padding:5px;text-align:right}th{background:#e2f0ec}td:first-child,th:first-child{text-align:left}tr:last-child{font-weight:bold}';d.head.append(style);const h=d.createElement('h1');h.textContent='EPS | BẢNG TỔNG HỢP ĐỀ XUẤT – '+label;const n=d.createElement('p');n.textContent=note;d.body.append(h,n,d.importNode(table,true));w.focus();w.print();
  };
- const exp12Shortcut=el('button','Xuất Excel 12 tháng 20% (.xlsx)','ghost eps-btn-accent');exp12Shortcut.type='button';exp12Shortcut.onclick=()=>{if(typeof window.__epsExport12Internal==='function'){window.__epsExport12Internal();return;}const fallbackRows=model.units.map(u=>({unit:u.unit,n:u.active,h:0,k:0,isCBQL:u.unit==='Ban Giám hiệu',primaryGroup:u.unit==='Văn phòng'?'NV':'GV'}));epsExport12MonthXlsx_(fallbackRows,'pool',true,month>='2026-12'?'2027':month.slice(0,4),'Đánh giá nội bộ EPS','EPS_NOI-BO',3);};const jump12=el('button','Xem bảng 12 tháng 20% ↑','ghost');jump12.type='button';jump12.onclick=()=>{const target=document.getElementById('epsAnnual12Internal');if(target){target.open=true;target.scrollIntoView({behavior:'smooth',block:'start'});}};controls.append(csv,print,exp12Shortcut,jump12);card.append(controls);
+ const exp12Shortcut=el('button','Xuất Excel 12 tháng – 2 PA (.xlsx)','ghost eps-btn-accent');exp12Shortcut.type='button';exp12Shortcut.onclick=()=>{if(typeof window.__epsExport12Internal==='function'){window.__epsExport12Internal();return;}const fallbackRows=model.units.map(u=>({unit:u.unit,n:u.active,h:0,k:0,isCBQL:u.unit==='Ban Giám hiệu',primaryGroup:u.unit==='Văn phòng'?'NV':'GV'}));epsExport12MonthXlsx_(fallbackRows,'pool',true,month>='2026-12'?'2027':month.slice(0,4),'Đánh giá nội bộ EPS','EPS_NOI-BO',3);};const jump12=el('button','Xem bảng 12 tháng 20% ↑','ghost');jump12.type='button';jump12.onclick=()=>{const target=document.getElementById('epsAnnual12Internal');if(target){target.open=true;target.scrollIntoView({behavior:'smooth',block:'start'});}};controls.append(csv,print,exp12Shortcut,jump12);card.append(controls);
  return model;
 }
 function epsPilotProposalSummary(info,month){
