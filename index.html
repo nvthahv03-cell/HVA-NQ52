@@ -740,6 +740,22 @@ dialog#epsDialog::backdrop{background:rgba(15,38,36,.45);backdrop-filter:blur(2p
  #app .hv27 .hv-choice-grid{grid-template-columns:1fr}
  #app .hv27 .hvtools button{flex:1 1 140px}
 }
+
+/* Role-specific workspaces: same EPS identity, clearly separated workflows. */
+#app[data-workspace=admin] .hero h1{color:#104d54}
+#app[data-workspace=admin] .workbench-sidebar{border-top:3px solid #0f766e}
+#app[data-workspace=admin] .scope-options button[data-gate=admin][aria-pressed=true]{background:#0f766e;color:#fff;border-color:#0f766e}
+#app .eps-manager-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:4px 0 20px}
+#app .eps-manager-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px;min-height:148px;padding:17px;text-align:left;border:1px solid #cce4df;border-radius:12px;background:#fff;color:#163b45;box-shadow:0 2px 8px rgba(20,63,63,.035);cursor:pointer}
+#app .eps-manager-card:hover{border-color:#0f766e;background:#f1faf7}
+#app .eps-manager-card strong{font-size:17px;line-height:1.35}
+#app .eps-manager-desc{font-size:14px;line-height:1.45;color:#526d73;font-weight:400}
+#app .eps-manager-action{margin-top:auto;color:#0f766e;font-weight:700;font-size:13px}
+#app .eps-manager-main{background:#e9f7f3;border-color:#9acdc3}
+#app .eps-manager-card:focus-visible{outline:2px solid #0f766e;outline-offset:3px}
+#app .eps-manager-own{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;background:#f4f7fa;border-radius:9px;border:1px solid #dce5ed;font-size:14px}
+@media(max-width:620px){#app .eps-manager-grid{grid-template-columns:1fr;gap:10px}#app .eps-manager-card{min-height:116px;padding:14px}#app .eps-manager-own .btn{min-height:44px;width:100%}}
+
 </style><style>
 #app #workspaceBody .nq-table-wrap,#app #workspaceBody .hvscroll{min-width:0;max-width:100%;overflow-x:auto}
 @media(max-width:820px){
@@ -786,8 +802,8 @@ dialog#epsDialog::backdrop{background:rgba(15,38,36,.45);backdrop-filter:blur(2p
 </section>
 <div id="app" hidden inert>
 <header class="hva-pro-header"><div class="hva-pro-header-inner"><div class="hva-pro-brand"><img class="hva-school-logo" src="./assets/logo-hoavang.png" alt="Logo Trường THPT Hòa Vang" width="104" height="104"><div class="hva-pro-brandtext"><div class="hva-pro-kicker">TRƯỜNG THPT HÒA VANG</div><div class="hva-pro-school"><span style="color:#0F766E">EPS</span></div><div class="hva-pro-slogan">Quản trị nhiệm vụ – Minh chứng – Đánh giá – Phát triển đội ngũ</div></div></div><nav class="header-nav" aria-label="Điều hướng chính EPS"><button type="button" id="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z"/></svg>Trang chủ</button><button type="button" id="personal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Cá nhân</button><button type="button" id="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6l2 2h8v13H4z"/><path d="M8 12h8M8 16h8"/></svg>Hồ sơ</button><button type="button" id="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>Về EPS</button></nav><div class="header-tools"><span class="version" id="portalVersion">V1 · Xem trước</span><button type="button" class="fullscreen-btn" id="appFullscreen" data-fullscreen aria-label="Toàn màn hình" title="Toàn màn hình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg><span class="fullscreen-text">Toàn màn hình</span></button></div></div></header>
-<main class="shell"><div class="page-context"><section class="hero"><h1>Quản lý và đánh giá nhiệm vụ hằng tháng</h1><p>Trường THPT Hòa Vang</p></section><div class="user-card"><div class="user-avatar" aria-hidden="true">◉</div><div><div class="user-name" id="currentName">Chưa đăng nhập</div><div class="muted" id="currentUnit">Xem trước giao diện, không sử dụng danh tính thật</div></div><div class="actions"><button type="button" class="btn" id="returnLogin">Đổi TK / Về đăng nhập</button></div></div></div>
-<div class="context-row"><div class="scope-bar" aria-label="Nhóm nghiệp vụ EPS"><div class="scope-options"><button type="button" data-gate="all">Tất cả</button><button type="button" data-gate="admin">Quản lý – đánh giá</button><button type="button" data-gate="work">Tự báo cáo – đánh giá</button></div></div><div class="toolbar"><div class="eps-period-picker" role="group" aria-labelledby="monthLabel"><span id="monthLabel" class="eps-period-title">Kỳ đánh giá (xem trước)</span><div class="eps-period-fields"><label>Tháng<select id="epsMonthChoice" aria-label="Chọn tháng đánh giá"></select></label><label>Năm<select id="epsYearChoice" aria-label="Chọn năm đánh giá"></select></label><label id="epsOtherYearLabel" hidden>Năm khác<input id="epsOtherYear" type="number" min="1000" max="9999" step="1" inputmode="numeric" placeholder="2027"></label><button class="btn primary" id="epsApplyPeriod" type="button">Xem kỳ</button></div><span id="epsPeriodStatus" class="eps-period-status" role="status"></span><input id="month" type="month" hidden></div><label id="roleLabel">Nhóm giao diện minh họa<select id="role"><option value="all">Tất cả</option><option value="gv">Giáo viên</option><option value="nv">Nhân viên</option><option value="tt">Tổ trưởng</option><option value="bgh">Cán bộ quản lý</option></select></label></div></div>
+<main class="shell"><div class="page-context"><section class="hero"><h1 id="portalHeading">Quản lý và đánh giá nhiệm vụ hằng tháng</h1><p id="portalSubheading">Trường THPT Hòa Vang</p></section><div class="user-card"><div class="user-avatar" aria-hidden="true">◉</div><div><div class="user-name" id="currentName">Chưa đăng nhập</div><div class="muted" id="currentUnit">Xem trước giao diện, không sử dụng danh tính thật</div></div><div class="actions"><button type="button" class="btn" id="returnLogin">Đổi TK / Về đăng nhập</button></div></div></div>
+<div class="context-row"><div class="scope-bar" id="epsScopeBar" aria-label="Không gian làm việc EPS"><div class="scope-options"><button type="button" data-gate="all">Tất cả</button><button type="button" data-gate="admin">Quản lý – đánh giá</button><button type="button" data-gate="work">Tự báo cáo – đánh giá</button></div></div><div class="toolbar"><div class="eps-period-picker" role="group" aria-labelledby="monthLabel"><span id="monthLabel" class="eps-period-title">Kỳ đánh giá (xem trước)</span><div class="eps-period-fields"><label>Tháng<select id="epsMonthChoice" aria-label="Chọn tháng đánh giá"></select></label><label>Năm<select id="epsYearChoice" aria-label="Chọn năm đánh giá"></select></label><label id="epsOtherYearLabel" hidden>Năm khác<input id="epsOtherYear" type="number" min="1000" max="9999" step="1" inputmode="numeric" placeholder="2027"></label><button class="btn primary" id="epsApplyPeriod" type="button">Xem kỳ</button></div><span id="epsPeriodStatus" class="eps-period-status" role="status"></span><input id="month" type="month" hidden></div><label id="roleLabel">Nhóm giao diện minh họa<select id="role"><option value="all">Tất cả</option><option value="gv">Giáo viên</option><option value="nv">Nhân viên</option><option value="tt">Tổ trưởng</option><option value="bgh">Cán bộ quản lý</option></select></label></div></div>
 <div class="notice eps-acceptance-status" id="epsAcceptanceStatus"><span id="backendPreviewStatus" role="status">Đang kiểm tra kết nối Backend…</span><span class="eps-acceptance-label">Đang nghiệm thu nghiệp vụ · Chưa công bố kết quả chính thức</span></div>
 <section id="catalog" class="workbench"><aside class="workbench-sidebar" aria-label="Danh mục nghiệp vụ"><div class="portal-section-title" id="catalogTitle">PHÂN HỆ NGHIỆP VỤ</div><div id="modules" class="module-menu"></div></aside><section class="workbench-main" aria-label="Nội dung nghiệp vụ"><div class="workbench-head"><div><span id="workspaceCode" class="portal-code"></span><h2 id="workspaceTitle">Không gian nghiệp vụ</h2><p id="workspaceDesc" class="muted"></p></div><button type="button" class="btn" id="refreshModule" hidden>Tải lại</button></div><div id="workspaceStatus" role="status" aria-live="polite"></div><div id="workspaceBody"></div></section></section></main>
 </div>
@@ -796,13 +812,14 @@ dialog#epsDialog::backdrop{background:rgba(15,38,36,.45);backdrop-filter:blur(2p
 <script>
 'use strict';
 const modules=[
+['00','Bảng điều hành','Truy cập nhanh các nghiệp vụ quản lý trong phạm vi được phân quyền','admin',['tt','bgh'],['Bảng điều hành dẫn đến các chức năng quản lý hiện có.']],
 ['01','Giao nhiệm vụ','Kế hoạch và sản phẩm đầu tháng','admin',['tt','bgh'],['Giao nhiệm vụ theo vị trí việc làm, sản phẩm và thời hạn.']],
 ['02','Nhiệm vụ của tôi','Tiếp nhận, thực hiện và theo dõi','work',['gv','nv','tt','bgh'],['Nhận nhiệm vụ và cập nhật tiến độ.']],
 ['03','Tự báo cáo','Kiểm tra kết quả và minh chứng trong tháng','work',['gv','nv','tt','bgh'],['Kế thừa nhiệm vụ đã giao; bổ sung kết quả và minh chứng.']],
 ['04','Tự đánh giá','Thực hiện theo 4 bước: kiểm tra nhiệm vụ, tự chấm, nhận xét và kiểm tra hồ sơ','work',['gv','nv','tt','bgh'],['Công thức chính thức chỉ mở sau khi được xác nhận.']],
 ['05','Rà soát – Đề xuất','TTCM hoặc người quản lý có thẩm quyền','admin',['tt','bgh'],['Giữ riêng nội dung tự đánh giá và nhận xét của người quản lý.']],
 ['06','Cuộc họp','Tập thể lãnh đạo, quản lý xem xét và đề xuất','admin',['tt','bgh'],['Hiệu trưởng quyết định kết quả thuộc thẩm quyền; hồ sơ của Hiệu trưởng do cấp có thẩm quyền xem xét.']],
-['07','Kết quả đánh giá','Hiệu trưởng quyết định theo thẩm quyền','both',['gv','nv','tt','bgh'],['Lưu riêng đề xuất và kết quả được quyết định.']],
+['07','Kết quả đánh giá của tôi','Tra cứu hồ sơ và kết quả đánh giá cá nhân','work',['gv','nv','tt','bgh'],['Lưu riêng đề xuất và kết quả được quyết định.']],
 ['08','Hồ sơ – Lưu trữ','Tra cứu kết quả đánh giá theo kỳ','both',['gv','nv','tt','bgh'],['Tra cứu hồ sơ, dữ liệu lịch sử và báo cáo theo phạm vi quyền.']]
 ];
 const $=id=>document.getElementById(id);let gate='all';
@@ -941,13 +958,68 @@ function epsPolicyForMonth(month){
   };
 }
 
-function visibleModules(){const role=$('role').value;return modules.filter(m=>(gate==='all'||m[3]==='both'||m[3]===gate)&&(role==='all'||m[4].includes(role)));}
+function epsRoleForUser(u){
+ if(!u)return 'all';
+ return u.roles.includes('BGH')?'bgh':u.roles.some(r=>['TTCM','TTVP'].includes(r))?'tt':u.group==='NV'?'nv':'gv';
+}
+function epsPortalRole(){return session?.user?epsRoleForUser(session.user):$('role').value;}
+function epsManagerRole(role){return role==='bgh'||role==='tt';}
+function epsDefaultRoute(role){return epsManagerRole(role)?{gate:'admin',module:'00'}:role==='all'?{gate:'all',module:'02'}:{gate:'work',module:'02'};}
+function epsModuleLabel(m,role){
+ if(m[0]==='00')return role==='bgh'?'Bảng điều hành BGH':role==='tt'?'Bảng quản lý tổ / bộ phận':m[1];
+ if(m[0]==='05'&&role==='bgh')return 'Điều hành kế hoạch – Rà soát';
+ if(m[0]==='08'&&epsManagerRole(role))return 'Tra cứu hồ sơ theo quyền';
+ return m[1];
+}
+function epsVisibleFor(role,currentGate){
+ return modules.filter(m=>{
+  if(role!=='all'&&!m[4].includes(role))return false;
+  if(m[0]==='08'&&epsManagerRole(role))return currentGate==='admin'||currentGate==='all';
+  return currentGate==='all'||m[3]==='both'||m[3]===currentGate;
+ });
+}
+function visibleModules(){return epsVisibleFor(epsPortalRole(),gate);}
+function epsResetRoute(role){
+ const route=epsDefaultRoute(role);gate=route.gate;selectedModule=route.module;
+}
+function epsConfigurePortal(){
+ const role=epsPortalRole(),manager=epsManagerRole(role),previewAll=!session&&role==='all';
+ const all=document.querySelector('[data-gate="all"]'),admin=document.querySelector('[data-gate="admin"]'),work=document.querySelector('[data-gate="work"]');
+ all.hidden=!previewAll;admin.hidden=!(manager||previewAll);work.hidden=false;
+ admin.textContent=role==='bgh'?'Điều hành BGH':role==='tt'?'Quản lý tổ / bộ phận':'Quản lý – đánh giá';
+ work.textContent=manager?'Công việc cá nhân':'Tự báo cáo – đánh giá';
+ $('epsScopeBar').hidden=!(manager||previewAll);
+ if(!manager&&!previewAll)gate='work';else if(manager&&gate==='all')gate='admin';
+ const personal=gate==='work',prefix=role==='bgh'?'Ban Giám hiệu':role==='tt'?'Tổ trưởng / Trưởng bộ phận':role==='nv'?'Nhân viên':role==='gv'?'Giáo viên':'EPS';
+ $('portalHeading').textContent=manager?(personal?'Công việc cá nhân – '+prefix:role==='bgh'?'Điều hành và quản lý đánh giá — Ban Giám hiệu':'Quản lý tổ / bộ phận'):(role==='all'?'Quản lý và đánh giá nhiệm vụ hằng tháng':'Công việc và đánh giá cá nhân — '+prefix);
+ $('portalSubheading').textContent='Trường THPT Hòa Vang';
+ $('app').dataset.workspace=manager&&!personal?'admin':'work';
+}
+function epsNavigateModule(id,nextGate){
+ const role=epsPortalRole(),allowed=epsVisibleFor(role,nextGate);
+ if(!allowed.some(m=>m[0]===id))return;
+ gate=nextGate;selectedModule=id;render();
+}
 function render(){
-  document.querySelectorAll('[data-gate]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gate===gate||gate==='all'&&b.dataset.gate==='work'&&document.querySelector('[data-gate="all"]').hidden)));
-  const items=visibleModules();if(!items.some(m=>m[0]===selectedModule))selectedModule=items[0]?.[0]||null;
-  $('catalogTitle').textContent=gate==='admin'?'QUẢN LÝ – ĐÁNH GIÁ':gate==='work'?'TỰ BÁO CÁO – ĐÁNH GIÁ':'PHÂN HỆ NGHIỆP VỤ';
-  $('modules').replaceChildren(...items.map(m=>{const b=el('button','','module-button');b.type='button';b.setAttribute('aria-current',String(m[0]===selectedModule));b.classList.add('module-no-code');b.append(el('span',m[1],'module-label'),el('span','›','module-arrow'));b.onclick=()=>{selectedModule=m[0];render();};return b;}));
-  loadModule();
+ epsConfigurePortal();
+ const role=epsPortalRole();
+ document.querySelectorAll('[data-gate]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gate===gate)));
+ const items=visibleModules();if(!items.some(m=>m[0]===selectedModule))selectedModule=items[0]?.[0]||null;
+ $('catalogTitle').textContent=gate==='admin'?(role==='bgh'?'ĐIỀU HÀNH BGH':'QUẢN LÝ TỔ / BỘ PHẬN'):gate==='work'?'CÔNG VIỆC CÁ NHÂN':'PHÂN HỆ NGHIỆP VỤ';
+ $('modules').replaceChildren(...items.map(m=>{const b=el('button','','module-button');b.type='button';b.setAttribute('aria-current',String(m[0]===selectedModule));b.classList.add('module-no-code');b.append(el('span',epsModuleLabel(m,role),'module-label'),el('span','›','module-arrow'));b.onclick=()=>{selectedModule=m[0];render();};return b;}));
+ loadModule();
+}
+function epsManagementHome(){
+ const role=epsPortalRole();if(!epsManagerRole(role)&&role!=='all'){workspaceNote('Không gian điều hành không thuộc phạm vi tài khoản.');return;}
+ const target=$('workspaceBody'),body=el('div','','eps-manager-home'),grid=el('div','','eps-manager-grid');
+ const links=role==='bgh'?[['05','Điều hành kế hoạch và chính sách','Mô phỏng 2027, rà soát hồ sơ và đề xuất xếp loại theo kỳ'],['01','Giao nhiệm vụ','Phân công và theo dõi nhiệm vụ trong phạm vi quyền'],['06','Cuộc họp đánh giá','Xem thông tin các cuộc họp thuộc phạm vi quyền'],['08','Tra cứu hồ sơ','Đối chiếu dữ liệu lịch sử theo tháng, quý, năm và phạm vi quyền']]:[['05','Rà soát và đề xuất','Rà soát hồ sơ và đề xuất trong phạm vi quản lý'],['01','Giao nhiệm vụ','Phân công và theo dõi nhiệm vụ của tổ / bộ phận'],['06','Cuộc họp đánh giá','Tra cứu các cuộc họp trong phạm vi quyền'],['08','Tra cứu hồ sơ','Xem hồ sơ trong phạm vi được phân quyền']];
+ for(const [id,title,desc] of links){if(!epsVisibleFor(role,'admin').some(m=>m[0]===id))continue;
+  const b=el('button','','eps-manager-card'+(id==='05'?' eps-manager-main':''));b.type='button';b.append(el('strong',title),el('span',desc,'eps-manager-desc'),el('span','Mở nghiệp vụ ›','eps-manager-action'));b.onclick=()=>epsNavigateModule(id,'admin');grid.append(b);
+ }
+ body.append(grid);
+ const own=el('div','','eps-manager-own');own.append(el('span','Cần tự báo cáo hoặc tự đánh giá?'));const b=el('button','Mở công việc cá nhân','btn');b.type='button';b.onclick=()=>epsNavigateModule('02','work');own.append(b);body.append(own);
+ if(!session)body.append(el('p','Xem trước giao diện, không tải dữ liệu cá nhân.','workspace-note'));
+ target.append(body);
 }
 function workspaceNote(t){$('workspaceBody').append(el('p',t,'workspace-note'));}
 function recordCard(title){const card=el('article','','workspace-record');card.append(el('h3',title));$('workspaceBody').append(card);return card;}
@@ -2716,8 +2788,9 @@ function epsClearDataCache(month=''){
 async function loadModule(message='',forceRefresh=false){
   if(activeModuleAbort){try{activeModuleAbort.abort();}catch(_){}activeModuleAbort=null;}
   const request=++moduleRequest,id=selectedModule,m=modules.find(x=>x[0]===id),u=session?.user,token=session?.token,month=$('month').value;
-  $('workspaceCode').textContent='';$('workspaceCode').hidden=true;$('workspaceTitle').textContent=m?m[1]:'Không gian nghiệp vụ';$('workspaceDesc').textContent=m?m[2]:'';$('workspaceBody').replaceChildren();window.__epsExport12Internal=null;$('workspaceStatus').textContent='';$('workspaceStatus').classList.remove('is-loading');$('refreshModule').hidden=!m||!token||id==='08'&&!!u&&u.roles.some(x=>['BGH','DECIDER','TTCM','TTVP'].includes(x));$('refreshModule').textContent=id==='08'?'Tra cứu':'Tải lại';
-  if(!m){workspaceNote('Chọn nhóm nghiệp vụ để làm việc.');return;}
+  $('workspaceCode').textContent='';$('workspaceCode').hidden=true;$('workspaceTitle').textContent=m?epsModuleLabel(m,epsPortalRole()):'Không gian nghiệp vụ';$('workspaceDesc').textContent=m?m[2]:'';$('workspaceBody').replaceChildren();window.__epsExport12Internal=null;$('workspaceStatus').textContent='';$('workspaceStatus').classList.remove('is-loading');$('refreshModule').hidden=!m||!token||id==='08'&&!!u&&u.roles.some(x=>['BGH','DECIDER','TTCM','TTVP'].includes(x));$('refreshModule').textContent=id==='08'?'Tra cứu':'Tải lại';
+  if(!m||!visibleModules().some(x=>x[0]===id)){workspaceNote('Chọn nhóm nghiệp vụ trong phạm vi tài khoản để làm việc.');return;}
+  if(id==='00'){$('refreshModule').hidden=true;epsManagementHome();return;}
   if(!token){m[5].forEach(t=>workspaceNote(t));workspaceNote('Đăng nhập bằng tài khoản đã được cấp để kết nối dữ liệu.');return;}
   if(forceRefresh)epsClearDataCache();
   const modCtrl=new AbortController();activeModuleAbort=modCtrl;
@@ -2913,12 +2986,8 @@ function clearLogin(){
   $('authHelp').textContent='';
 }
 function enterPortal(){
-  const u=session?.user, role=u?(u.roles.includes('BGH')?'bgh':u.roles.some(r=>['TTCM','TTVP'].includes(r))?'tt':u.group==='NV'?'nv':'gv'):'all';
-  gate='all';selectedModule='02';$('role').value=role;$('roleLabel').hidden=!!u;$('role').disabled=!!u;
-  const adminHidden=!!u&&!['bgh','tt'].includes(role);
-  document.querySelector('[data-gate="admin"]').hidden=adminHidden;
-  document.querySelector('[data-gate="all"]').hidden=adminHidden;
-  if(adminHidden)gate='work';
+  const u=session?.user,role=epsRoleForUser(u);
+  $('role').value=role;$('roleLabel').hidden=!!u;$('role').disabled=!!u;epsResetRoute(role);
   $('portalVersion').textContent=u?(session.authMode==='EPS_PERSONNEL'?'V1 · EPS':'V1 · Thử nghiệm'):'V1 · Xem trước';
   $('monthLabel').textContent=u?'Kỳ đánh giá':'Kỳ đánh giá (xem trước)';
   $('returnLogin').textContent=u?'Đăng xuất':'Đổi TK / Về đăng nhập';
@@ -2999,7 +3068,7 @@ async function exitPreview(){
 }
 $('preview').onclick=()=>{if(!session&&!busy)enterPortal();};
 $('returnLogin').onclick=exitPreview;
-const d=new Date();$('month').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');$('role').onchange=render;
+const d=new Date();$('month').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');$('role').onchange=()=>{if(!session){epsResetRoute(epsPortalRole());render();}};
 function epsInitPeriodPicker(){
  const month=$('epsMonthChoice'),year=$('epsYearChoice'),other=$('epsOtherYear'),otherLabel=$('epsOtherYearLabel'),apply=$('epsApplyPeriod'),status=$('epsPeriodStatus'),canonical=$('month');
  const [startYear,startMonth]=canonical.value.split('-');
@@ -3024,10 +3093,10 @@ function epsInitPeriodPicker(){
  update();
 }
 epsInitPeriodPicker();
-document.querySelectorAll('[data-gate]').forEach(b=>b.onclick=()=>{gate=b.dataset.gate;render();$('catalog').scrollIntoView({block:'start'})});
-$('home').onclick=()=>{gate=document.querySelector('[data-gate="all"]').hidden?'work':'all';if(!session)$('role').value='all';selectedModule='02';render();window.scrollTo(0,0)};
+document.querySelectorAll('[data-gate]').forEach(b=>b.onclick=()=>{if(b.hidden)return;const next=b.dataset.gate,role=epsPortalRole();if(next==='admin'&&!epsManagerRole(role)&&role!=='all')return;gate=next;selectedModule=next==='admin'?'00':'02';render();$('catalog').scrollIntoView({block:'start'});});
+$('home').onclick=()=>{epsResetRoute(epsPortalRole());render();window.scrollTo(0,0)};
 $('personal').onclick=()=>{if(session){showChange();return;}show('Cá nhân','Tài khoản và bảo mật',['Đổi tài khoản: trở về màn hình đăng nhập.','Đổi mật khẩu: bắt buộc ở lần đăng nhập đầu; sau khi đổi đăng nhập trực tiếp bằng mật khẩu cá nhân.','Quên mật khẩu: liên hệ quản trị viên EPS của nhà trường để đặt lại.','Chế độ xem trước không xác thực; không nhập mật khẩu thật.']);};
-$('history').onclick=()=>{gate='all';selectedModule='08';render();$('catalog').scrollIntoView({block:'start'});};
+$('history').onclick=()=>{const role=epsPortalRole();epsNavigateModule('08',epsManagerRole(role)?'admin':role==='all'?'all':'work');$('catalog').scrollIntoView({block:'start'});};
 $('about').onclick=()=>show('Về EPS','Employee Performance System – Nền tảng web của Trường THPT Hòa Vang',['Chủ nhiệm dự án: TS. Nguyễn Văn Thà.','Quản trị và đánh giá hiệu quả công việc; hỗ trợ đối chiếu chính sách theo từng giai đoạn (NQ 52 và NQ 134/2026/NQ-HĐND).','EPS xác thực độc lập bằng danh mục nhân sự của nhà trường.']);
 epsHydrateBackendCaps();
 setLoginControls();
