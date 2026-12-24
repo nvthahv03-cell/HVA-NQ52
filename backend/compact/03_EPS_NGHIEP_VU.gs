@@ -549,3 +549,47 @@ function epsHistoryPeoplePeriod_(u,p){
  })})).sort((a,b)=>a.id===self?-1:b.id===self?1:a.unit.localeCompare(b.unit,'vi')||a.name.localeCompare(b.name,'vi'));
  return {start,end,people,official:false,source:'IMPORTED_UNVERIFIED'};
 }
+
+// BGH only. Called under the existing doPost lock. Each save appends a revision.
+// Only person IDs and monthly planning exceptions are retained, never evidence.
+function epsPlanStore27_(u,p,write){
+ if(!nqHas_(u,'BGH'))nqError_('FORBIDDEN');
+ const users=nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&['GV','NV','CBQL'].includes(String(t.group)));
+ const ids=new Map(users.map(t=>[String(t.id),t]));
+ if(!users.length||ids.size!==users.length||ids.has(''))nqError_('CONFIG_REQUIRED');
+ const roster=nqDigest_(JSON.stringify(users.map(t=>[String(t.id),String(t.group),String(t.unit)]).sort((a,b)=>a[0].localeCompare(b[0]))));
+ const book=nqBook_(),name='EPS_PLAN_2027',cols=['revision','at','by','roster','plan'];
+ let sh=book.getSheetByName(name);
+ if(sh&&(!sh.getLastRow()||sh.getRange(1,1,1,5).getDisplayValues()[0].join('|')!==cols.join('|')))nqError_('SCHEMA_MISMATCH');
+ const last=sh&&sh.getLastRow()>1?sh.getRange(sh.getLastRow(),1,1,5).getDisplayValues()[0]:null;
+ const revision=last?last[0]:'';
+ if(!write){
+  const members=users.filter(t=>t.group!=='CBQL'&&nqCanManageTarget_(u,t)).map(t=>({id:String(t.id),unit:String(t.unit),name:String(t.name),group:String(t.group)}));
+  const counts=new Map();
+  users.forEach(t=>{
+   const group=String(t.group),unit=group==='CBQL'?'Ban Giám hiệu':String(t.unit),k=JSON.stringify([group,unit]);
+   if(!counts.has(k))counts.set(k,{group,unit,active:0});counts.get(k).active++;
+  });
+  return {members,population:{scope:'SCHOOL',official:false,groups:[...counts.values()]},revision,roster,at:last?last[1]:'',changed:!!last&&last[3]!==roster,plan:last?JSON.parse(last[4]):null,official:false};
+ }
+ if(p.revision!==revision||p.roster!==roster)nqError_('INVALID_STATE');
+ const v=p.plan;
+ if(!v||!['unit','pool'].includes(v.mode)||!Array.isArray(v.entries)||v.entries.length>ids.size)nqError_('INVALID_INPUT');
+ const seen=new Set(),entries=v.entries.map(item=>{
+  if(!Array.isArray(item)||item.length!==2||typeof item[0]!=='string'||typeof item[1]!=='string'||!/^[0-4]{12}$/.test(item[1]))nqError_('INVALID_INPUT');
+  const [id,codes]=item,t=ids.get(id);
+  if(!t||seen.has(id)||!nqCanManageTarget_(u,t)||!['GV','NV'].includes(String(t.group)))nqError_('FORBIDDEN');
+  seen.add(id);
+  for(let m=0;m<12;m++){
+   const summer=t.group==='GV'&&(m===5||m===6);
+   if((codes[m]==='2'||codes[m]==='4')&&!summer||codes[m]==='3'&&summer)nqError_('INVALID_INPUT');
+  }
+  return [id,codes];
+ });
+ const json=JSON.stringify({mode:v.mode,entries});
+ if(json.length>44000)nqError_('REPORT_TOO_LARGE');
+ if(!sh){sh=book.insertSheet(name);sh.getRange(1,1,1,5).setValues([cols]);sh.setFrozenRows(1);}
+ const next=Utilities.getUuid(),at=nqNow_(),rg=sh.getRange(sh.getLastRow()+1,1,1,5);
+ rg.setNumberFormats([cols.map(()=> '@')]);rg.setValues([[next,at,String(u.id),roster,json].map(nqCell_)]);
+ return {revision:next,at,roster,official:false};
+}
