@@ -60,33 +60,38 @@ export function scenarioRows(units,changes,options={}) {
   })};
  });
 }
-export function openPolicySimulator(host,{units,changes,el,groups,build,call,context}) {
+export function openPolicySimulator(host,{units,changes,el,groups,build,call,context,initialMonth=0}) {
  host.replaceChildren();
  const add=(p,tag,txt='',cls='')=>{const n=el(tag,String(txt),cls);p.append(n);return n};
- const section=add(host,'details','','hvpolicy');add(section,'summary','Mô phỏng đa chế độ • EPS 2027');
- add(section,'p','Chỉ mô phỏng số lượt dự kiến, không phải căn cứ xếp loại hoặc chỉ tiêu chính thức. Không lưu lên máy chủ. Tất cả chế độ, kể cả cộng dồn và ngoại lệ dưới 5, cần đối chiếu hướng dẫn có thẩm quyền.');
- const form=add(section,'div','','hvgrid');
+ const section=add(host,'details','','hvpolicy hv-simulator');add(section,'summary','So sánh phương án đánh giá • Năm 2027');
+ add(section,'p','Chọn phương án, tính số lượt dự kiến rồi xem từng tháng hoặc cả năm. Kết quả chỉ để tham khảo; không phải xếp loại chính thức.','hv-subtle');
+ const form=add(section,'div','','hvgrid hv-choice-grid');
  const select=(p,label,values,initial)=>{const s=add(add(p,'label',label),'select');s.setAttribute('aria-label',label);values.forEach(([v,t])=>add(s,'option',t).value=v);s.value=initial;return s};
- const rate=add(add(form,'label','Tỷ lệ (%)'),'input');rate.type='number';rate.min='0';rate.max='100';rate.step='1';rate.value='20';
- const den=select(form,'Mẫu số',[['good','XS / Tốt'],['top','XS / (XS + Tốt)']],'good');
- const scope=select(form,'Phạm vi xem chi tiết',SCOPES.map(k=>[k,SCENARIO_LABELS[k]]),'unit');
- const method=select(form,'Xử lý phần dư',METHODS.map(k=>[k,SCENARIO_LABELS[k]]),'monthly');
- const small=select(form,'Nhóm dưới 5 người',[['pending','Chờ hướng dẫn • giữ trần thường'],['strict','Theo công thức thông thường'],['trial','Giả định tối thiểu 1 XS']],'pending');
- const summer=select(form,'Tháng 6, 7 đối với GV',[['assigned','Chỉ điều động hè'],['skip','Không xét'],['all','Giả định xét cả GV theo danh mục']],'assigned');
+ const names={unit:'Từng tổ/bộ phận',group:'Nhóm nhiệm vụ tương đồng',school:'Toàn trường (giả định)',monthly:'Tính riêng từng tháng',carry:'Cộng phần lẻ qua tháng'};
+ const options=SCOPES.flatMap(s=>METHODS.map(m=>[s+'|'+m,names[s]+' — '+names[m]]));
+ const year=add(add(form,'label','Năm mô phỏng'),'input');year.value='2027';year.readOnly=true;
+ const scenario=select(form,'Phương án muốn xem',options.map(([v,t])=>[v,t]),'unit|monthly');
+ const view=select(form,'Kỳ xem kết quả',[['year','Cả năm 2027'],...Array.from({length:12},(_,i)=>[String(i),'Tháng '+String(i+1).padStart(2,'0')+'/2027'])],String(Math.min(11,Math.max(0,initialMonth))));
+ const rate=add(add(form,'label','Tỷ lệ hoàn thành xuất sắc (%)'),'input');rate.type='number';rate.min='0';rate.max='100';rate.step='1';rate.value='20';
+ const extra=add(section,'details','','hv-settings');add(extra,'summary','Thiết lập nâng cao (nhóm nhỏ, mẫu số, tháng hè)');
+ const settings=add(extra,'div','','hvgrid');
+ const den=select(settings,'Cách tính tỷ lệ',[['good','Xuất sắc / Hoàn thành tốt'],['top','Xuất sắc / (Xuất sắc + Tốt)']],'good');
+ const small=select(settings,'Nhóm dưới 5 người',[['pending','Chờ hướng dẫn • giữ trần thường'],['strict','Theo công thức thông thường'],['trial','Giả định tối thiểu 1 XS']],'pending');
+ const summer=select(settings,'Tháng 6, 7 đối với GV',[['assigned','Chỉ điều động hè'],['skip','Không xét'],['all','Giả định xét cả GV theo danh mục']],'assigned');
  const managers=units.filter(t=>t.group==='CBQL');const leader=managers.length===1?managers[0]:null;
- let pht=null;if(leader){pht=add(add(form,'label','Số PHT giả định (không gồm HT)'),'input');pht.type='number';pht.min='0';pht.max=String(Math.max(0,leader.active-1));pht.step='1';pht.value=String(Math.max(0,leader.active-1));}
- const groupBox=add(section,'details');add(groupBox,'summary','Điều chỉnh nhóm nhiệm vụ tương đồng');
+ let pht=null;if(leader){pht=add(add(settings,'label','Số Phó Hiệu trưởng xét (giả định)'),'input');pht.type='number';pht.min='0';pht.max=String(Math.max(0,leader.active-1));pht.step='1';pht.value=String(Math.max(0,leader.active-1));}
+ const groupBox=add(extra,'details');add(groupBox,'summary','Điều chỉnh nhóm nhiệm vụ tương đồng');
  const groupForm=add(groupBox,'div','','hvgrid'), groupFields=units.filter(t=>t.group==='GV').map(t=>[t.unit,select(groupForm,t.name,Array.from({length:Math.max(1,units.length)},(_,i)=>[String(i+1),'Nhóm GV '+(i+1)]),String(groups.get(t.unit)||1))]);
- const reason=add(add(section,'label','Căn cứ / ghi chú của bản mô phỏng'),'input');reason.placeholder='Chưa xác nhận căn cứ pháp lý';reason.maxLength=240;
- const tools=add(section,'div','','hvtools');const run=add(tools,'button','Tính và đối chiếu');run.type='button';
+ const noteBox=add(extra,'div','','hvgrid');const reason=add(add(noteBox,'label','Căn cứ / ghi chú (nếu có)'),'input');reason.placeholder='Nhập số văn bản hoặc ghi chú';reason.maxLength=240;
+ const tools=add(section,'div','','hvtools');const run=add(tools,'button','Xem kết quả', 'hv-primary');run.type='button';
  const exportBtn=add(tools,'button','Xuất Excel mô phỏng');exportBtn.type='button';exportBtn.disabled=true;
  const status=add(section,'p','','hvnotice');status.setAttribute('role','status');
  const out=add(section,'div');
- const remoteBox=add(section,'div','','workspace-record');
- add(remoteBox,'h3','Đối chiếu và lưu trên máy chủ (mô phỏng)');
+ const remoteBox=add(section,'details','','hv-settings');
+ add(remoteBox,'summary','Lưu, đề xuất và xem lịch sử bản mô phỏng');
  const remoteTools=add(remoteBox,'div','','hvtools');
- const serverBtn=add(remoteTools,'button','Tính và xác minh trên máy chủ');serverBtn.type='button';
- const saveBtn=add(remoteTools,'button','Lưu phiên bản mô phỏng');saveBtn.type='button';
+ const serverBtn=add(remoteTools,'button','1. Kiểm tra kết quả');serverBtn.type='button';
+ const saveBtn=add(remoteTools,'button','2. Lưu bản mô phỏng');saveBtn.type='button';
  const historyBtn=add(remoteTools,'button','Lịch sử mô phỏng');historyBtn.type='button';
  const remoteStatus=add(remoteBox,'p');remoteStatus.setAttribute('role','status');
  const historyBox=add(remoteBox,'div');
@@ -154,37 +159,64 @@ export function openPolicySimulator(host,{units,changes,el,groups,build,call,con
   finally{busy=false;remoteState()}
  }
  historyBtn.onclick=()=>showHistory(0);
- const months=Array.from({length:12},(_,i)=>'T'+String(i+1).padStart(2,'0'));
- const table=(parent,headers)=>{const t=add(add(parent,'div','','hvscroll'),'table');const row=(cells,head=false)=>{const r=add(t,'tr');for(const cell of cells)add(r,head?'th':'td',cell)};row(headers,true);return row};
+ const months=Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')+'/2027');
+ const table=(parent,headers)=>{const t=add(add(parent,'div','','hvscroll'),'table');const row=(cells,head=false)=>{const r=add(t,'tr');return cells.map((cell,i)=>{const td=add(r,head?'th':i===0?'th':'td',cell);if(head)td.setAttribute('scope','col');else if(i===0)td.setAttribute('scope','row');return td;})};row(headers,true);return row};
  let latest=null;
  function render(){
   latest=null;resetVerify();exportBtn.disabled=true;out.replaceChildren();
   try{
    if(rate.value.trim()===''||pht&&pht.value.trim()==='')throw Error('Điền đầy đủ số liệu');
-   const config={rate:Number(rate.value),denominator:den.value,scope:scope.value,method:method.value,small:small.value};
+   const [scope,method]=scenario.value.split('|');
+   const config={rate:Number(rate.value),denominator:den.value,scope,method,small:small.value};
    const rows=scenarioRows(units,changes(),{summer:summer.value,groupIds:Object.fromEntries(groupFields.map(([name,node])=>[name,node.value])),phtCount:pht?Number(pht.value):null});
-   const scenarios=SCOPES.flatMap(s=>METHODS.map(m=>({scope:s,method:m,label:SCENARIO_LABELS[s]+' • '+SCENARIO_LABELS[m],result:simulate(rows,{...config,scope:s,method:m})})));
+   const scenarios=SCOPES.flatMap(s=>METHODS.map(m=>({scope:s,method:m,label:names[s]+' — '+names[m],result:simulate(rows,{...config,scope:s,method:m})})));
    const selected=scenarios.find(s=>s.scope===config.scope&&s.method===config.method);
    const notes=selected.result.months.flatMap((m,i)=>[...(m.aboveGroups.length?[months[i]+': vượt trần tháng tại '+m.aboveGroups.join(', ')]:[]),...(m.aboveSchool?[months[i]+': vượt trần chung tham khảo']:[]),...(m.pending.length?[months[i]+': chờ hướng dẫn nhóm nhỏ — '+m.pending.join(', ')]:[])]);
-   status.textContent='Kết quả mô phỏng • '+selected.result.annual+' lượt/năm. '+selected.result.aboveSchoolMonths+' tháng vượt trần chung tham khảo. Không áp dụng chính thức.';
-   add(out,'h3','So sánh 6 phương án');
-   const compare=table(out,['Phương án',...months,'Lượt/năm','Tháng vượt trần chung']);
-   scenarios.forEach(s=>compare([s.label,...s.result.months.map(m=>m.slots),s.result.annual,s.result.aboveSchoolMonths]));
-   add(out,'h3','Chi tiết • '+selected.label);
-   const det=table(out,['Nhóm/đơn vị',...months,'Lượt/năm']);
-   for(const g of selected.result.groups)det([g.name,...g.months.map(m=>m.slots+(m.aboveMonthly?' ⚠':'')+(m.smallPending?' ?':'')),g.annual]);
-   det(['Tổng lượt',...selected.result.months.map(m=>m.slots),selected.result.annual]);
-   det(['Trần chung tham khảo',...selected.result.months.map(m=>m.schoolStrict),total(selected.result.months.map(m=>m.schoolStrict))]);
-   add(out,'p','⚠ Vượt trần thông thường của tháng; ? nhóm dưới 5 đang chờ hướng dẫn. Hiệu trưởng giả định xét riêng. Gộp toàn trường kể cả PHT chỉ là tình huống đối chiếu. Lượt năm không phải số người khác nhau. Quy mô nhóm nhỏ lấy từ danh mục hiện tại; điều chỉnh từng người làm thay đổi N. Biến động nhân sự thực tế theo tháng cần dữ liệu Backend.');
-   add(out,'p','Công thức: '+(config.denominator==='good'?'N × r / (100 + r)':'N × r / 100')+'. N là số người dự kiến thuộc hai mức XS và Tốt; r là tỷ lệ %. Chế độ chuyển phần dư chỉ chuyển phần lẻ của phép chia trong cùng nhóm; không chuyển suất nguyên chưa sử dụng. Tháng không có người đủ điều kiện không sinh suất.');
-   if(notes.length){const d=add(out,'details');add(d,'summary','Cảnh báo chi tiết ('+notes.length+')');notes.forEach(n=>add(d,'p',n))}
-   const fractions=table(out,['Nhóm/đơn vị · phần dư cuối tháng',...months]);
-   selected.result.groups.forEach(g=>fractions([g.name,...g.months.map(m=>m.remainder+'/'+m.divisor)]));
-   latest={config,selected,scenarios,rows,notes};exportBtn.disabled=!build;remoteState();
+   latest={config,selected,scenarios,rows,notes};renderView();exportBtn.disabled=!build;remoteState();
   }catch(e){status.textContent='Chưa tính được: '+e.message;}
  }
- const invalidate=()=>{latest=null;resetVerify();exportBtn.disabled=true;out.replaceChildren();status.textContent='Thông số đã thay đổi. Bấm Tính và đối chiếu để cập nhật.'};
- form.oninput=groupForm.oninput=reason.oninput=invalidate;
+ function renderView(){
+  if(!latest)return;
+  const {config,selected,scenarios,notes}=latest;
+  const full=view.value==='year',m=full?null:Number(view.value),p=full?null:selected.result.months[m];
+  out.replaceChildren();
+  status.textContent=(full?'Cả năm 2027':'Tháng '+months[m])+' • '+selected.label+' • Kết quả tham khảo, không chính thức.';
+  const cards=add(out,'div','','hv-metrics');
+  const metric=(label,value)=>{const card=add(cards,'div','','hv-metric');add(card,'p',label);add(card,'strong',String(value));};
+  if(full){
+   metric('Tổng lượt HTXS dự kiến',selected.result.annual);
+   metric('Tháng vượt trần chung',selected.result.aboveSchoolMonths+'/12');
+  }else{
+   metric('Số người dự kiến ở 2 mức cao nhất',p.n);
+   metric('Lượt HTXS dự kiến',p.slots);
+   metric('Trần chung tham khảo',p.schoolStrict);
+  }
+  add(out,'h3',full?'So sánh 6 phương án trong 12 tháng':'So sánh 6 phương án – Tháng '+months[m]);
+  const compare=table(out,full?['Phương án',...months,'Lượt/năm','Tháng vượt trần']:['Phương án','Lượt HTXS tháng','Lượt HTXS năm']);
+  scenarios.forEach(s=>{
+   const cells=compare(full?[s.label,...s.result.months.map(x=>x.slots),s.result.annual,s.result.aboveSchoolMonths]:[s.label,s.result.months[m].slots,s.result.annual]);
+   if(s.scope===selected.scope&&s.method===selected.method)cells.forEach(c=>c.className='eps-selected-unit');
+  });
+  add(out,'h3','Chi tiết phương án đang chọn');
+  const det=table(out,full?['Tổ/nhóm',...months,'Lượt/năm']:['Tổ/nhóm','Số người xét','Lượt HTXS','Lưu ý']);
+  for(const g of selected.result.groups){
+   if(full)det([g.name,...g.months.map(x=>x.slots+(x.aboveMonthly?' ⚠':'')+(x.smallPending?' ?':'')),g.annual]);
+   else {const x=g.months[m];det([g.name,x.n,x.slots,[x.aboveMonthly?'Vượt trần tháng':'',x.smallPending?'Chờ hướng dẫn':''].filter(Boolean).join(' • ')||'—']);}
+  }
+  if(full){det(['Tổng lượt',...selected.result.months.map(x=>x.slots),selected.result.annual]);det(['Trần chung tham khảo',...selected.result.months.map(x=>x.schoolStrict),total(selected.result.months.map(x=>x.schoolStrict))]);}
+  else det(['Tổng lượt',p.n,p.slots,p.aboveSchool?'Vượt trần chung':'—']);
+  add(out,'p','HTXS = Hoàn thành xuất sắc nhiệm vụ. ⚠ Vượt trần tham khảo; ? nhóm dưới 5 chờ hướng dẫn. Hiệu trưởng giả định xét riêng. Lượt cả năm không phải số người khác nhau.','hv-subtle');
+  const visibleNotes=full?notes:notes.filter(x=>x.startsWith(months[m]+':'));
+  if(visibleNotes.length){const d=add(out,'details','','hv-settings');add(d,'summary','Cảnh báo cần rà soát ('+visibleNotes.length+')');visibleNotes.forEach(n=>add(d,'p',n));}
+  const audit=add(out,'details','','hv-settings');add(audit,'summary','Xem công thức và phần dư');
+  add(audit,'p','Công thức: '+(config.denominator==='good'?'N × r / (100 + r)':'N × r / 100')+'. N là số người dự kiến thuộc hai mức XS và Tốt, r là tỷ lệ %. Cộng phần lẻ chỉ là giả định mô phỏng. Quy mô nhóm lấy từ danh mục hiện tại.');
+  const frac=table(audit,full?['Tổ/nhóm · phần dư',...months]:['Tổ/nhóm','Phần dư cuối tháng']);
+  selected.result.groups.forEach(g=>frac(full?[g.name,...g.months.map(x=>x.remainder+'/'+x.divisor)]:[g.name,g.months[m].remainder+'/'+g.months[m].divisor]));
+ }
+ const invalidate=()=>{latest=null;resetVerify();exportBtn.disabled=true;out.replaceChildren();status.textContent='Thông số đã thay đổi. Bấm Xem kết quả để cập nhật.'};
+ rate.oninput=settings.oninput=groupForm.oninput=reason.oninput=invalidate;
+ scenario.onchange=()=>{if(latest)render();else invalidate();};
+ view.onchange=renderView;
  run.onclick=render;
  exportBtn.onclick=()=>{
   if(!latest||!build)return;
@@ -193,7 +225,7 @@ export function openPolicySimulator(host,{units,changes,el,groups,build,call,con
   const tabs=[sheet('So_sanh',[['BẢN MÔ PHỎNG — KHÔNG CHÍNH THỨC',...months,'Lượt/năm','Tháng vượt trần'],...scenarios.map(s=>[s.label,...s.result.months.map(m=>m.slots),s.result.annual,s.result.aboveSchoolMonths])]),sheet('Chi_tiet',[['Nhóm',...months,'Lượt/năm'],...selected.result.groups.map(g=>[g.name,...g.months.map(m=>m.slots),g.annual])]),sheet('So_nguoi',[['Đơn vị',...months],...rows.map(r=>[r.name,...r.eligible])]),sheet('Phan_du',[['Nhóm',...months],...selected.result.groups.map(g=>[g.name,...g.months.map(m=>m.remainder+'/'+m.divisor)])]),sheet('Tham_so',[['Mục','Giá trị'],['Trạng thái','MÔ PHỎNG / official=false'],['Tỷ lệ',config.rate],['Mẫu số',config.denominator],['Phạm vi',selected.label],['Ngoại lệ nhóm nhỏ',small.value],['Hè',summer.value],['PHT giả định',pht?pht.value:'Không xác định riêng'],['Ghi chú',reason.value],...notes.map(n=>['Cảnh báo',n])])];
   const a=el('a','');a.href=URL.createObjectURL(build(tabs));a.download='EPS_2027_Da_che_do_MO_PHONG.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
  };
- status.textContent='Chọn thông số rồi bấm Tính và đối chiếu.';remoteState();
- return {invalidate};
+ status.textContent='Chọn phương án rồi bấm Xem kết quả.';remoteState();
+ return {invalidate,setMonth:(m)=>{if(Number.isInteger(m)&&m>=0&&m<12){view.value=String(m);renderView();}}};
 }
 
