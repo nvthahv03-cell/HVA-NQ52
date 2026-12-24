@@ -687,6 +687,13 @@ dialog#epsDialog::backdrop{background:rgba(15,38,36,.45);backdrop-filter:blur(2p
 #epsDialog .eps-dlg-actions .btn{min-width:96px;min-height:38px;padding:8px 16px;font-size:14px}
 
 </style><style>
+.hv27 .hvpolicy{margin:14px 0;padding:10px;background:#f2f8f8;border-radius:12px}
+.hv27 .hvgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:14px 0}
+.hv27 .hvgrid label{display:flex;flex-direction:column;gap:5px;min-width:0;font-weight:600}
+.hv27 .hvgrid :is(select,input){width:100%;min-width:0;box-sizing:border-box;background:white}
+.hv27 .hvnotice{padding:10px 12px;border-left:4px solid #b07914;background:#fffae8;color:#69440a}
+.hv27 .hvpolicy summary{background:#174b61}
+.hv27 [hidden]{display:none!important}
 .hv27{max-width:100%;min-width:0;box-sizing:border-box;margin:16px auto;padding:14px;background:white;border:1px solid #a2d6cd;border-radius:16px;color:#14314f;font:15px/1.45 system-ui;text-align:left}
 .hv27 summary{background:#065951;color:white;border-radius:10px;font-weight:750;padding:14px;cursor:pointer}
 .hv27 .hvtools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -2168,7 +2175,7 @@ function epsTeamWorkspace(month,user,token,current,peopleP){
   body.parentElement?.querySelector?.('.eps-vp-warning')?.remove();
   try{const v=await request('getTeamReview',{unit:unit.value});if(!valid()||n!==seq)return;if(v.version!=='EPS-TEAM-1'||v.month!==month||v.unit!==unit.value||v.official!==false||!Array.isArray(v.items))throw Error('SERVER_ERROR');
    if(v.unit==='Văn phòng'&&month.startsWith('2027-')){
-    const [directory,helper]=await Promise.all([peopleP,import('./assets/dieu-hanh-2027.js?v=6')]);
+    const [directory,helper]=await Promise.all([peopleP,import('./assets/dieu-hanh-2027.js?v=7')]);
     if(!valid()||n!==seq)return;
     const excluded=new Set(directory.filter(helper.excludedOffice).map(x=>String(x.id)));
     if(v.items.some(x=>excluded.has(String(x.id)))){
@@ -2666,7 +2673,7 @@ let sessionPeopleCache=null, activeModuleAbort=null;
 const EPS_READ_TTL=90*1000;
 const EPS_STATIC_READS=new Set(['listPeople','assessmentProfile']);
 const EPS_SHARED_READS=new Set(['listTasks','listReports','listPeople','assessmentProfile']);
-const EPS_WRITE_ACTIONS=new Set(['assignTaskBatch','saveAssignmentDraft','acceptTask','pilotReview','saveReportDraft','submitInternalSelf','saveTeamProposal']);
+const EPS_WRITE_ACTIONS=new Set(['savePlan2027','assignTaskBatch','saveAssignmentDraft','acceptTask','pilotReview','saveReportDraft','submitInternalSelf','saveTeamProposal']);
 const epsReadCache=new Map(), epsInFlight=new Map();
 function epsCacheKey(token,month,action){return token+'|'+(EPS_STATIC_READS.has(action)?'STATIC':month)+'|'+action;}
 function epsClearDataCache(month=''){
@@ -2727,7 +2734,7 @@ async function loadModule(message='',forceRefresh=false){
     }else if(id==='05'){
       const summaryP=read('getMonthlySummary'),pilotP=leadershipReady?read('pilotReviewInfo'):null,peopleP=readPeople();
       summaryP.catch(()=>{});if(pilotP)pilotP.catch(()=>{});peopleP.catch(()=>{});
-      const [allReports,dir,planModule]=await Promise.all([read('listReports'),peopleP,import('./assets/dieu-hanh-2027.js?v=6')]);if(!current())return;
+      const [allReports,dir,planModule]=await Promise.all([read('listReports'),peopleP,import('./assets/dieu-hanh-2027.js?v=7')]);if(!current())return;
       const filtered=planModule.officeScope(dir,allReports);
       const rows=filtered.reports;
       const nqPanel=epsReviewNavigation(month);let nqModel=null;
@@ -2735,14 +2742,14 @@ async function loadModule(message='',forceRefresh=false){
         const planHost=el('div','Đang mở kế hoạch 20% năm 2027…');
         $('workspaceBody').append(planHost);
         const planCall=(action,fields={})=>api(action,{...fields,token});
-        Promise.all([import('./assets/dieu-hanh-2027.js?v=6'),peopleP.catch(()=>[]),summaryP.catch(()=>null)]).then(([mod,people,summary])=>{
+        Promise.all([import('./assets/dieu-hanh-2027.js?v=7'),peopleP.catch(()=>[]),summaryP.catch(()=>null)]).then(([mod,people,summary])=>{
           if(!current())return;
           const live=el('div');planHost.append(live);
-          return mod.openPlan(live,{people,summary,month,user:u,call:planCall,current,el,build:epsBuildXlsxBlob_,confirm:epsConfirm});
+          return mod.openPlan(live,{people,summary:summary?filtered.summary(summary,u):null,month,user:u,call:planCall,current,el,build:epsBuildXlsxBlob_,confirm:epsConfirm});
         }).catch(()=>{if(current())planHost.textContent='Chưa mở được kế hoạch 2027. Kiểm tra danh mục nhân sự, quyền và kết nối EPS. Không dùng số liệu mẫu thay thế.';});
       }
       epsTeamWorkspace(month,u,token,current,peopleP);
-      try{const summary=filtered.summary(await summaryP,u);if(!current())return;epsPlanningWorkspace(summary,month,u);epsProposalWorkspace(summary,month);nqModel=epsRenderNq52(nqPanel,summary.nq52Preview,month);}catch(e){if(!current())return;workspaceNote('Không tải được bảng tổng hợp đề xuất tháng: '+workError(e));if(!nqModel)epsRenderNq52(nqPanel,null,month);}
+      try{const summary=filtered.summary(await summaryP,u);if(!current())return;if(!(month.startsWith('2027-')&&u.roles.includes('BGH')))epsPlanningWorkspace(summary,month,u);epsProposalWorkspace(summary,month);nqModel=epsRenderNq52(nqPanel,summary.nq52Preview,month);}catch(e){if(!current())return;workspaceNote('Không tải được bảng tổng hợp đề xuất tháng: '+workError(e));if(!nqModel)epsRenderNq52(nqPanel,null,month);}
       const items=rows.filter(x=>String(x.userId)!==String(u.id)&&['SUBMITTED','REVIEWED'].includes(x.state));
       if(items.length){const details=el('details','','workspace-record');details.append(el('summary','Hồ sơ đã gửi / đã rà soát ('+items.length+')'));$('workspaceBody').append(details);items.forEach(r=>details.append(reportCard(r,true)));}
       let proposalPilot=null;if(pilotP){try{const p=await pilotP;if(!current())return;proposalPilot=p;epsRenderNq52Pilot(nqPanel,nqModel,p);if(p.enabled){epsPilotProposalSummary(p,month);const meetings=u.roles.includes('BGH')?await read('listMeetings'):[];if(!current())return;renderPilotReview(p,rows,meetings,ctx,false);}else workspaceNote('Chưa bật quy trình rà soát thử nghiệm. Bảng tổng hợp hồ sơ ở trên vẫn tra cứu được.');if(p.policy){const detail=el('details','','workspace-record');detail.append(el('summary','Điều kiện vận hành và cấu hình quy chế (chỉ tra cứu)'));$('workspaceBody').append(detail);renderPolicyStatus(p.policy);detail.append($('workspaceBody').lastElementChild);}}catch(e){if(!current())return;workspaceNote('Chưa tải được trạng thái rà soát thử nghiệm: '+workError(e));}}else workspaceNote('Chưa cập nhật máy chủ hỗ trợ rà soát thử nghiệm.');
