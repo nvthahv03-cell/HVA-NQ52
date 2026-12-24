@@ -1,13 +1,11 @@
-/** EPS | Bộ mã gom nhóm từ 9305cd3d9fa1b10bde00ea0937587073782c861c.
- * Chỉ dùng thay thế bộ 13 file gốc, không nạp đồng thời. Giữ nguyên nghiệp vụ và chế độ xác thực hiện có.
-  * Tên nhận diện: EPS. Giữ định danh NQ52 nội bộ để tương thích dữ liệu, API và Script Properties hiện có.
- * Chưa tích hợp xác thực chung EDOS; không dùng để mở vận hành chính thức.
+/** EPS | 03_EPS_NGHIEP_VU.gs (Tối ưu tốc độ: Chống đọc lặp NQ52_USERS + Cache bảng phụ + Xóa cache khi ghi)
+- Chỉ thay thế tệp 03_EPS_NGHIEP_VU.gs hiện tại. Giữ nguyên nghiệp vụ, phân quyền và cấu trúc trả về.
 */
 
-// ===== BEGIN SOURCE: 02_WORKFLOW.gs | 8ba37d49a5a2c29888f2a55fd9b15e37871079e5 =====
+// ===== BEGIN SOURCE: 02_WORKFLOW.gs | EPS_PERF_V1 =====
 /** EPS | 02_WORKFLOW.gs
- * Workflow scaffold; no official QD32 score engine yet.
- * Mutations run under the router's script lock.
+- Workflow scaffold; no official QD32 score engine yet.
+- Mutations run under the router's script lock.
  */
 function nqActorTarget_(u,targetId){
   const t=nqUser_(nqText_(targetId,100,true));if(!nqActive_(t))nqError_('TARGET_NOT_ACTIVE');
@@ -28,13 +26,20 @@ function nqCanDecide_(u,r,findUser=nqUser_){
   return !!t&&String(t.group)!=='CBQL'&&!nqOwned_(u,r)&&nqHas_(u,'DECIDER');
 }
 function nqCanRead_(u,r,findUser=nqUser_){return nqOwned_(u,r)||nqCanReview_(u,r,findUser)||nqCanDecide_(u,r,findUser);}
+function epsMakeUserFinder_(users){
+  const map=new Map();
+  for(const t of (users||nqRows_('NQ52_USERS'))){
+    const key=String(t.id);if(!map.has(key))map.set(key,t);
+  }
+  return id=>map.get(String(id));
+}
 function nqDate_(s,month){
   s=nqText_(s,10,true);if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||s.slice(0,7)!==month)nqError_('INVALID_DATE');
   const d=new Date(s+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==s)nqError_('INVALID_DATE');return s;
 }
 function nqListPeople_(u){
   if(!nqHas_(u,'TTCM')&&!nqHas_(u,'BGH')&&!nqHas_(u,'TTVP'))nqError_('FORBIDDEN');
-  const directory=new Map(nq52AccountDirectory_().map(p=>[String(p.id),p]));
+  const directory=new Map((typeof epsAccountDirectoryCached_==='function'?epsAccountDirectoryCached_():nq52AccountDirectory_()).map(p=>[String(p.id),p]));
   const rows=nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&nqCanManageTarget_(u,t)).map(t=>{
     const p=directory.get(String(t.id));
     const ready=!!p&&nq52AccountEligible_(p)&&String(p.unit)===String(t.unit)&&String(p.group)===String(t.group);
@@ -77,18 +82,7 @@ function epsProjectTaskResults_(tasks,reports){
 }
 const EPS_ASSIGNMENT_READ_VERSION='EPS_ASSIGNMENT_READ_V2';
 function nqListRecords_(u,p,table){
- // One lazy, request-local snapshot; preserve nqUser_ first-match semantics.
- // No shared cache, no change to the authorization rules or router lock.
- let users;
- const findUser=id=>{
-   if(!users){
-     users=new Map();
-     for(const t of nqRows_('NQ52_USERS')){
-       const key=String(t.id);if(!users.has(key))users.set(key,t);
-     }
-   }
-   return users.get(String(id));
- };
+ const findUser=epsMakeUserFinder_();
  const month=nqMonth_(p.month),rows=nqRows_(table).filter(r=>String(r.month)===month&&nqCanRead_(u,r,findUser)).map(nqPublicRecord_);
  if(table!=='NQ52_TASKS'||!rows.length)return rows;
  const ids=new Set(rows.map(t=>String(t.userId)));
@@ -117,7 +111,7 @@ function epsSameAssignment_(a,b){
 function epsAssignBatch_(u,p){
  const month=nqMonth_(p.month),t=nqActorTarget_(u,p.userId);
  if(!nqCanManageTarget_(u,t))nqError_('FORBIDDEN');
- const person=nq52AccountDirectory_().find(x=>String(x.id)===String(t.id));
+ const person=(typeof epsAccountDirectoryCached_==='function'?epsAccountDirectoryCached_():nq52AccountDirectory_()).find(x=>String(x.id)===String(t.id));
  if(!person||!nq52AccountEligible_(person)||person.group!==String(t.group)||person.unit!==String(t.unit))nqError_('TARGET_NOT_ACTIVE');
  if(!Array.isArray(p.items)||!p.items.length||p.items.length>40)nqError_('INVALID_INPUT');
  const allTasks=nqRows_('NQ52_TASKS').filter(r=>String(r.userId)===String(t.id)),existing=allTasks.filter(r=>String(r.month)===month&&r.state!=='CANCELLED');
@@ -148,6 +142,7 @@ function epsAssignBatch_(u,p){
    if(sh.getMaxRows()<end)sh.insertRowsAfter(sh.getMaxRows(),end-sh.getMaxRows());
    const values=pending.map(r=>keys.map(k=>nqCell_(r[k]))),range=sh.getRange(start,1,values.length,keys.length);
    range.setNumberFormat('@');range.setValues(values);SpreadsheetApp.flush();
+   if(typeof epsInvalidateTableCache_==='function')epsInvalidateTableCache_('NQ52_TASKS');
    nqAudit_(u.id,'TASK_BATCH_ASSIGNED',String(t.id),{month,count:pending.length,ids:pending.map(r=>r.id)});
  }
  return {created:pending.length,already:already.length,items:[...pending.map(nqPublicRecord_),...already]};
@@ -165,6 +160,15 @@ function epsAssignmentDraftRows_(sh){
  if(!sh||sh.getLastRow()<2)return [];
  return sh.getRange(2,1,sh.getLastRow()-1,6).getDisplayValues().map((a,i)=>({actor:a[0],month:a[1],userId:a[2],revision:a[3],updatedAt:a[4],items:a[5],row:i+2}));
 }
+function epsAssignmentDraftRowsCached_(){
+ if(typeof nqInLock_!=='undefined'&&!nqInLock_&&typeof epsCacheGet_==='function'&&typeof epsInvalidateAuxCache_==='function'){
+   const hit=epsCacheGet_('AUX:DRAFTS');
+   if(Array.isArray(hit))return hit;
+ }
+ const list=epsAssignmentDraftRows_(epsAssignmentDraftSheet_(false));
+ if(typeof epsCachePut_==='function'&&typeof EPS_CACHE_TTL_!=='undefined'&&typeof epsInvalidateAuxCache_==='function')epsCachePut_('AUX:DRAFTS',list,EPS_CACHE_TTL_.AUX_DRAFTS);
+ return list;
+}
 /** Do not discard a manager's draft merely because another issued task has the same title. */
 function epsRemainingAssignmentDraft_(actor,items,assigned){
  if(!Array.isArray(items))nqError_('CORRUPT_DATA');
@@ -178,15 +182,17 @@ function epsRemainingAssignmentDraft_(actor,items,assigned){
 }
 function epsAssignmentDraftList_(u,p){
  const month=nqMonth_(p.month),people=nqListPeople_(u),ids=new Set(people.filter(x=>x.personnelReady).map(x=>String(x.id)));
- const rows=epsAssignmentDraftRows_(epsAssignmentDraftSheet_(false)).filter(r=>r.actor===String(u.id)&&r.month===month&&ids.has(r.userId));
+ const rows=epsAssignmentDraftRowsCached_().filter(r=>r.actor===String(u.id)&&r.month===month&&ids.has(r.userId));
  if(new Set(rows.map(r=>r.userId)).size!==rows.length)nqError_('CONFIG_REQUIRED');
  const assigned=nqRows_('NQ52_TASKS').filter(r=>String(r.month)===month&&r.state!=='CANCELLED');
- return rows.map(r=>({userId:r.userId,revision:r.revision,updatedAt:r.updatedAt,items:epsRemainingAssignmentDraft_(u.id,JSON.parse(r.items),assigned.filter(t=>String(t.userId)===r.userId))}));
+ const assignedByUser=new Map();
+ for(const t of assigned){const k=String(t.userId);if(!assignedByUser.has(k))assignedByUser.set(k,[]);assignedByUser.get(k).push(t);}
+ return rows.map(r=>({userId:r.userId,revision:r.revision,updatedAt:r.updatedAt,items:epsRemainingAssignmentDraft_(u.id,JSON.parse(r.items),assignedByUser.get(r.userId)||[])}));
 }
 function epsAssignmentDraftSave_(u,p){
  const month=nqMonth_(p.month),t=nqActorTarget_(u,p.userId);
  if(!nqCanManageTarget_(u,t))nqError_('FORBIDDEN');
- const person=nq52AccountDirectory_().find(x=>String(x.id)===String(t.id));
+ const person=(typeof epsAccountDirectoryCached_==='function'?epsAccountDirectoryCached_():nq52AccountDirectory_()).find(x=>String(x.id)===String(t.id));
  if(!person||!nq52AccountEligible_(person)||person.group!==String(t.group)||person.unit!==String(t.unit))nqError_('TARGET_NOT_ACTIVE');
  if(!Array.isArray(p.items)||p.items.length>40)nqError_('INVALID_INPUT');
  const seen=new Set(),items=p.items.map(x=>{if(!x||typeof x!=='object'||Array.isArray(x))nqError_('INVALID_INPUT');const d=epsAssignmentFields_(u,x,month),k=epsAssignmentKey_(d.title);if(seen.has(k))nqError_('DUPLICATE_TASK');seen.add(k);delete d.assignedBy;return d;});
@@ -198,17 +204,26 @@ function epsAssignmentDraftSave_(u,p){
  const revision=nqId_(),updatedAt=nqNow_(),row=old?.row||sh.getLastRow()+1;
  if(sh.getMaxRows()<row)sh.insertRowsAfter(sh.getMaxRows(),row-sh.getMaxRows());
  sh.getRange(row,1,1,6).setNumberFormat('@').setValues([[String(u.id),month,String(t.id),revision,updatedAt,payload]]);
+ if(typeof epsInvalidateAuxCache_==='function')epsInvalidateAuxCache_('DRAFTS');
  return {userId:String(t.id),revision,updatedAt,count:items.length};
 }
 /** Suggest a new monthly milestone only; the manager must review and publish. */
 function epsCarryProposals_(u,p){
  const month=nqMonth_(p.month),people=nqListPeople_(u),ids=new Set(people.filter(x=>x.personnelReady).map(x=>String(x.id)));
  if(month<Utilities.formatDate(new Date(),NQ.TZ,'yyyy-MM'))return [];
- const rows=nqRows_('NQ52_TASKS').filter(r=>ids.has(String(r.userId))&&String(r.month)<=month),latest=new Map();
- for(const r of rows){const d=nqJSON_(r.data);if(d.category!=='C'||!d.finalDeadline)continue;const root=String(d.longTaskId||r.id),k=String(r.userId)+'|'+root;const old=latest.get(k);if(!old||String(old.month)<String(r.month))latest.set(k,r);}
+ const rows=nqRows_('NQ52_TASKS').filter(r=>ids.has(String(r.userId))&&String(r.month)<=month),latest=new Map(),monthKeys=new Set();
+ for(const r of rows){
+   const d=nqJSON_(r.data);
+   if(String(r.month)===month&&r.state!=='CANCELLED')monthKeys.add(String(r.userId)+'|'+epsAssignmentKey_(d.title));
+   if(d.category!=='C'||!d.finalDeadline)continue;
+   const root=String(d.longTaskId||r.id),k=String(r.userId)+'|'+root;
+   const old=latest.get(k);if(!old||String(old.month)<String(r.month))latest.set(k,r);
+ }
  const end=month+'-'+String(new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),0)).getUTCDate()).padStart(2,'0'),out=[];
- for(const r of latest.values()){const d=nqJSON_(r.data);if(String(r.month)>=month||r.state==='CANCELLED'||d.finalDeadline.slice(0,7)<month)continue;
-   if(rows.some(t=>String(t.month)===month&&String(t.userId)===String(r.userId)&&t.state!=='CANCELLED'&&epsAssignmentKey_(nqJSON_(t.data).title)===epsAssignmentKey_(d.title)))continue;
+ for(const r of latest.values()){
+   const d=nqJSON_(r.data);
+   if(String(r.month)>=month||r.state==='CANCELLED'||d.finalDeadline.slice(0,7)<month)continue;
+   if(monthKeys.has(String(r.userId)+'|'+epsAssignmentKey_(d.title)))continue;
    out.push({userId:String(r.userId),title:d.title,category:'C',deliverable:d.deliverable,acceptance:d.acceptance,deadline:d.finalDeadline<end?d.finalDeadline:end,finalDeadline:d.finalDeadline,milestone:'Rà soát tiến độ tháng '+month+'; TTCM xác định mốc và sản phẩm cụ thể trước khi phát hành.',source:d.source||'Kế thừa nhiệm vụ C đã giao tháng '+r.month,retro:false,carryFromId:String(r.id)});
  }
  return out;
@@ -290,8 +305,12 @@ function epsNq52Contract_(v){
  if(['hop dong lao dong tren 1 nam','hop dong lao dong xac dinh thoi han','hop dong theo nghi dinh 111'].includes(n))return 'LABOR';
  return 'UNKNOWN';
 }
-function epsNq52ScopePreview_(u,month,users,reports){
- const full=nqHas_(u,'BGH')||nqHas_(u,'DECIDER'),scope=full?'SCHOOL':'UNIT',directory=nq52AccountDirectory_(),byId=new Map(users.map(t=>[String(t.id),t]));
+function epsNq52ScopePreview_(u,month,users,reports,reportsByUser){
+ const full=nqHas_(u,'BGH')||nqHas_(u,'DECIDER'),scope=full?'SCHOOL':'UNIT',directory=(typeof epsAccountDirectoryCached_==='function'?epsAccountDirectoryCached_():nq52AccountDirectory_());
+ const byId=new Map();
+ for(const t of users){const k=String(t.id);if(!byId.has(k))byId.set(k,t);}
+ const findUser=id=>byId.get(String(id));
+ const rByUser=reportsByUser||(()=>{const m=new Map();for(const r of reports){const k=String(r.userId);if(!m.has(k))m.set(k,[]);m.get(k).push(r);}return m;})();
  const keys=['HTXSNV','HTTNV','HTNV','KHTNV'],map=new Map(),details=[],matched=new Set();
  const inScope=t=>full||String(t.id)===String(u.id)||nqHas_(u,'TTCM')&&String(t.group)==='GV'&&String(t.unit)===String(u.unit)||nqHas_(u,'TTVP')&&String(t.group)==='NV'&&String(t.unit)===String(u.unit)&&String(u.unit)==='Văn phòng';
  const blank=(group,unit)=>({group,unit,working:0,included:0,excluded:0,unknown:0,missingAccount:0,conflicts:0,proposed:Object.fromEntries(keys.map(k=>[k,0]))});
@@ -311,11 +330,11 @@ function epsNq52ScopePreview_(u,month,users,reports){
   if(group==='CBQL')continue;
   const canView=validAccount&&(id===String(u.id)||nqCanManageTarget_(u,t)||nqHas_(u,'DECIDER'));
   if(!canView)continue;
-  const records=reports.filter(r=>String(r.userId)===id);
+  const records=rByUser.get(id)||[];
   let classification='',state='MISSING',reportId='';
   if(records.length>1){b.conflicts++;state='CONFLICT';}
   else if(records.length===1){
-   const r=records[0];if(String(r.unit)!==String(d.unit)||!nqCanRead_(u,r)){b.conflicts++;state='CONFLICT';}
+   const r=records[0];if(String(r.unit)!==String(d.unit)||!nqCanRead_(u,r,findUser)){b.conflicts++;state='CONFLICT';}
    else{state=String(r.state);reportId=String(r.id);if(r.state==='REVIEWED'){const c=nqJSON_(r.data).review?.proposedClass;if(keys.includes(c)){classification=c;b.proposed[c]++;}else{b.conflicts++;state='CONFLICT';}}}
   }
   details.push({id,name:String(d.name),unit,group,state,classification,reportId});
@@ -334,24 +353,36 @@ function epsTeamSheet_(create){
 }
 function epsTeamStored_(month){
  const headers=['key','month','unit','state','by','at','data'];
- const sh=epsTeamSheet_(false);if(!sh||sh.getLastRow()<2)return [];
- return sh.getRange(2,1,sh.getLastRow()-1,headers.length).getDisplayValues().map((a,i)=>({...Object.fromEntries(headers.map((k,j)=>[k,a[j]])),row:i+2})).filter(x=>x.month===month);
+ let all=null;
+ if(typeof nqInLock_!=='undefined'&&!nqInLock_&&typeof epsCacheGet_==='function'&&typeof epsInvalidateAuxCache_==='function'){
+   const hit=epsCacheGet_('AUX:TEAM');
+   if(Array.isArray(hit))all=hit;
+ }
+ if(!all){
+   const sh=epsTeamSheet_(false);
+   all=(!sh||sh.getLastRow()<2)?[]:sh.getRange(2,1,sh.getLastRow()-1,headers.length).getDisplayValues().map((a,i)=>({...Object.fromEntries(headers.map((k,j)=>[k,a[j]])),row:i+2}));
+   if(typeof epsCachePut_==='function'&&typeof EPS_CACHE_TTL_!=='undefined'&&typeof epsInvalidateAuxCache_==='function')epsCachePut_('AUX:TEAM',all,EPS_CACHE_TTL_.AUX_TEAM);
+ }
+ return all.filter(x=>x.month===month);
 }
-function epsTeamScope_(u){
+function epsTeamScope_(u,allUsers){
  const full=nqHas_(u,'BGH')||nqHas_(u,'DECIDER'),manager=nqHas_(u,'TTCM')&&String(u.group)==='GV'||nqHas_(u,'TTVP')&&String(u.group)==='NV'&&String(u.unit)==='Văn phòng';
  if(!full&&!manager)nqError_('FORBIDDEN');
- const people=nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&['GV','NV'].includes(String(t.group))&&(full||String(t.unit)===String(u.unit)&&String(t.group)===String(u.group)));
+ const users=allUsers||nqRows_('NQ52_USERS');
+ const people=users.filter(t=>nqActive_(t)&&['GV','NV'].includes(String(t.group))&&(full||String(t.unit)===String(u.unit)&&String(t.group)===String(u.group)));
  return {full,manager,people,units:[...new Set(people.map(t=>String(t.unit)))].filter(Boolean).sort()};
 }
 function epsTeamInfo_(u,p){
- const month=nqMonth_(p.month),scope=epsTeamScope_(u),unit=nqText_(p.unit,150,true);
+ const month=nqMonth_(p.month),allUsers=nqRows_('NQ52_USERS'),findUser=epsMakeUserFinder_(allUsers),scope=epsTeamScope_(u,allUsers),unit=nqText_(p.unit,150,true);
  if(!scope.units.includes(unit))nqError_('FORBIDDEN');
  const people=scope.people.filter(t=>String(t.unit)===unit),reports=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month),records=epsTeamStored_(month).filter(r=>r.unit===unit);
  if(records.length>1||new Set(people.map(t=>String(t.id))).size!==people.length)nqError_('CONFIG_REQUIRED');
+ const reportsByUser=new Map();
+ for(const r of reports){const k=String(r.userId);if(!reportsByUser.has(k))reportsByUser.set(k,[]);reportsByUser.get(k).push(r);}
  const canSubmit=scope.manager&&unit===String(u.unit),items=people.map(t=>{
   const id=String(t.id),separate=nqHas_(t,'TTCM')||nqHas_(t,'TTVP'),base={id,name:String(t.name),unit,separate,ready:false,status:'MISSING',selfClass:'',reportId:'',fingerprint:'',brief:null,comment:'',tasks:[]};
-  const rr=reports.filter(r=>String(r.userId)===id);if(rr.length!==1)return {...base,status:rr.length?'CONFLICT':'MISSING'};
-  const r=rr[0];if(String(r.unit)!==unit||!nqCanRead_(u,r))return {...base,status:'OUT_OF_SCOPE'};
+  const rr=reportsByUser.get(id)||[];if(rr.length!==1)return {...base,status:rr.length?'CONFLICT':'MISSING'};
+  const r=rr[0];if(String(r.unit)!==unit||!nqCanRead_(u,r,findUser))return {...base,status:'OUT_OF_SCOPE'};
   const d=nqJSON_(r.data),pr=d.pilotReview,internal=d.internalSubmission;
   if(!['SUBMITTED','REVIEWED'].includes(r.state)&&!pr&&!internal)return {...base,status:'DRAFT'};
   const fingerprint=nqReviewFingerprint_(r,d),freshPilot=!!pr&&pr.fingerprint===fingerprint&&['REQUESTED','REVIEWED','COLLECTIVE_NOTED','DECISION_DRAFT'].includes(pr.state),freshInternal=!!internal&&internal.fingerprint===fingerprint;
@@ -442,18 +473,33 @@ function epsTeamSave_(u,p){
  const sh=epsTeamSheet_(true),state=p.step==='SUBMIT'?'SUBMITTED_INTERNAL':'DRAFT',key=info.month+'|'+info.unit,at=nqNow_();
  const vals=[key,info.month,info.unit,state,String(u.id),at,data].map(nqCell_);
  const range=sh.getRange(existing[0]?.row||sh.getLastRow()+1,1,1,vals.length);range.setNumberFormats([vals.map(()=> '@')]);range.setValues([vals]);
+ if(typeof epsInvalidateAuxCache_==='function')epsInvalidateAuxCache_('TEAM');
  nqAudit_(u.id,'EPS_TEAM_'+p.step,key,{month:info.month,unit:info.unit,count:entries.length,official:false});return {state,at,count:entries.length,official:false};
 }
 
 function nqSummary_(u,p){
   if(!nqHas_(u,'BGH')&&!nqHas_(u,'TTCM')&&!nqHas_(u,'DECIDER')&&!nqHas_(u,'TTVP'))nqError_('FORBIDDEN');
-  const month=nqMonth_(p.month), people=nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&(nqCanManageTarget_(u,t)||nqHas_(u,'DECIDER')&&String(t.group)!=='CBQL'&&String(t.id)!==String(u.id)));
-  const reports=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month), buckets={};
-  people.forEach(t=>{const key=String(t.group)+'|'+String(t.unit);const b=buckets[key]||(buckets[key]={group:String(t.group),unit:String(t.unit),active:0,draft:0,submitted:0,reviewed:0,proposed:{HTXSNV:0,HTTNV:0,HTNV:0,KHTNV:0}});b.active++;const rr=reports.filter(x=>String(x.userId)===String(t.id));if(rr.length>1)nqError_('CONFIG_REQUIRED');const r=rr[0];if(!r)return;if(String(r.unit)!==String(t.unit)||!nqCanRead_(u,r))nqError_('CONFIG_REQUIRED');if(r.state==='DRAFT')b.draft++;if(r.state==='SUBMITTED'||r.state==='REVIEWED')b.submitted++;if(r.state==='REVIEWED'){b.reviewed++;const c=nqJSON_(r.data).review?.proposedClass;if(c&&Object.hasOwn(b.proposed,c))b.proposed[c]++;}});
+  const month=nqMonth_(p.month);
+  const allUsers=nqRows_('NQ52_USERS'),findUser=epsMakeUserFinder_(allUsers);
+  const people=allUsers.filter(t=>nqActive_(t)&&(nqCanManageTarget_(u,t)||nqHas_(u,'DECIDER')&&String(t.group)!=='CBQL'&&String(t.id)!==String(u.id)));
+  const reports=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month),buckets={};
+  const reportsByUser=new Map();
+  for(const r of reports){const k=String(r.userId);if(!reportsByUser.has(k))reportsByUser.set(k,[]);reportsByUser.get(k).push(r);}
+  people.forEach(t=>{
+    const key=String(t.group)+'|'+String(t.unit);
+    const b=buckets[key]||(buckets[key]={group:String(t.group),unit:String(t.unit),active:0,draft:0,submitted:0,reviewed:0,proposed:{HTXSNV:0,HTTNV:0,HTNV:0,KHTNV:0}});
+    b.active++;
+    const rr=reportsByUser.get(String(t.id))||[];if(rr.length>1)nqError_('CONFIG_REQUIRED');
+    const r=rr[0];if(!r)return;
+    if(String(r.unit)!==String(t.unit)||!nqCanRead_(u,r,findUser))nqError_('CONFIG_REQUIRED');
+    if(r.state==='DRAFT')b.draft++;
+    if(r.state==='SUBMITTED'||r.state==='REVIEWED')b.submitted++;
+    if(r.state==='REVIEWED'){b.reviewed++;const c=nqJSON_(r.data).review?.proposedClass;if(c&&Object.hasOwn(b.proposed,c))b.proposed[c]++;}
+  });
   // Internal assessment planning population, not NQ52 eligibility.
   // Preserve existing review scopes: CBQL counts only, never disclose their reports here.
   const full=nqHas_(u,'BGH')||nqHas_(u,'DECIDER'),population=new Map(),ids=new Set();
-  for(const t of nqRows_('NQ52_USERS')){
+  for(const t of allUsers){
     if(!nqActive_(t))continue;
     const id=String(t.id),group=String(t.group),self=id===String(u.id);
     if(!['GV','NV','CBQL'].includes(group))continue;
@@ -462,7 +508,7 @@ function nqSummary_(u,p){
     const unit=group==='CBQL'?'Ban Giám hiệu':String(t.unit||'Chưa xác định tổ / bộ phận');
     const key=JSON.stringify([group,unit]);if(!population.has(key))population.set(key,{group,unit,active:0});population.get(key).active++;
   }
-  let nq52Preview;try{nq52Preview=epsNq52ScopePreview_(u,month,nqRows_('NQ52_USERS'),reports);}catch(e){nq52Preview={version:'EPS-NQ52-PREVIEW-1',month,official:false,unavailable:true};}
+  let nq52Preview;try{nq52Preview=epsNq52ScopePreview_(u,month,allUsers,reports,reportsByUser);}catch(e){nq52Preview={version:'EPS-NQ52-PREVIEW-1',month,official:false,unavailable:true};}
   return {month,groups:Object.values(buckets),officialScoring:false,quotaCheck:false,nq52Preview,internalPopulation:{version:'EPS-INTERNAL-1',scope:full?'SCHOOL':'UNIT',groups:[...population.values()],basis:'CURRENT_ACTIVE_ACCOUNTS_NO_CONTRACT_FILTER',official:false},notes:'Counts of current active users in authorized scope, not final eligibility or official quota.'};
 }
 
@@ -512,9 +558,9 @@ function nqHistoryPeriod_(u,p){
   if(!['BGH','DECIDER','TTCM','TTVP'].some(role=>nqHas_(u,role)))nqError_('FORBIDDEN');
   const start=nqMonth_(p.start),end=nqMonth_(p.end);
   if(start>end||start.slice(0,4)!==end.slice(0,4))nqError_('INVALID_MONTH');
-  const people=nqRows_('NQ52_USERS'),scope=new Map(people.filter(t=>nqCanManageTarget_(u,t)||nqHas_(u,'DECIDER')&&String(t.group)!=='CBQL'&&!nqOwned_(u,{userId:t.id})).map(t=>[String(t.id),t]));
+  const people=nqRows_('NQ52_USERS'),findUser=epsMakeUserFinder_(people),scope=new Map(people.filter(t=>nqCanManageTarget_(u,t)||nqHas_(u,'DECIDER')&&String(t.group)!=='CBQL'&&!nqOwned_(u,{userId:t.id})).map(t=>[String(t.id),t]));
   // Retain existing record-level authorization. Do not expand authority for CBQL.
-  const records=nqRows_('NQ52_HISTORY').filter(r=>String(r.month)>=start&&String(r.month)<=end&&scope.has(String(r.userId))&&nqCanRead_(u,r)).map(r=>({month:String(r.month),userId:String(r.userId),unit:String(r.unit),state:String(r.state),classification:nqJSON_(r.data).classification}));
+  const records=nqRows_('NQ52_HISTORY').filter(r=>String(r.month)>=start&&String(r.month)<=end&&scope.has(String(r.userId))&&nqCanRead_(u,r,findUser)).map(r=>({month:String(r.month),userId:String(r.userId),unit:String(r.unit),state:String(r.state),classification:nqJSON_(r.data).classification}));
   const result=epsHistoryPeriodCounts_(records,start,end);
   result.scope=nqHas_(u,'BGH')||nqHas_(u,'DECIDER')?'SCHOOL_AUTHORIZED':'UNIT_AUTHORIZED';
   result.eligibleUnits=[...new Set([...scope.values()].map(t=>String(t.unit)))].sort((a,b)=>a.localeCompare(b,'vi'));
@@ -549,8 +595,7 @@ function epsHistoryPeoplePeriod_(u,p){
  })})).sort((a,b)=>a.id===self?-1:b.id===self?1:a.unit.localeCompare(b.unit,'vi')||a.name.localeCompare(b.name,'vi'));
  return {start,end,people,official:false,source:'IMPORTED_UNVERIFIED'};
 }
-
-// BGH only. Called under the existing doPost lock. Each save appends a revision.
+// BGH only. Saves run under the existing doPost lock. Each save appends a revision.
 // Only person IDs and monthly planning exceptions are retained, never evidence.
 function epsPlanStore27_(u,p,write){
  if(!nqHas_(u,'BGH'))nqError_('FORBIDDEN');
