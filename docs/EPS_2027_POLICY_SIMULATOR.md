@@ -32,3 +32,16 @@ Bản ghi mô phỏng nên lưu snapshot quân số từng kỳ, cấp nhóm, gi
 - Kiểm thử tích hợp mock DOM: mở panel từ openPlan, tính 6 phương án, đổi cấu hình làm mất hiệu lực bản xuất trước, tính lại, không gọi API ghi.
 - Kiểm thử trình duyệt thật chưa thực hiện thành công vì Chromium trong môi trường kiểm thử không có binary. Cần thử trên branch/staging giao diện di động và desktop, dữ liệu EPS thực tế và export XLSX trước khi merge.
 - Backend, quyền xác thực máy chủ và cơ sở dữ liệu chưa sửa, chưa triển khai.
+
+
+## Cập nhật tích hợp Backend V2 — 25/12/2026
+
+Hai tệp Apps Script được bàn giao riêng, không đưa mã Backend lên repository công khai:
+- 01_EPS_ROUTER_2027_V2.gs (thay nội dung Router hiện hành).
+- 03_EPS_NGHIEP_VU_2027_V2.gs (thay nội dung nghiệp vụ hiện hành).
+
+Đã bổ sung action được xác thực: simulatePolicy2027, getPolicyScenarios2027, getPolicyScenario2027, savePolicyScenario2027, proposePolicy2027, approvePolicySimulation2027. Máy chủ tự xây quân số từ danh mục và các điều chỉnh dự kiến đã kiểm tra; không tin số lượt client. So sánh cả sáu kết quả với Frontend trước khi bật nút lưu. Lưu snapshot tổng hợp và nhật ký thêm dòng ở sheet EPS_POLICY_SCENARIOS_2027, kiểm tra revision/roster và idempotencyKey. Chỉ BGH truy cập, chỉ DECIDER duyệt bản mô phỏng. Tất cả trạng thái đều official=false; action approvePolicy2027 khóa. Không thay đổi hồ sơ xếp loại hay cơ chế lưu kế hoạch cũ.
+
+Kiểm thử Node: 432 lượt đối chiếu kết quả frontend/backend; kiểm thử router, quyền, dữ liệu lỗi/thay đổi, chống ghi trùng, lịch sử, khóa phê duyệt chính thức, không chạm bảng hồ sơ. Mock DOM đã kiểm tra nút xác minh/mở khóa lưu. Chưa có kiểm thử trên Apps Script/Google Sheets thật hoặc trình duyệt thật.
+
+Triển khai thử: sao lưu dự án/phiên bản cũ; thay cả hai tệp (không tạo bản sao trùng hàm); lưu và triển khai bản thử mới. Kiểm tra doGet scenarioVersion = EPS_SCENARIO_2027_V1. Mở bản Frontend nhánh PR ở staging, phân hệ 05 bằng tài khoản BGH; đối chiếu 6 phương án, lưu thử, xem lịch sử, kiểm tra quyền DECIDER và dữ liệu cũ. Chỉ merge PR sau nghiệm thu. Không đưa bản mô phỏng vào xếp loại chính thức.
