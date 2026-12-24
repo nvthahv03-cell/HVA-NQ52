@@ -7,12 +7,7 @@ const labels={HTXSNV:'XS',HTTNV:'Tốt',HTNV:'HT',KHTNV:'KHT'};
 const options=['Theo danh mục','Không xét','Điều động hè','Dự kiến dưới Tốt','Điều động • dưới Tốt','Nghỉ không lương','Điều động ngoài diện xét'];
 const key=p=>JSON.stringify([p.group,p.unit]);
 const office=p=>p.group==='NV'&&p.unit==='Văn phòng';
-export function excludedOffice(p){
- const job=String(p.subject||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
- return office(p)&&/^(?:nhan vien )?(bao ve|tap vu)$/.test(job);
-}
 export function model(people,pop,directory=people){
- const jobs=new Map(directory.map(p=>[String(p.id),p]));
 
  if(pop?.scope!=='SCHOOL'||pop.official!==false||!pop.groups?.length)throw Error('scope');
  const units=pop.groups.map(g=>({...g,people:[],name:g.unit||'Chưa xác định'})).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
@@ -23,18 +18,9 @@ export function model(people,pop,directory=people){
   const t=byKey.get(key(p));
   if(!p.id||ids.has(p.id)||!t)throw Error('directory');
   ids.add(p.id);
-  if(office(p)){
-   const info=p.subject?p:jobs.get(String(p.id));
-   if(!info||!office(info)||!String(info.subject||'').trim())throw Error('office-job');
-   if(excludedOffice(info)){t.excluded=(t.excluded||0)+1;continue}
-  }
   t.people.push(p);
  }
  for(const t of units){
-  if(office(t)){
-   t.excluded=t.excluded||t.excludedCount||0;
-   if(t.active===t.people.length+t.excluded)t.active=t.people.length;
-  }
   if(!Number.isInteger(t.active)||t.active<0||!['CBQL','GV','NV'].includes(t.group)||t.group!=='CBQL'&&t.people.length!==t.active)throw Error('count');
   t.people.sort((a,b)=>a.name.localeCompare(b.name,'vi'));
  }
@@ -91,7 +77,7 @@ export function planSheets(units,plan,mode,changes){
   tabs.push(sheet(name,rows));
  }
  const vp=units.find(office);
- if(vp)tabs[0].rows.push(['Văn phòng • diện xét',vp.active],['Loại bảo vệ và tạp vụ',vp.excluded||0]);
+ if(vp)tabs[0].rows.push(['Văn phòng • đánh giá nội bộ',vp.active]);
  const counts=[['Điều chỉnh theo tháng',...tags,'Lượt']];
  for(const t of units)for(let c=1;c<=6;c++){
   const a=tags.map((_,m)=>t.people.filter(p=>changes.get(p.id)?.[m]===String(c)).length);
@@ -226,7 +212,7 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   if(over.length)warn('Có phương án vượt trần chung trong phạm vi đang xét • '+over.map(x=>x.time).join(', '));
   const vp=units.find(office);
   if(vp&&vp.active===5&&p.c.rate===20)warn('Văn phòng có đúng 5 người. Nếu 1 XS và 4 Tốt thì tỷ lệ là 25%, vượt 20%. Vẫn xét hồ sơ của cả 5 người.');
-  if(vp)add(totals,'p','Văn phòng • '+vp.active+' người thuộc diện xét • '+(vp.excluded||0)+' người không tính (bảo vệ, tạp vụ) • '+p.e[units.indexOf(vp)]+' người dự kiến ở hai mức cao nhất.');
+  if(vp)add(totals,'p','Văn phòng • '+vp.active+' người đánh giá nội bộ • '+p.e[units.indexOf(vp)]+' người dự kiến ở hai mức cao nhất.');
   add(totals,'p','Trần chung là số đối chiếu trên phạm vi mô phỏng, chưa bao gồm Hiệu trưởng. Không chuyển suất từ tháng trước. Kéo ngang để xem đủ 12 tháng.');
   const row=table(totals,['Phạm vi',...tags,'Năm']);
   const line=(name,vs)=>row([name,...vs,sum(vs)]);
@@ -314,8 +300,7 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   }catch(e){
    if(!current())return;
    if(e.message==='FORBIDDEN'){status.textContent='Tài khoản không có quyền xem kế hoạch.';return}
-   if(e.message==='office-job'){status.textContent='Chưa xác định được công việc của nhân viên Văn phòng. Tải lại danh mục trước khi tính.';return}
-   units=model(people,summary.internalPopulation);changes=new Map();dirty=false;shared=null;warning=(e.message==='UNKNOWN_ACTION'?'Máy chủ chưa cập nhật. ':'Chưa đọc được kế hoạch chung. ')+'Chỉ mô phỏng trong phiên này. Hãy xuất Excel trước khi rời trang.';
+   try{units=model(people,summary?.internalPopulation);}catch{status.textContent='Danh mục chưa đầy đủ. Cần cập nhật Backend EPS V3, đồng bộ nhân sự và tải lại.';return;}changes=new Map();dirty=false;shared=null;warning=(e.message==='UNKNOWN_ACTION'?'Máy chủ chưa cập nhật. ':'Chưa đọc được kế hoạch chung. ')+'Chỉ mô phỏng trong phiên này. Hãy xuất Excel trước khi rời trang.';
   }finally{busy=false}
   if(current()){
    versions=shared?.plan?.policies||[];trial=null;fill();log.replaceChildren();
@@ -346,39 +331,18 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
  await load();
 }
 
-// Normalize the monthly summary from both server revisions without double subtraction.
+// All active accounts in the authorized internal scope, never filtered by contract or job.
 export function officeScope(directory,allReports){
  const vp=directory.filter(office);
- const missing=vp.some(p=>!String(p.subject||'').trim());
- const skip=new Set(vp.filter(excludedOffice).map(p=>String(p.id)));
- const people=directory.filter(p=>!skip.has(String(p.id)));
- const reports=allReports.filter(r=>!skip.has(String(r.userId)));
  function summary(raw,user){
+  if(!raw||!Array.isArray(raw.groups))throw Error('CONFIG_REQUIRED');
   const self=office(user)&&!vp.some(p=>String(p.id)===String(user.id))?1:0;
-  const fix=(g,planning)=>{
-   if(!office(g))return g;
-   if(missing)throw Error('CONFIG_REQUIRED');
-   const n=vp.length+(planning?self:0);
-   if(!n&&g.active)throw Error('CONFIG_REQUIRED');
-   if(g.active===n-skip.size)return g;
-   if(g.active!==n)throw Error('CONFIG_REQUIRED');
-   if(planning)return {...g,active:n-skip.size};
-   const ids=new Set(vp.filter(p=>!skip.has(String(p.id))).map(p=>String(p.id)));
-   const out={...g,active:ids.size,draft:0,submitted:0,reviewed:0,proposed:{HTXSNV:0,HTTNV:0,HTNV:0,KHTNV:0}};
-   for(const r of reports){
-    if(!ids.has(String(r.userId))||r.month!==raw.month)continue;
-    if(r.state==='DRAFT')out.draft++;
-    if(['SUBMITTED','REVIEWED'].includes(r.state))out.submitted++;
-    if(r.state==='REVIEWED'){
-     out.reviewed++;const c=r.data?.review?.proposedClass;
-     if(Object.prototype.hasOwnProperty.call(out.proposed,c))out.proposed[c]++;
-    }
-   }
-   return out;
-  };
-  const pop=raw.internalPopulation;
-  return {...raw,groups:raw.groups.map(g=>fix(g,false)),internalPopulation:pop?{...pop,groups:pop.groups.map(g=>fix(g,true))}:pop};
+  if(vp.length){
+   const n=raw.groups.filter(office).reduce((s,g)=>s+g.active,0);
+   const p=raw.internalPopulation?.groups?.filter(office).reduce((s,g)=>s+g.active,0);
+   if(n!==vp.length||p!==undefined&&p!==vp.length+self)throw Error('CONFIG_REQUIRED');
+  }
+  return raw;
  }
- return {people,reports,summary};
+ return {people:directory,reports:allReports,summary};
 }
-
