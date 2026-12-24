@@ -462,6 +462,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #app .eps-pill-warn{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA}
 #app .eps-pill-muted{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:650;background:#F1F5F9;color:#475569;border:1px solid #E2E8F0}
 #app .eps-internal-plan tr.is-over-cap td{background:#FEF2F2}
+#app .eps-export-group{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 6px;border:1px solid #CBD5E1;border-radius:9px;background:#F8FBFA}
+#app .eps-export-group label{font-size:12px;font-weight:700;color:#134E4A;margin:0}
+#app .eps-export-group select{min-height:32px;padding:4px 8px;border:1px solid #BFD8D4;border-radius:6px;background:#fff;color:#134E4A;font-size:13px;font-weight:650}
+#app .eps-annual-details{margin-top:12px;border:1px solid #D5E5E3;border-radius:10px;padding:10px 14px;background:#FBFDFC}
+#app .eps-annual-details summary{cursor:pointer;font-weight:700;color:#134E4A;font-size:14px}
+#app .eps-annual-table th,#app .eps-annual-table td{text-align:center;padding:7px 6px;font-size:12px;white-space:nowrap!important}
+#app .eps-annual-table th:first-child,#app .eps-annual-table td:first-child{text-align:left;white-space:normal!important;min-width:140px}
+#app .eps-annual-table tfoot td{background:#E6F4F1;color:#134E4A;font-weight:700}
 @media(max-width:680px){#app .eps-quota-modes{grid-template-columns:1fr}}
 
 /* EPS01 – compact navigation; preserve existing gate behavior and access control. */
@@ -1371,6 +1379,390 @@ function epsProposalModel(summary,month){
 }
 
 
+
+// ===== EPS 12-Month 20% Quota Schedule & Pure-JS OOXML (.xlsx) Builder =====
+const EPS_CRC32_TABLE_=(()=>{
+ const t=new Uint32Array(256);
+ for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[i]=c>>>0;}
+ return t;
+})();
+function epsCrc32_(bytes){
+ let c=0xFFFFFFFF;
+ for(let i=0;i<bytes.length;i++)c=EPS_CRC32_TABLE_[(c^bytes[i])&255]^(c>>>8);
+ return (c^0xFFFFFFFF)>>>0;
+}
+function epsXmlEsc_(v){
+ return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function epsColLetter_(idx){
+ let n=idx,out='';
+ while(n>0){const r=(n-1)%26;out=String.fromCharCode(65+r)+out;n=Math.floor((n-1)/26);}
+ return out;
+}
+function epsZipStoreBlob_(entries){
+ const enc=new TextEncoder(),parts=[],centrals=[];let offset=0;
+ for(const {name,content} of entries){
+  const nb=enc.encode(name),db=typeof content==='string'?enc.encode(content):content;
+  const crc=epsCrc32_(db),sz=db.length;
+  const lfh=new Uint8Array(30+nb.length),lv=new DataView(lfh.buffer);
+  lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);
+  lv.setUint16(8,0,true);lv.setUint16(10,0,true);lv.setUint16(12,0,true);
+  lv.setUint32(14,crc,true);lv.setUint32(18,sz,true);lv.setUint32(22,sz,true);
+  lv.setUint16(26,nb.length,true);lv.setUint16(28,0,true);
+  lfh.set(nb,30);
+  parts.push(lfh,db);
+  const cfh=new Uint8Array(46+nb.length),cv=new DataView(cfh.buffer);
+  cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);
+  cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);cv.setUint16(12,0,true);cv.setUint16(14,0,true);
+  cv.setUint32(16,crc,true);cv.setUint32(20,sz,true);cv.setUint32(24,sz,true);
+  cv.setUint16(28,nb.length,true);cv.setUint16(30,0,true);cv.setUint16(32,0,true);
+  cv.setUint16(34,0,true);cv.setUint16(36,0,true);cv.setUint32(38,0,true);
+  cv.setUint32(42,offset,true);
+  cfh.set(nb,46);
+  centrals.push(cfh);
+  offset+=lfh.length+sz;
+ }
+ let cdSize=0;for(const c of centrals)cdSize+=c.length;
+ const eocd=new Uint8Array(22),ev=new DataView(eocd.buffer);
+ ev.setUint32(0,0x06054b50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);
+ ev.setUint16(8,entries.length,true);ev.setUint16(10,entries.length,true);
+ ev.setUint32(12,cdSize,true);ev.setUint32(16,offset,true);ev.setUint16(20,0,true);
+ return new Blob([...parts,...centrals,eocd],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function epsBuildXlsxBlob_(sheets){
+ // Styles: 0 default, 1 title, 2 note, 3 header teal, 4 text, 5 int, 6 dec2, 7 pct,
+ // 8 total text, 9 total int, 10 total dec2, 11 total pct, 12 badge ok, 13 badge warn, 14 header slate, 15 subhead
+ const stylesXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+ +'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+ +'<numFmts count="3">'
+ +'<numFmt numFmtId="164" formatCode="#,##0"/>'
+ +'<numFmt numFmtId="165" formatCode="0.00"/>'
+ +'<numFmt numFmtId="166" formatCode="0.0%"/>'
+ +'</numFmts>'
+ +'<fonts count="8">'
+ +'<font><sz val="11"/><color rgb="FF1E293B"/><name val="Calibri"/></font>'
+ +'<font><b/><sz val="14"/><color rgb="FF134E4A"/><name val="Calibri"/></font>'
+ +'<font><i/><sz val="10"/><color rgb="FF526968"/><name val="Calibri"/></font>'
+ +'<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'
+ +'<font><b/><sz val="11"/><color rgb="FF134E4A"/><name val="Calibri"/></font>'
+ +'<font><b/><sz val="10"/><color rgb="FF0F766E"/><name val="Calibri"/></font>'
+ +'<font><b/><sz val="10"/><color rgb="FFB91C1C"/><name val="Calibri"/></font>'
+ +'<font><b/><sz val="11"/><color rgb="FF1E3A5F"/><name val="Calibri"/></font>'
+ +'</fonts>'
+ +'<fills count="8">'
+ +'<fill><patternFill patternType="none"/></fill>'
+ +'<fill><patternFill patternType="gray125"/></fill>'
+ +'<fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/></patternFill></fill>'
+ +'<fill><patternFill patternType="solid"><fgColor rgb="FFE6F4F1"/></patternFill></fill>'
+ +'<fill><patternFill patternType="solid"><fgColor rgb="FFECFDF5"/></patternFill></fill>'
+ +'<fill><patternFill patternType="solid"><fgColor rgb="FFFEF2F2"/></patternFill></fill>'
+ +'<fill><patternFill patternType="solid"><fgColor rgb="FF1E3A5F"/></patternFill></fill>'
+ +'<fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/></patternFill></fill>'
+ +'</fills>'
+ +'<borders count="2">'
+ +'<border><left/><right/><top/><bottom/><diagonal/></border>'
+ +'<border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border>'
+ +'</borders>'
+ +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+ +'<cellXfs count="16">'
+ +'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+ +'<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+ +'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+ +'<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+ +'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
+ +'<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+ +'<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+ +'<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+ +'<xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
+ +'<xf numFmtId="164" fontId="4" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+ +'<xf numFmtId="165" fontId="4" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+ +'<xf numFmtId="166" fontId="4" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+ +'<xf numFmtId="0" fontId="5" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+ +'<xf numFmtId="0" fontId="6" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+ +'<xf numFmtId="0" fontId="3" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+ +'<xf numFmtId="0" fontId="7" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
+ +'</cellXfs>'
+ +'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+ +'</styleSheet>';
+
+ const entries=[];
+ const sheetDefs=[],relDefs=[],ctOverrides=[];
+ sheets.forEach((sh,idx)=>{
+  const num=idx+1,safeName=String(sh.name||'Sheet'+num).replace(/[:\\/?*\[\]]/g,'_').slice(0,31);
+  sheetDefs.push('<sheet name="'+epsXmlEsc_(safeName)+'" sheetId="'+num+'" r:id="rId'+num+'"/>');
+  relDefs.push('<Relationship Id="rId'+num+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+num+'.xml"/>');
+  ctOverrides.push('<Override PartName="/xl/worksheets/sheet'+num+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>');
+  const colsXml=Array.isArray(sh.widths)&&sh.widths.length?'<cols>'+sh.widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols>':'';
+  const freezeXml=sh.freezeRow?'<sheetViews><sheetView workbookViewId="0"><pane ySplit="'+sh.freezeRow+'" topLeftCell="A'+(sh.freezeRow+1)+'" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>':'';
+  const rowsXml=sh.rows.map((row,rIdx)=>{
+   const rNum=rIdx+1,ht=row.ht?' ht="'+row.ht+'" customHeight="1"':'';
+   const cells=(row.cells||row).map((cell,cIdx)=>{
+    if(cell===null||cell===undefined)return '';
+    const ref=epsColLetter_(cIdx+1)+rNum;
+    if(typeof cell==='object'&&cell!==null&&!Array.isArray(cell)){
+     const s=cell.s!==undefined?' s="'+cell.s+'"':'';
+     if(cell.f!==undefined)return '<c r="'+ref+'"'+s+'><f>'+epsXmlEsc_(cell.f)+'</f></c>';
+     if(typeof cell.v==='number'&&Number.isFinite(cell.v))return '<c r="'+ref+'"'+s+'><v>'+cell.v+'</v></c>';
+     return '<c r="'+ref+'" t="inlineStr"'+s+'><is><t>'+epsXmlEsc_(cell.v)+'</t></is></c>';
+    }
+    if(typeof cell==='number'&&Number.isFinite(cell))return '<c r="'+ref+'" s="5"><v>'+cell+'</v></c>';
+    return '<c r="'+ref+'" t="inlineStr" s="4"><is><t>'+epsXmlEsc_(cell)+'</t></is></c>';
+   }).join('');
+   return '<row r="'+rNum+'"'+ht+'>'+cells+'</row>';
+  }).join('');
+  const mergesXml=Array.isArray(sh.merges)&&sh.merges.length?'<mergeCells count="'+sh.merges.length+'">'+sh.merges.map(m=>'<mergeCell ref="'+m+'"/>').join('')+'</mergeCells>':'';
+  const wsXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+   +'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+   +freezeXml+colsXml+'<sheetData>'+rowsXml+'</sheetData>'+mergesXml+'</worksheet>';
+  entries.push({name:'xl/worksheets/sheet'+num+'.xml',content:wsXml});
+ });
+ const stylesRelId='rId'+(sheets.length+1);
+ relDefs.push('<Relationship Id="'+stylesRelId+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>');
+ const wbXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+  +'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+  +'<sheets>'+sheetDefs.join('')+'</sheets></workbook>';
+ const wbRelsXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+  +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+relDefs.join('')+'</Relationships>';
+ const rootRelsXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+  +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+  +'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+  +'</Relationships>';
+ const ctXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+  +'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+  +'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+  +'<Default Extension="xml" ContentType="application/xml"/>'
+  +'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+  +'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+  +ctOverrides.join('')+'</Types>';
+ return epsZipStoreBlob_([
+  {name:'[Content_Types].xml',content:ctXml},
+  {name:'_rels/.rels',content:rootRelsXml},
+  {name:'xl/workbook.xml',content:wbXml},
+  {name:'xl/_rels/workbook.xml.rels',content:wbRelsXml},
+  {name:'xl/styles.xml',content:stylesXml},
+  ...entries
+ ]);
+}
+function epsPlan12MonthSchedule_(rows,mode,full){
+ // Computes 12-month (01..12) HTXSNV allocation per unit.
+ // mode 'unit': each unit gets its independent floor(E_i/6) every month.
+ // mode 'pool': each equivalent group gets floor(E_group/6) every month, with extra remainder slots rotating across months by cumulative deficit so total 12-month slots stay fair while EVERY month strictly obeys <= 20% HTTNV.
+ const items=rows.map(r=>{
+  const e=Math.max(0,Number(r.n||0)-Number(r.h||0)-Number(r.k||0));
+  const isCBQL=!!r.isCBQL,grp=r.primaryGroup||(isCBQL?'CBQL':'GV');
+  const unitCap=epsCapForEligible(e,isCBQL,full);
+  const theo=isCBQL?(full?(e>=6?e/6:(e>1?1:0)):0):(e/6);
+  return {unit:r.unit,group:grp,isCBQL,e,theo,unitCap,months:Array(12).fill(unitCap),cum:0};
+ });
+ if(mode==='pool'){
+  const buckets=new Map();
+  for(const it of items){
+   if(!buckets.has(it.group))buckets.set(it.group,{group:it.group,e:0,list:[]});
+   const b=buckets.get(it.group);b.e+=it.e;b.list.push(it);
+  }
+  for(const b of buckets.values()){
+   const target=epsCapForEligible(b.e,b.group==='CBQL',full);
+   for(let m=0;m<12;m++){
+    let used=0;
+    for(const it of b.list){it.months[m]=Math.min(it.unitCap,it.e);used+=it.months[m];}
+    let rem=Math.max(0,target-used);
+    while(rem>0){
+     const cand=b.list.filter(it=>it.months[m]<it.e);
+     if(!cand.length)break;
+     cand.sort((a,b2)=>{
+      const shareA=b.e?(a.e*target/b.e):0,shareB=b.e?(b2.e*target/b.e):0;
+      const defA=((m+1)*shareA)-(a.cum+a.months[m]),defB=((m+1)*shareB)-(b2.cum+b2.months[m]);
+      if(Math.abs(defB-defA)>1e-9)return defB-defA;
+      return b2.e-a.e||a.unit.localeCompare(b2.unit,'vi');
+     });
+     cand[0].months[m]++;rem--;
+    }
+    for(const it of b.list)it.cum+=it.months[m];
+   }
+  }
+ }
+ return items.map(it=>({...it,sum12:it.months.reduce((a,b)=>a+b,0),theo12:it.theo*12}));
+}
+function epsExport12MonthXlsx_(rows,mode,full,year,scopeTitle,filePrefix,headerStyleIdx=3){
+ const y=String(year||'2027'),pol=epsPolicyForMonth(y+'-01');
+ const activePlan=epsPlan12MonthSchedule_(rows,mode,full);
+ const unitPlan=epsPlan12MonthSchedule_(rows,'unit',full);
+ const poolPlan=epsPlan12MonthSchedule_(rows,'pool',full);
+ const modeLabel=mode==='pool'?'20% trên toàn bộ HTTNV (xoay vòng phần dư 12 tháng)':'20% theo từng tổ / bộ phận (độc lập từng tháng)';
+ const hs=headerStyleIdx;
+
+ // Sheet 1: KeHoach_12Thang_20pct
+ const mHeaders=Array.from({length:12},(_,i)=>({v:'T'+String(i+1).padStart(2,'0')+'/'+y,s:hs}));
+ const s1Rows=[
+  {ht:24,cells:[{v:'TRƯỜNG THPT HÒA VANG — THỐNG KÊ ĐỊNH MỨC 20% HTXSNV THEO TỔ (01/'+y+' – 12/'+y+')',s:1}]},
+  {ht:19,cells:[{v:scopeTitle+' · Chế độ xuất: '+modeLabel+' · '+pol.shortLabel,s:2}]},
+  {ht:18,cells:[{v:'Công thức 20% trên số HTTNV: X <= 20% x T <=> 5X <= T <=> X <= INT(E/6). Bảng mô phỏng tham khảo (official: false), có thể chỉnh trực tiếp số tháng trên Excel.',s:2}]},
+  {ht:32,cells:[
+   {v:'STT',s:hs},{v:'Tổ / Bộ phận',s:hs},{v:'Nhóm',s:hs},{v:'Nhân sự xét (E)',s:hs},
+   {v:'Lý thuyết / tháng',s:hs},{v:'Trần tổ / tháng',s:hs},
+   ...mHeaders,
+   {v:'Tổng 12 tháng',s:hs},{v:'Lý thuyết 12T',s:hs},{v:'Dư / Chênh 12T',s:hs},{v:'% XS / Tổng',s:hs},{v:'% XS / Tốt TB',s:hs}
+  ]}
+ ];
+ const firstDataRow=5;
+ activePlan.forEach((it,idx)=>{
+  const r=firstDataRow+idx;
+  const theoF='IF(C'+r+'="CBQL",IF(D'+r+'>=6,D'+r+'/6,IF(D'+r+'>1,1,0)),D'+r+'/6)';
+  const capF='IF(C'+r+'="CBQL",IF(D'+r+'>=6,INT(D'+r+'/6),IF(D'+r+'>1,1,0)),INT(D'+r+'/6))';
+  s1Rows.push({ht:21,cells:[
+   {v:idx+1,s:5},{v:it.unit,s:4},{v:it.group,s:5},{v:it.e,s:5},
+   {f:theoF,s:6},{f:capF,s:5},
+   ...it.months.map(v=>({v,s:5})),
+   {f:'SUM(G'+r+':R'+r+')',s:5},
+   {f:'E'+r+'*12',s:6},
+   {f:'T'+r+'-S'+r,s:6},
+   {f:'IF(D'+r+'>0,S'+r+'/(D'+r+'*12),0)',s:7},
+   {f:'IF((D'+r+'*12-S'+r+')>0,S'+r+'/(D'+r+'*12-S'+r+'),0)',s:7}
+  ]});
+ });
+ const lastDataRow=firstDataRow+activePlan.length-1;
+ const gvRow=lastDataRow+1,totRow=lastDataRow+2,chkRow=lastDataRow+3;
+ const sumifRange='$C$'+firstDataRow+':$C$'+lastDataRow;
+ if(activePlan.length){
+  const gvMonthCells=Array.from({length:12},(_,i)=>{const col=epsColLetter_(7+i);return {f:'SUMIF('+sumifRange+',"<>CBQL",'+col+firstDataRow+':'+col+lastDataRow+')',s:9};});
+  s1Rows.push({ht:22,cells:[
+   {v:'',s:8},{v:'Cộng GV + NV (áp dụng trần 20% HTTNV)',s:8},{v:'GV+NV',s:9},
+   {f:'SUMIF('+sumifRange+',"<>CBQL",D'+firstDataRow+':D'+lastDataRow+')',s:9},
+   {f:'SUMIF('+sumifRange+',"<>CBQL",E'+firstDataRow+':E'+lastDataRow+')',s:10},
+   {f:'SUMIF('+sumifRange+',"<>CBQL",F'+firstDataRow+':F'+lastDataRow+')',s:9},
+   ...gvMonthCells,
+   {f:'SUM(G'+gvRow+':R'+gvRow+')',s:9},
+   {f:'E'+gvRow+'*12',s:10},
+   {f:'T'+gvRow+'-S'+gvRow,s:10},
+   {f:'IF(D'+gvRow+'>0,S'+gvRow+'/(D'+gvRow+'*12),0)',s:11},
+   {f:'IF((D'+gvRow+'*12-S'+gvRow+')>0,S'+gvRow+'/(D'+gvRow+'*12-S'+gvRow+'),0)',s:11}
+  ]});
+  const totMonthCells=Array.from({length:12},(_,i)=>{const col=epsColLetter_(7+i);return {f:'SUM('+col+firstDataRow+':'+col+lastDataRow+')',s:9};});
+  s1Rows.push({ht:23,cells:[
+   {v:'',s:8},{v:'TỔNG TOÀN PHẠM VI (gồm CBQL nếu có)',s:8},{v:'ALL',s:9},
+   {f:'SUM(D'+firstDataRow+':D'+lastDataRow+')',s:9},
+   {f:'SUM(E'+firstDataRow+':E'+lastDataRow+')',s:10},
+   {f:'SUM(F'+firstDataRow+':F'+lastDataRow+')',s:9},
+   ...totMonthCells,
+   {f:'SUM(G'+totRow+':R'+totRow+')',s:9},
+   {f:'E'+totRow+'*12',s:10},
+   {f:'T'+totRow+'-S'+totRow,s:10},
+   {f:'IF(D'+totRow+'>0,S'+totRow+'/(D'+totRow+'*12),0)',s:11},
+   {f:'IF((D'+totRow+'*12-S'+totRow+')>0,S'+totRow+'/(D'+totRow+'*12-S'+totRow+'),0)',s:11}
+  ]});
+  const chkMonthCells=Array.from({length:12},(_,i)=>{const col=epsColLetter_(7+i);return {f:'IF('+col+gvRow+'*5<=(D'+gvRow+'-'+col+gvRow+'),"Đạt <=20%","Vượt 20%")',s:12};});
+  s1Rows.push({ht:22,cells:[
+   {v:'',s:15},{v:'Kiểm tra trần 20% GV+NV theo từng tháng',s:15},{v:'5X<=T',s:15},{v:'',s:15},{v:'',s:15},{v:'',s:15},
+   ...chkMonthCells,
+   {f:'IF(S'+gvRow+'*5<=(D'+gvRow+'*12-S'+gvRow+'),"Đạt cả năm","Vượt 20%")',s:12},
+   {v:'',s:15},{v:'',s:15},{v:'',s:15},{v:'',s:15}
+  ]});
+ }
+
+ // Sheet 2: SoSanh_2CheDo
+ const s2Rows=[
+  {ht:24,cells:[{v:'SO SÁNH 2 CHẾ ĐỘ TÍNH 20% HTXSNV — NĂM '+y,s:1}]},
+  {ht:19,cells:[{v:'So sánh giữa áp trần 20% độc lập từng tổ và gộp 20% trên toàn bộ HTTNV (xoay vòng phần dư lũy kế qua 12 tháng).',s:2}]},
+  {ht:12,cells:[]},
+  {ht:32,cells:[
+   {v:'STT',s:hs},{v:'Tổ / Bộ phận',s:hs},{v:'Nhóm',s:hs},{v:'Nhân sự xét (E)',s:hs},{v:'Lý thuyết / tháng',s:hs},
+   {v:'Theo tổ: Trần / tháng',s:hs},{v:'Theo tổ: Tổng 12T',s:hs},{v:'Theo tổ: Dư lẻ / năm',s:hs},
+   {v:'Toàn bộ HTTNV: TB / tháng',s:14},{v:'Toàn bộ HTTNV: Tổng 12T',s:14},{v:'Chênh lệch (+ suất/năm)',s:14}
+  ]}
+ ];
+ activePlan.forEach((it,idx)=>{
+  const r=5+idx,uIt=unitPlan[idx],pIt=poolPlan[idx];
+  s2Rows.push({ht:21,cells:[
+   {v:idx+1,s:5},{v:it.unit,s:4},{v:it.group,s:5},
+   {f:'KeHoach_12Thang_20pct!D'+r,s:5},
+   {f:'KeHoach_12Thang_20pct!E'+r,s:6},
+   {f:'KeHoach_12Thang_20pct!F'+r,s:5},
+   {v:uIt.sum12,s:5},
+   {f:'E'+r+'*12-G'+r,s:6},
+   {f:'J'+r+'/12',s:6},
+   {v:pIt.sum12,s:5},
+   {f:'J'+r+'-G'+r,s:5}
+  ]});
+ });
+ if(activePlan.length){
+  const rEnd=4+activePlan.length,tR=rEnd+1;
+  s2Rows.push({ht:23,cells:[
+   {v:'',s:8},{v:'CỘNG TOÀN PHẠM VI',s:8},{v:'',s:9},
+   {f:'SUM(D5:D'+rEnd+')',s:9},{f:'SUM(E5:E'+rEnd+')',s:10},
+   {f:'SUM(F5:F'+rEnd+')',s:9},{f:'SUM(G5:G'+rEnd+')',s:9},{f:'SUM(H5:H'+rEnd+')',s:10},
+   {f:'SUM(I5:I'+rEnd+')',s:10},{f:'SUM(J5:J'+rEnd+')',s:9},{f:'SUM(K5:K'+rEnd+')',s:9}
+  ]});
+ }
+
+ // Sheet 3: TongHop_Quy_NQ134
+ const isNQ134=Number(y)>=2027&&Number(y)<=2029;
+ const s3Rows=[
+  {ht:24,cells:[{v:'TỔNG HỢP 4 QUÝ & HỆ SỐ THAM KHẢO '+pol.label.toUpperCase()+' — NĂM '+y,s:1}]},
+  {ht:19,cells:[{v:isNQ134?'Tham chiếu Điều 3–4 Nghị quyết 134/2026/NQ-HĐND (HTXSNV = 0,7; HTTNV = 0,5; HTNV = 0,3 lần lương/người/tháng; trần quỹ 0,8 lần quỹ lương cơ bản). Số liệu mô phỏng giả định số còn lại đạt HTTNV.':'Năm '+y+' thuộc giai đoạn chuyển tiếp NQ 52/2025/NQ-HĐND; hệ số 0,7/0,5/0,3 bên dưới chỉ dùng đối chiếu tham khảo cho lộ trình từ 01/01/2027.',s:2}]},
+  {ht:12,cells:[]},
+  {ht:32,cells:[
+   {v:'STT',s:14},{v:'Tổ / Bộ phận',s:14},{v:'Nhóm',s:14},{v:'Nhân sự xét (E)',s:14},
+   {v:'Quý I (XS)',s:14},{v:'Quý II (XS)',s:14},{v:'Quý III (XS)',s:14},{v:'Quý IV (XS)',s:14},
+   {v:'Cả năm (lượt XS)',s:14},{v:'Cả năm (lượt Tốt)',s:14},
+   {v:'Tổng hệ số NQ134 (*)',s:14},{v:'% Quỹ / Trần 0,8',s:14}
+  ]}
+ ];
+ activePlan.forEach((it,idx)=>{
+  const r=5+idx,shRef='KeHoach_12Thang_20pct!';
+  s3Rows.push({ht:21,cells:[
+   {v:idx+1,s:5},{v:it.unit,s:4},{v:it.group,s:5},{f:shRef+'D'+r,s:5},
+   {f:'SUM('+shRef+'G'+r+':I'+r+')',s:5},
+   {f:'SUM('+shRef+'J'+r+':L'+r+')',s:5},
+   {f:'SUM('+shRef+'M'+r+':O'+r+')',s:5},
+   {f:'SUM('+shRef+'P'+r+':R'+r+')',s:5},
+   {f:'SUM(E'+r+':H'+r+')',s:5},
+   {f:'D'+r+'*12-I'+r,s:5},
+   {f:'I'+r+'*0.7+J'+r+'*0.5',s:6},
+   {f:'IF(D'+r+'>0,K'+r+'/(D'+r+'*12*0.8),0)',s:7}
+  ]});
+ });
+ if(activePlan.length){
+  const rEnd=4+activePlan.length,tR=rEnd+1;
+  s3Rows.push({ht:23,cells:[
+   {v:'',s:8},{v:'CỘNG TOÀN PHẠM VI',s:8},{v:'',s:9},{f:'SUM(D5:D'+rEnd+')',s:9},
+   {f:'SUM(E5:E'+rEnd+')',s:9},{f:'SUM(F5:F'+rEnd+')',s:9},{f:'SUM(G5:G'+rEnd+')',s:9},{f:'SUM(H5:H'+rEnd+')',s:9},
+   {f:'SUM(I5:I'+rEnd+')',s:9},{f:'SUM(J5:J'+rEnd+')',s:9},
+   {f:'SUM(K5:K'+rEnd+')',s:10},{f:'IF(D'+tR+'>0,K'+tR+'/(D'+tR+'*12*0.8),0)',s:11}
+  ]});
+ }
+ s3Rows.push({ht:12,cells:[]});
+ s3Rows.push({ht:19,cells:[{v:'(*) Lưu ý: Hệ số tham khảo giả định toàn bộ phần còn lại đạt HTTNV (0,5) và chưa trừ trường hợp kiêm nhiệm/nghỉ không lương/ngoại lệ. Không dùng làm bảng chi trả chính thức.',s:2}]});
+
+ const blob=epsBuildXlsxBlob_([
+  {name:'KeHoach_12Thang_20pct',freezeRow:4,widths:[6,28,9,13,13,13,...Array(12).fill(9.5),12,13,13,12,13],merges:['A1:W1','A2:W2','A3:W3'],rows:s1Rows},
+  {name:'SoSanh_2CheDo',freezeRow:4,widths:[6,28,9,14,14,15,15,15,16,16,16],merges:['A1:K1','A2:K2'],rows:s2Rows},
+  {name:'TongHop_Quy_NQ134',freezeRow:4,widths:[6,28,9,14,11,11,11,11,14,14,18,15],merges:['A1:L1','A2:L2'],rows:s3Rows}
+ ]);
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=filePrefix+'_12THANG_20PCT_'+mode.toUpperCase()+'_'+y+'.xlsx';
+ document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function epsRender12MonthPreview_(container,rows,mode,full,year){
+ container.replaceChildren();
+ const plan=epsPlan12MonthSchedule_(rows,mode,full),y=String(year||'2027');
+ const modeLabel=mode==='pool'?'20% trên toàn bộ HTTNV (xoay vòng phần dư)':'20% theo từng tổ độc lập';
+ container.append(el('p','Mô phỏng 12 tháng năm '+y+' theo chế độ: '+modeLabel+'. Chuyển chế độ ở trên để xem lại phân bổ hoặc bấm Xuất Excel 12 tháng (.xlsx) để tải bảng có công thức tự tính và tổng hợp 4 quý.','workspace-note'));
+ const wrap=el('div','','nq-table-wrap'),t=el('table','','nq-table eps-annual-table'),h=el('thead'),hr=el('tr'),b=el('tbody'),f=el('tfoot'),fr=el('tr');
+ ['Tổ / Bộ phận','E','LT/T',...Array.from({length:12},(_,i)=>'T'+String(i+1).padStart(2,'0')),'Tổng 12T','Dư 12T'].forEach(x=>hr.append(el('th',x)));
+ h.append(hr);t.append(h,b,f);
+ const colSums=Array(12).fill(0);let sumE=0,sumLT=0,sum12=0,sumRem=0;
+ plan.forEach(it=>{
+  const tr=el('tr'),rem=it.theo12-it.sum12;
+  sumE+=it.e;sumLT+=it.theo;sum12+=it.sum12;sumRem+=rem;
+  it.months.forEach((v,i)=>{colSums[i]+=v;});
+  [it.unit,it.e,it.theo.toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2}),...it.months,it.sum12,rem.toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})].forEach(v=>tr.append(el('td',String(v))));
+  b.append(tr);
+ });
+ ['Cộng ('+y+')',sumE,sumLT.toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2}),...colSums,sum12,sumRem.toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})].forEach(v=>fr.append(el('td',String(v))));
+ f.append(fr);wrap.append(t);container.append(wrap);
+}
+
 function epsCapForEligible(eligible,isCBQL,allowCBQL){
  if(eligible<=0)return 0;
  if(isCBQL)return allowCBQL?(eligible>=6?Math.floor(eligible/6):(eligible>1?1:0)):0;
@@ -1521,11 +1913,33 @@ function epsRenderNq52(panel,v,month){
   gt=makeTable(groupWrap,groupHeaders,groupRows);
   [...gt.tBodies[0].rows].forEach(r=>{if(r.cells[6].textContent==='Cần đối chiếu tỷ lệ')r.cells[6].classList.add('eps-nq-warning');});
  }
- qPool.onclick=()=>{nqMode='pool';renderNqTables();};
- qUnit.onclick=()=>{nqMode='unit';renderNqTables();};
+ qPool.onclick=()=>{nqMode='pool';renderNqTables();if(typeof refreshNqAnnual==='function')refreshNqAnnual();};
+ qUnit.onclick=()=>{nqMode='unit';renderNqTables();if(typeof refreshNqAnnual==='function')refreshNqAnnual();};
  renderNqTables();
  panel.append(el('p','(*) Kịch bản tất cả VC/CC đạt từ HTTNV trở lên: trần tham khảo = ⌊N/6⌋. Có thể chuyển đổi giữa 2 chế độ đối chiếu (theo toàn bộ HTTNV hoặc theo từng tổ). Hồ sơ CBQL và ngoại lệ xử lý riêng theo thẩm quyền; không phải kết luận vi phạm chính thức.','workspace-note'));
- const controls=el('div','','workspace-actions'),csv=el('button','Xuất CSV (Excel)','ghost'),print=el('button','In / lưu PDF','ghost');csv.type=print.type='button';controls.append(csv,print);panel.append(controls);
+ const controls=el('div','','workspace-actions'),csv=el('button','Xuất tháng CSV','ghost'),print=el('button','In / lưu PDF','ghost');csv.type=print.type='button';
+ const nq12Group=el('div','','eps-export-group'),nq12Label=el('label','Kế hoạch 12T VC/CC:'),nq12Year=document.createElement('select'),nq12Btn=el('button','Xuất Excel 12 tháng 20% VC/CC (.xlsx)','ghost eps-btn-accent');
+ nq12Btn.type='button';nq12Year.setAttribute('aria-label','Chọn năm xuất bảng 12 tháng 20% VC/CC');
+ const nqDefYear=month>='2026-12'?'2027':month.slice(0,4);
+ ['2026','2027','2028','2029'].forEach(y=>{const o=el('option','Năm '+y);o.value=y;nq12Year.append(o);});
+ nq12Year.value=['2026','2027','2028','2029'].includes(nqDefYear)?nqDefYear:'2027';
+ nq12Group.append(nq12Label,nq12Year,nq12Btn);
+ controls.append(csv,print,nq12Group);panel.append(controls);
+ const nqRowsFor12=m.units.map(u=>{
+  const isCBQL=u.unit==='Ban Giám hiệu';
+  const gInfo=isCBQL?'CBQL':(u.unit==='Văn phòng'?'NV':'GV');
+  return {unit:u.unit,n:u.included,h:0,k:0,isCBQL,primaryGroup:gInfo};
+ });
+ const nqAnnualDetails=el('details','','eps-annual-details'),nqAnnualSum=el('summary',''),nqAnnualBody=el('div','');
+ nqAnnualDetails.append(nqAnnualSum,nqAnnualBody);
+ function refreshNqAnnual(){
+  nqAnnualSum.textContent='Xem trước bảng 12 tháng 20% VC/CC năm '+nq12Year.value+' theo tổ (01/'+nq12Year.value+' – 12/'+nq12Year.value+')';
+  if(nqAnnualDetails.open)epsRender12MonthPreview_(nqAnnualBody,nqRowsFor12,nqMode,m.scope==='SCHOOL',nq12Year.value);
+ }
+ nqAnnualDetails.ontoggle=refreshNqAnnual;
+ nq12Year.onchange=refreshNqAnnual;
+ nq12Btn.onclick=()=>epsExport12MonthXlsx_(nqRowsFor12,nqMode,m.scope==='SCHOOL',nq12Year.value,'Đối chiếu VC/CC ('+epsPolicyForMonth(nq12Year.value+'-01').label+')','EPS_VCCC',14);
+ panel.append(nqAnnualDetails);refreshNqAnnual();
  csv.onclick=()=>{const safe=v=>{let s=String(v??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const modeTag=nqMode==='pool'?'20% trên toàn bộ HTTNV':'20% theo từng tổ';const lines=[['EPS | '+_pol.label+' | ĐỐI CHIẾU DỰ KIẾN | '+month+' | '+modeTag],[note],['Chưa khớp tài khoản',missing,'Tài khoản chưa khớp danh mục',m.unmatchedActive,'Xung đột',total.conflicts],headers,...unitRows,[],groupHeaders,...groupRows];const blob=new Blob(['\ufeff'+lines.map(r=>r.map(safe).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='EPS_'+_pol.code+'_'+nqMode.toUpperCase()+'_'+month+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  print.onclick=async()=>{const w=window.open('','_blank');if(!w){await epsAlert('Vui lòng cho phép mở cửa sổ in.');return;}w.opener=null;const d=w.document;d.title='EPS | '+_pol.label+' '+month;const s=d.createElement('style');s.textContent='@page{size:A4 landscape;margin:10mm}body{font:11px Arial;color:#172d49}table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #aaa;padding:6px}th{background:#E8EFF6}h1{font-size:17px}';d.head.append(s);const h=d.createElement('h1');h.textContent='EPS | '+_pol.label+' – ĐỐI CHIẾU DỰ KIẾN '+month+' ('+(nqMode==='pool'?'20% trên toàn bộ HTTNV':'20% theo từng tổ')+')';const n=d.createElement('p');n.textContent=note;d.body.append(h,n,d.importNode(mainTable,true),d.importNode(gt,true));w.focus();w.print();};
  const roster=el('details','','workspace-record');roster.append(el('summary','Danh sách VC/CC được phép tra cứu ('+m.details.length+')'));
@@ -1681,10 +2095,16 @@ function epsPlanningWorkspace(summary,month,user){
  const kpi=el('div','','eps-personal-summary');card.append(kpi);
 
  const controls=el('div','','workspace-actions');
- const applyModeBtn=el('button','Áp dụng trần chế độ đang chọn','ghost eps-btn-accent'),baseline=el('button','Đặt 100% HTTNV','ghost'),exportBtn=el('button','Xuất phương án CSV (Excel)','ghost');
+ const applyModeBtn=el('button','Áp dụng trần chế độ đang chọn','ghost eps-btn-accent'),baseline=el('button','Đặt 100% HTTNV','ghost'),exportBtn=el('button','Xuất tháng CSV','ghost');
  for(const b of [applyModeBtn,baseline,exportBtn])b.type='button';
+ const exp12Group=el('div','','eps-export-group'),exp12Label=el('label','Kế hoạch 12T:'),exp12Year=document.createElement('select'),export12Btn=el('button','Xuất Excel 12 tháng 20% (.xlsx)','ghost eps-btn-accent');
+ export12Btn.type='button';exp12Year.setAttribute('aria-label','Chọn năm xuất bảng 12 tháng 20%');
+ const defaultPlanYear=month>='2026-12'?'2027':month.slice(0,4);
+ ['2026','2027','2028','2029'].forEach(y=>{const o=el('option','Năm '+y);o.value=y;exp12Year.append(o);});
+ exp12Year.value=['2026','2027','2028','2029'].includes(defaultPlanYear)?defaultPlanYear:'2027';
+ exp12Group.append(exp12Label,exp12Year,export12Btn);
  if(p.full)controls.append(applyModeBtn);
- controls.append(baseline,exportBtn);card.append(controls);
+ controls.append(baseline,exportBtn,exp12Group);card.append(controls);
 
  const status=el('p','','workspace-note');
  const table=el('table','','nq-table eps-proposal-compact eps-internal-plan'),head=el('thead'),hr=el('tr'),body=el('tbody'),wrap=el('div','','nq-table-wrap'),foot=el('tfoot'),totalRow=el('tr');
@@ -1774,6 +2194,7 @@ function epsPlanningWorkspace(summary,month,user){
   for(const [k,v] of kpiItems){const b=el('div','','eps-personal-metric');b.append(el('span',k),el('strong',v));kpi.append(b);}
 
   status.textContent='Chế độ '+modeLabel+': dự kiến '+total.x+' HTXSNV (trần tham khảo '+activeCaps.totalCap+') · '+total.t+' HTTNV · '+total.h+' HTNV · '+total.k+' KHTNV (tổng '+total.n+' người). Điều chỉnh trực tiếp trên bảng, chưa ghi dữ liệu đánh giá chính thức.';
+  if(typeof refreshAnnualPreview==='function')refreshAnnualPreview();
  }
 
  for(const row of rows){
@@ -1814,7 +2235,18 @@ function epsPlanningWorkspace(summary,month,user){
   const lines=[['EPS | ĐÁNH GIÁ NỘI BỘ | '+label+' | '+modeLabel],[note],[p.modern?'Danh mục nội bộ':'Phạm vi cũ, chưa đủ nhân sự'],headers,...exportRows];
   const blob=new Blob(['\ufeff'+lines.map(r=>r.map(esc).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='EPS_NOI-BO_'+quotaMode.toUpperCase()+'_'+month+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
- if(!rows.length)card.append(el('p','Chưa có dữ liệu nhân sự trong phạm vi.','workspace-note'));
+ const annualDetails=el('details','','eps-annual-details'),annualSummary=el('summary',''),annualBody=el('div','');
+ annualDetails.append(annualSummary,annualBody);
+ function refreshAnnualPreview(){
+  annualSummary.textContent='Xem trước bảng 12 tháng 20% năm '+exp12Year.value+' theo tổ (01/'+exp12Year.value+' – 12/'+exp12Year.value+')';
+  if(annualDetails.open)epsRender12MonthPreview_(annualBody,rows,quotaMode,p.full,exp12Year.value);
+ }
+ annualDetails.ontoggle=refreshAnnualPreview;
+ exp12Year.onchange=refreshAnnualPreview;
+ export12Btn.onclick=()=>epsExport12MonthXlsx_(rows,quotaMode,p.full,exp12Year.value,'Đánh giá nội bộ EPS','EPS_NOI-BO',3);
+ // refreshAnnualPreview is called inside update()
+ if(rows.length)card.append(annualDetails);
+ else card.append(el('p','Chưa có dữ liệu nhân sự trong phạm vi.','workspace-note'));
  update();
  card.append(el('p','Công thức 20% trên số HTTNV: X ≤ 20% × T ⇔ 5X ≤ T ⇔ X ≤ ⌊(N − HTNV − KHTNV) / 6⌋. Không ép đủ số xuất sắc, không tự xếp loại cá nhân; cần đối chiếu và quyết định trên hồ sơ thực tế.','workspace-note'));
 }
