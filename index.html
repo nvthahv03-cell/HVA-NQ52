@@ -2175,7 +2175,7 @@ function epsTeamWorkspace(month,user,token,current,peopleP){
   body.parentElement?.querySelector?.('.eps-vp-warning')?.remove();
   try{const v=await request('getTeamReview',{unit:unit.value});if(!valid()||n!==seq)return;if(v.version!=='EPS-TEAM-1'||v.month!==month||v.unit!==unit.value||v.official!==false||!Array.isArray(v.items))throw Error('SERVER_ERROR');
    if(v.unit==='Văn phòng'&&month.startsWith('2027-')){
-    const [directory,helper]=await Promise.all([peopleP,import('./assets/dieu-hanh-2027.js?v=8')]);
+    const [directory,helper]=await Promise.all([peopleP,import('./assets/dieu-hanh-2027.js?v=9')]);
     if(!valid()||n!==seq)return;
     const excluded=new Set(directory.filter(helper.excludedOffice).map(x=>String(x.id)));
     if(v.items.some(x=>excluded.has(String(x.id)))){
@@ -2734,7 +2734,7 @@ async function loadModule(message='',forceRefresh=false){
     }else if(id==='05'){
       const summaryP=read('getMonthlySummary'),pilotP=leadershipReady?read('pilotReviewInfo'):null,peopleP=readPeople();
       summaryP.catch(()=>{});if(pilotP)pilotP.catch(()=>{});peopleP.catch(()=>{});
-      const [allReports,dir,planModule]=await Promise.all([read('listReports'),peopleP,import('./assets/dieu-hanh-2027.js?v=8')]);if(!current())return;
+      const [allReports,dir,planModule]=await Promise.all([read('listReports'),peopleP,import('./assets/dieu-hanh-2027.js?v=9')]);if(!current())return;
       const filtered=planModule.officeScope(dir,allReports);
       const rows=filtered.reports;
       const nqPanel=epsReviewNavigation(month);let nqModel=null;
@@ -2742,7 +2742,7 @@ async function loadModule(message='',forceRefresh=false){
         const planHost=el('div','Đang mở kế hoạch 20% năm 2027…');
         $('workspaceBody').append(planHost);
         const planCall=(action,fields={})=>api(action,{...fields,token});
-        Promise.all([import('./assets/dieu-hanh-2027.js?v=8'),peopleP.catch(()=>[]),summaryP.catch(()=>null)]).then(([mod,people,summary])=>{
+        Promise.all([import('./assets/dieu-hanh-2027.js?v=9'),peopleP.catch(()=>[]),summaryP.catch(()=>null)]).then(([mod,people,summary])=>{
           if(!current())return;
           const live=el('div');planHost.append(live);
           return mod.openPlan(live,{people,summary:summary?filtered.summary(summary,u):null,month,user:u,call:planCall,current,el,build:epsBuildXlsxBlob_,confirm:epsConfirm});
