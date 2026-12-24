@@ -60,7 +60,7 @@ export function scenarioRows(units,changes,options={}) {
   })};
  });
 }
-export function openPolicySimulator(host,{units,changes,el,groups,build}) {
+export function openPolicySimulator(host,{units,changes,el,groups,build,call,context}) {
  host.replaceChildren();
  const add=(p,tag,txt='',cls='')=>{const n=el(tag,String(txt),cls);p.append(n);return n};
  const section=add(host,'details','','hvpolicy');add(section,'summary','Mô phỏng đa chế độ • EPS 2027');
@@ -82,11 +82,83 @@ export function openPolicySimulator(host,{units,changes,el,groups,build}) {
  const exportBtn=add(tools,'button','Xuất Excel mô phỏng');exportBtn.type='button';exportBtn.disabled=true;
  const status=add(section,'p','','hvnotice');status.setAttribute('role','status');
  const out=add(section,'div');
+ const remoteBox=add(section,'div','','workspace-record');
+ add(remoteBox,'h3','Đối chiếu và lưu trên máy chủ (mô phỏng)');
+ const remoteTools=add(remoteBox,'div','','hvtools');
+ const serverBtn=add(remoteTools,'button','Tính và xác minh trên máy chủ');serverBtn.type='button';
+ const saveBtn=add(remoteTools,'button','Lưu phiên bản mô phỏng');saveBtn.type='button';
+ const historyBtn=add(remoteTools,'button','Lịch sử mô phỏng');historyBtn.type='button';
+ const remoteStatus=add(remoteBox,'p');remoteStatus.setAttribute('role','status');
+ const historyBox=add(remoteBox,'div');
+ let verified=null,busy=false,epoch=0,saveKey='',historyOffset=0;
+ const remoteReady=()=>!!call&&context?.()?.scenarioVersion==='EPS_SCENARIO_2027_V1';
+ const key=()=>globalThis.crypto?.randomUUID?.()||('eps_'+Date.now()+'_'+Math.random().toString(36).slice(2));
+ function remoteState(){
+  const enabled=remoteReady();
+  serverBtn.disabled=!enabled||busy||!latest;
+  saveBtn.disabled=!enabled||busy||!verified;
+  historyBtn.disabled=!enabled||busy;
+  if(!enabled)remoteStatus.textContent='Máy chủ chưa có API mô phỏng V2. Chỉ dùng bản tính cục bộ.';
+ }
+ function resetVerify(){epoch++;verified=null;saveKey='';remoteState();}
+ function requestPayload(){
+  if(!latest||!remoteReady())throw Error('Chưa có kết quả hoặc máy chủ chưa hỗ trợ.');
+  const c=context(),cfg={...latest.config,summer:summer.value,groups:groupFields.map(([name,node])=>[name,Number(node.value)]),phtCount:pht?Number(pht.value):null,basis:reason.value.trim()};
+  return {roster:c.roster,revision:c.revision,config:cfg,entries:[...changes()]};
+ }
+ serverBtn.onclick=async()=>{
+  if(busy||!latest||!remoteReady())return;
+  resetVerify();const stamp=epoch;busy=true;remoteState();remoteStatus.textContent='Đang xác minh trên máy chủ…';
+  try{
+   const payload=requestPayload(),reply=await call('simulatePolicy2027',payload);
+   if(stamp!==epoch)return;
+   if(reply?.version!=='EPS_SCENARIO_2027_V1'||reply.official!==false||!Array.isArray(reply.scenarios)||reply.scenarios.length!==6)throw Error('INVALID_STATE');
+   const agrees=latest.scenarios.every(s=>{const r=reply.scenarios.find(x=>x.scope===s.scope&&x.method===s.method);return r&&JSON.stringify(r.result)===JSON.stringify(s.result)});
+   if(!agrees)throw Error('Kết quả máy chủ không khớp bản cục bộ. Tải lại EPS và kiểm tra danh mục.');
+   verified=payload;saveKey=key();remoteStatus.textContent='Máy chủ xác nhận cả 6 phương án khớp. Có thể lưu bản mô phỏng; không phải kết quả chính thức.';
+  }catch(e){if(stamp===epoch)remoteStatus.textContent='Chưa xác minh được: '+String(e.message||e);}
+  finally{busy=false;remoteState()}
+ };
+ saveBtn.onclick=async()=>{
+  if(busy||!verified||!remoteReady())return;
+  const stamp=epoch;busy=true;remoteState();
+  try{const saved=await call('savePolicyScenario2027',{...verified,idempotencyKey:saveKey});
+   if(saved?.official!==false||!saved.id)throw Error('INVALID_STATE');
+   if(stamp===epoch){verified=null;remoteStatus.textContent='Đã lưu bản mô phỏng '+saved.id+'. Không áp dụng chính thức.';}
+  }catch(e){if(stamp===epoch)remoteStatus.textContent='Chưa xác nhận lưu: '+String(e.message||e)+'. Có thể thử lại cùng yêu cầu.';}
+  finally{busy=false;remoteState()}
+ };
+ const statusNames={SIMULATION:'Bản mô phỏng',PROPOSED:'Đã đề xuất bản mô phỏng',APPROVED_SIMULATION:'Đã duyệt bản mô phỏng (không chính thức)'};
+ async function showHistory(offset=0){
+  if(busy||!remoteReady())return;busy=true;remoteState();historyBox.replaceChildren();
+  try{
+   const r=await call('getPolicyScenarios2027',{offset,limit:20});
+   if(r.official!==false||!Array.isArray(r.items))throw Error('INVALID_STATE');
+   historyOffset=offset;
+   if(!r.items.length)add(historyBox,'p','Chưa có phiên bản mô phỏng đã lưu.');
+   for(const x of r.items){
+    const card=add(historyBox,'details');add(card,'summary',x.updatedAt+' • '+(statusNames[x.status]||x.status)+' • '+x.config.rate+'%');
+    add(card,'p',x.config.basis||'Chưa xác nhận căn cứ');add(card,'p','Người cập nhật: '+x.updatedBy+' • Mã: '+x.id);
+    const details=add(card,'button','Xem bản lưu và nhật ký');details.type='button';
+    const nested=add(card,'div');
+    details.onclick=async()=>{if(busy)return;busy=true;remoteState();nested.replaceChildren();try{const f=await call('getPolicyScenario2027',{id:x.id});if(f?.official!==false)throw Error('INVALID_STATE');for(const h of f.history)add(nested,'p',h.at+' • '+h.by+' • '+(statusNames[h.status]||h.status));const t=table(nested,['Phương án',...months,'Lượt/năm']);f.scenarios.forEach(s=>t([SCENARIO_LABELS[s.scope]+' • '+SCENARIO_LABELS[s.method],...s.result.months.map(m=>m.slots),s.result.annual]));}catch(e){add(nested,'p','Không tải được bản lưu: '+String(e.message||e));}finally{busy=false;remoteState()}};
+    const action=x.status==='SIMULATION'?'proposePolicy2027':x.status==='PROPOSED'&&r.canApproveSimulation?'approvePolicySimulation2027':null;
+    if(action){
+     const b=add(card,'button',x.status==='SIMULATION'?'Đề xuất bản mô phỏng':'Duyệt bản mô phỏng (không chính thức)');b.type='button';const requestKey=key();
+     b.onclick=async()=>{if(busy)return;busy=true;remoteState();let ok=false;try{const res=await call(action,{id:x.id,expectedRevision:x.revision,idempotencyKey:requestKey});if(res?.official!==false)throw Error('INVALID_STATE');ok=true;remoteStatus.textContent='Đã cập nhật trạng thái bản mô phỏng. Không áp dụng chính thức.';}catch(e){remoteStatus.textContent='Chưa cập nhật trạng thái: '+String(e.message||e);}finally{busy=false;remoteState()}if(ok)showHistory(historyOffset)};
+    }
+   }
+   if(offset>0){const b=add(historyBox,'button','Trang trước');b.type='button';b.onclick=()=>showHistory(Math.max(0,offset-20));}
+   if(r.nextOffset!==null){const b=add(historyBox,'button','Trang sau');b.type='button';b.onclick=()=>showHistory(r.nextOffset);}
+  }catch(e){add(historyBox,'p','Không tải được lịch sử: '+String(e.message||e));}
+  finally{busy=false;remoteState()}
+ }
+ historyBtn.onclick=()=>showHistory(0);
  const months=Array.from({length:12},(_,i)=>'T'+String(i+1).padStart(2,'0'));
  const table=(parent,headers)=>{const t=add(add(parent,'div','','hvscroll'),'table');const row=(cells,head=false)=>{const r=add(t,'tr');for(const cell of cells)add(r,head?'th':'td',cell)};row(headers,true);return row};
  let latest=null;
  function render(){
-  latest=null;exportBtn.disabled=true;out.replaceChildren();
+  latest=null;resetVerify();exportBtn.disabled=true;out.replaceChildren();
   try{
    if(rate.value.trim()===''||pht&&pht.value.trim()==='')throw Error('Điền đầy đủ số liệu');
    const config={rate:Number(rate.value),denominator:den.value,scope:scope.value,method:method.value,small:small.value};
@@ -108,10 +180,10 @@ export function openPolicySimulator(host,{units,changes,el,groups,build}) {
    if(notes.length){const d=add(out,'details');add(d,'summary','Cảnh báo chi tiết ('+notes.length+')');notes.forEach(n=>add(d,'p',n))}
    const fractions=table(out,['Nhóm/đơn vị · phần dư cuối tháng',...months]);
    selected.result.groups.forEach(g=>fractions([g.name,...g.months.map(m=>m.remainder+'/'+m.divisor)]));
-   latest={config,selected,scenarios,rows,notes};exportBtn.disabled=!build;
+   latest={config,selected,scenarios,rows,notes};exportBtn.disabled=!build;remoteState();
   }catch(e){status.textContent='Chưa tính được: '+e.message;}
  }
- const invalidate=()=>{latest=null;exportBtn.disabled=true;out.replaceChildren();status.textContent='Thông số đã thay đổi. Bấm Tính và đối chiếu để cập nhật.'};
+ const invalidate=()=>{latest=null;resetVerify();exportBtn.disabled=true;out.replaceChildren();status.textContent='Thông số đã thay đổi. Bấm Tính và đối chiếu để cập nhật.'};
  form.oninput=groupForm.oninput=reason.oninput=invalidate;
  run.onclick=render;
  exportBtn.onclick=()=>{
@@ -121,6 +193,7 @@ export function openPolicySimulator(host,{units,changes,el,groups,build}) {
   const tabs=[sheet('So_sanh',[['BẢN MÔ PHỎNG — KHÔNG CHÍNH THỨC',...months,'Lượt/năm','Tháng vượt trần'],...scenarios.map(s=>[s.label,...s.result.months.map(m=>m.slots),s.result.annual,s.result.aboveSchoolMonths])]),sheet('Chi_tiet',[['Nhóm',...months,'Lượt/năm'],...selected.result.groups.map(g=>[g.name,...g.months.map(m=>m.slots),g.annual])]),sheet('So_nguoi',[['Đơn vị',...months],...rows.map(r=>[r.name,...r.eligible])]),sheet('Phan_du',[['Nhóm',...months],...selected.result.groups.map(g=>[g.name,...g.months.map(m=>m.remainder+'/'+m.divisor)])]),sheet('Tham_so',[['Mục','Giá trị'],['Trạng thái','MÔ PHỎNG / official=false'],['Tỷ lệ',config.rate],['Mẫu số',config.denominator],['Phạm vi',selected.label],['Ngoại lệ nhóm nhỏ',small.value],['Hè',summer.value],['PHT giả định',pht?pht.value:'Không xác định riêng'],['Ghi chú',reason.value],...notes.map(n=>['Cảnh báo',n])])];
   const a=el('a','');a.href=URL.createObjectURL(build(tabs));a.download='EPS_2027_Da_che_do_MO_PHONG.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
  };
- status.textContent='Chọn thông số rồi bấm Tính và đối chiếu.';
+ status.textContent='Chọn thông số rồi bấm Tính và đối chiếu.';remoteState();
  return {invalidate};
 }
+
