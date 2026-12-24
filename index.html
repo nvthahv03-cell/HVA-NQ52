@@ -686,6 +686,8 @@ dialog#epsDialog::backdrop{background:rgba(15,38,36,.45);backdrop-filter:blur(2p
 #epsDialog .eps-dlg-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
 #epsDialog .eps-dlg-actions .btn{min-width:96px;min-height:38px;padding:8px 16px;font-size:14px}
 
+
+.eps-scope-controls{display:flex;flex-wrap:wrap;align-items:end;gap:.7rem;margin:1rem 0}.eps-scope-controls label{display:grid;gap:.3rem;min-width:160px;flex:1}.eps-scope-controls input,.eps-scope-controls select{max-width:100%;min-height:42px}.eps-scope-controls button{min-height:42px}.eps-scope-scroll{overflow:auto;max-height:560px;border:1px solid #c9dedc;border-radius:8px}.eps-scope-table{width:100%;border-collapse:collapse;min-width:680px}.eps-scope-table th,.eps-scope-table td{padding:.6rem;text-align:left;border-bottom:1px solid #dbe8e7;vertical-align:top}.eps-scope-table th{position:sticky;top:0;background:#edf7f6;color:#153d3c}.eps-scope-table input[type=checkbox]{width:22px;height:22px;accent-color:#0a7b78}.eps-scope-table tr[data-excluded=true]{background:#f4f4f4;color:#55646a}.eps-scope-count{font-weight:700;color:#075c58}.eps-scope-note{background:#fff7e5;color:#674a0c;padding:.75rem;border-radius:8px}.eps-scope-counts{display:flex;gap:.8rem;flex-wrap:wrap}.eps-scope-counts span{padding:.55rem .8rem;border:1px solid #c9dedc;border-radius:8px}.eps-scope-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:.7rem 0}
 </style><style>
 .hv27 .hvpolicy{margin:14px 0;padding:10px;background:#f2f8f8;border-radius:12px}
 .hv27 .hvgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:14px 0}
@@ -2364,19 +2366,12 @@ function epsTeamWorkspace(month,user,token,current,peopleP){
   if(busy||!unit.value||!await canDiscard())return;canDiscard=async()=>true;busy=true;const n=++seq;load.disabled=unit.disabled=open.disabled=true;info=null;body.replaceChildren();state('Đang rà soát hồ sơ toàn tổ – Thầy/cô vui lòng không thao tác!');
   body.parentElement?.querySelector?.('.eps-vp-warning')?.remove();
   try{const v=await request('getTeamReview',{unit:unit.value});if(!valid()||n!==seq)return;if(v.version!=='EPS-TEAM-1'||v.month!==month||v.unit!==unit.value||v.official!==false||!Array.isArray(v.items))throw Error('SERVER_ERROR');
-   if(v.unit==='Văn phòng'&&month.startsWith('2027-')){
-    const [directory,helper]=await Promise.all([peopleP,import('./assets/dieu-hanh-2027.js?v=11')]);
-    if(!valid()||n!==seq)return;
-    const excluded=new Set(directory.filter(helper.excludedOffice).map(x=>String(x.id)));
-    if(v.items.some(x=>excluded.has(String(x.id)))){
-     v.items=v.items.filter(x=>!excluded.has(String(x.id)));v.canSubmit=false;
-     body.parentElement?.querySelector?.('.eps-vp-warning')?.remove();
-     const msg=el('p','Đã loại bảo vệ, tạp vụ khỏi danh sách hiển thị. Cần cập nhật tệp 03 trên máy chủ để gửi đề xuất Văn phòng năm 2027.','eps-vp-warning');
-     body.before(msg);
+   if(v.unit==='Văn phòng'){
+     const directory=await peopleP;if(!valid()||n!==seq)return;
+     const missing=directory.filter(x=>x.group==='NV'&&x.unit===v.unit&&!v.items.some(t=>String(t.id)===String(x.id)));
+     if(missing.length){v.canSubmit=false;body.before(el('p','Danh sách rà soát còn thiếu '+missing.length+' người trong danh mục Văn phòng. Cần cập nhật Backend EPS V3 và tải lại trước khi gửi đề xuất. Không bỏ người khỏi đánh giá nội bộ.','eps-vp-warning'));}
     }
-    if(v.saved?.entries)v.saved.entries=v.saved.entries.filter(x=>!excluded.has(String(x.id)));
-   }
-   info=v;busy=false;render(v);}
+    info=v;busy=false;render(v);}
   catch(e){if(valid()&&n===seq)error(e);}finally{busy=false;if(valid()){load.disabled=unit.disabled=open.disabled=false;}}
  }
  function render(v){
@@ -2460,7 +2455,7 @@ function epsReviewNavigation(month){
  const internal=el('button','','eps-review-tab eps-review-internal'),nq=el('button','','eps-review-tab eps-review-nq');
  for(const b of [internal,nq])b.type='button';
  internal.append(el('strong','ĐÁNH GIÁ NỘI BỘ EPS'),el('span','Toàn bộ nhân sự thuộc phạm vi đánh giá'));
- const _pol=epsPolicyForMonth(month);nq.append(el('strong','ĐỐI CHIẾU '+_pol.label.toUpperCase()),el('span',_pol.code==='NQ134'?'Hệ số tham khảo 0,7 / 0,5 / 0,3 · chi trả theo quý':'Giai đoạn chuyển tiếp Quý IV/2026 · lọc đối tượng'));
+ const _pol=epsPolicyForMonth(month);nq.append(el('strong','ĐỐI CHIẾU '+_pol.label.toUpperCase()),el('span',_pol.code==='NQ134'?'Chọn danh sách xét thu nhập tăng thêm theo tháng · không loại khỏi đánh giá nội bộ':'Giai đoạn chuyển tiếp Quý IV/2026 · lọc đối tượng'));
  tabs.append(internal,nq);nav.append(banner,tabs);
  const panel=el('section','','workspace-record eps-nq52-panel');panel.hidden=true;panel.append(el('h3','ĐỐI CHIẾU THEO '+_pol.label.toUpperCase()),el('p','Đang chờ dữ liệu đối chiếu từ Backend.','workspace-note'));
  const setView=view=>{nav.dataset.view=view;internal.setAttribute('aria-pressed',String(view==='internal'));nq.setAttribute('aria-pressed',String(view==='nq52'));panel.hidden=view!=='nq52';};
@@ -2477,7 +2472,7 @@ function epsPhoneRows(table,headers){
 function epsPlanningWorkspace(summary,month,user){
  const p=epsInternalPlanModel(summary,month,user),label='Tháng '+month.slice(5)+'/'+month.slice(0,4);
  const card=recordCard('ĐÁNH GIÁ NỘI BỘ EPS – '+label.toUpperCase());
- const note='Mô phỏng tháng theo danh mục đang hoạt động. Văn phòng loại bảo vệ và tạp vụ. Bảng này tách riêng nhóm công việc, không thay đổi kế hoạch năm.';
+ const note='Mô phỏng tháng theo danh mục đang hoạt động. Bao gồm mọi nhân sự đang hoạt động thuộc quyền đánh giá, không lọc theo chế độ hợp đồng. Bảng này tách riêng nhóm công việc, không thay đổi kế hoạch năm.';
  card.append(el('p',note,'workspace-note'));
  if(!p.modern)card.append(el('p','Backend chưa cập nhật danh mục nội bộ mới. Tạm hiển thị phạm vi quản lý cũ, chưa đủ CBQL và có thể thiếu người đang đăng nhập. Không sử dụng số cộng này như tổng toàn trường.','workspace-note'));
  else if(p.full)card.append(el('p','Số lượng CBQL chỉ dùng lập phương án nội bộ; hồ sơ và thẩm quyền đánh giá CBQL vẫn được quản lý riêng.','workspace-note'));
@@ -2681,7 +2676,7 @@ function epsProposalRoster(people,rows,pilot,month){
 function epsProposalWorkspace(summary,month){
  const model=epsProposalModel(summary,month),p=model.total,label='Tháng '+month.slice(5)+'/'+month.slice(0,4),keys=['HTXSNV','HTTNV','HTNV','KHTNV'];
  const card=recordCard('ĐỀ XUẤT ĐÃ GHI NHẬN – NỘI BỘ – '+label.toUpperCase());
- const note='Số liệu từ hồ sơ quản lý đã rà soát (REVIEWED), không phải mức tự đề xuất, rà soát thử nghiệm hoặc kết quả chính thức. Đánh giá nội bộ theo phạm vi quyền rà soát hiện tại, loại bảo vệ và tạp vụ của Văn phòng, chưa bao gồm hồ sơ CBQL và hồ sơ ngoài quyền. Không phải bảng NQ52.';
+ const note='Số liệu từ hồ sơ quản lý đã rà soát (REVIEWED), không phải mức tự đề xuất, rà soát thử nghiệm hoặc kết quả chính thức. Đánh giá nội bộ theo phạm vi quyền rà soát hiện tại, bao gồm nhân sự Văn phòng thuộc quyền quản lý, chưa bao gồm hồ sơ CBQL và hồ sơ ngoài quyền. Không phải bảng NQ52.';
  card.append(el('p',note,'workspace-note'));
  const metrics=el('div','','eps-personal-summary');
  for(const [k,v] of [['Nhân sự trong phạm vi',p.active],['Có hồ sơ nháp hoặc đã gửi',p.draft+p.submitted],['Đã gửi (gồm đã rà soát)',p.submitted],['Đã có đề xuất',p.count],['Chưa có đề xuất',p.missing],['Tiến độ đề xuất',epsHistoryRatio(p.count,p.active)]]){const b=el('div','','eps-personal-metric');b.append(el('span',k),el('strong',String(v)));metrics.append(b);}card.append(metrics);
@@ -2927,7 +2922,7 @@ async function loadModule(message='',forceRefresh=false){
       if(!u.roles.includes('BGH'))throw Error('FORBIDDEN');
       const planHost=el('div','Đang mở Quản trị EPS…');$('workspaceBody').append(planHost);
       const summaryP=read('getMonthlySummary').catch(()=>null),peopleP=readPeople();
-      const [mod,people,reports,summary]=await Promise.all([import('./assets/dieu-hanh-2027.js?v=11'),peopleP,read('listReports'),summaryP]);
+      const [mod,people,reports,summary]=await Promise.all([import('./assets/dieu-hanh-2027.js?v=12'),peopleP,read('listReports'),summaryP]);
       if(!current())return;
       const filtered=mod.officeScope(people,reports);
       let normalized=null;try{if(summary)normalized=filtered.summary(summary,u);}catch(e){workspaceNote('Chưa đối chiếu được dữ liệu tổng hợp tháng. Không dùng dữ liệu mẫu.');}
@@ -2939,12 +2934,19 @@ async function loadModule(message='',forceRefresh=false){
     }else if(id==='05'){
       const summaryP=read('getMonthlySummary'),pilotP=leadershipReady?read('pilotReviewInfo'):null,peopleP=readPeople();
       summaryP.catch(()=>{});if(pilotP)pilotP.catch(()=>{});peopleP.catch(()=>{});
-      const [allReports,dir,planModule]=await Promise.all([read('listReports'),peopleP,import('./assets/dieu-hanh-2027.js?v=11')]);if(!current())return;
+      const [allReports,dir,planModule]=await Promise.all([read('listReports'),peopleP,import('./assets/dieu-hanh-2027.js?v=12')]);if(!current())return;
       const filtered=planModule.officeScope(dir,allReports);
       const rows=filtered.reports;
       const nqPanel=epsReviewNavigation(month);let nqModel=null;
+       const is134=epsPolicyForMonth(month).code==='NQ134';
+       if(is134){
+         if(u.roles.includes('BGH')){
+           const internalRoster=el('section','','workspace-record');$('workspaceBody').append(internalRoster);
+           import('./assets/eps-nq134-scope.mjs?v=1').then(mod=>{if(current())return mod.openNq134Scope(nqPanel,internalRoster,{month,el,current,call:(action,fields)=>api(action,{...fields,token}),confirm:epsConfirm,errorText:workError});}).catch(e=>{if(current()){nqPanel.replaceChildren(el('p','Chưa tải được bộ chọn NQ134: '+workError(e),'workspace-note'));internalRoster.replaceChildren(el('p','Chưa tải được danh mục toàn trường.','workspace-note'));}});
+         }else nqPanel.replaceChildren(el('h3','Đối chiếu NQ134'),el('p','Danh mục xét thu nhập tăng thêm do Ban Giám hiệu quản lý. Tổ vẫn rà soát và đánh giá toàn bộ nhân sự thuộc quyền.','workspace-note'));
+       }
       epsTeamWorkspace(month,u,token,current,peopleP);
-      try{const summary=filtered.summary(await summaryP,u);if(!current())return;if(!(month.startsWith('2027-')&&u.roles.includes('BGH')))epsPlanningWorkspace(summary,month,u);epsProposalWorkspace(summary,month);nqModel=epsRenderNq52(nqPanel,summary.nq52Preview,month);}catch(e){if(!current())return;workspaceNote('Không tải được bảng tổng hợp đề xuất tháng: '+workError(e));if(!nqModel)epsRenderNq52(nqPanel,null,month);}
+      try{const summary=filtered.summary(await summaryP,u);if(!current())return;if(!(month.startsWith('2027-')&&u.roles.includes('BGH')))epsPlanningWorkspace(summary,month,u);epsProposalWorkspace(summary,month);if(!is134)nqModel=epsRenderNq52(nqPanel,summary.nq52Preview,month);}catch(e){if(!current())return;workspaceNote('Không tải được bảng tổng hợp đề xuất tháng: '+workError(e));if(!is134&&!nqModel)epsRenderNq52(nqPanel,null,month);}
       const items=rows.filter(x=>String(x.userId)!==String(u.id)&&['SUBMITTED','REVIEWED'].includes(x.state));
       if(items.length){const details=el('details','','workspace-record');details.append(el('summary','Hồ sơ đã gửi / đã rà soát ('+items.length+')'));$('workspaceBody').append(details);items.forEach(r=>details.append(reportCard(r,true)));}
       let proposalPilot=null;if(pilotP){try{const p=await pilotP;if(!current())return;proposalPilot=p;epsRenderNq52Pilot(nqPanel,nqModel,p);if(p.enabled){epsPilotProposalSummary(p,month);const meetings=u.roles.includes('BGH')?await read('listMeetings'):[];if(!current())return;renderPilotReview(p,rows,meetings,ctx,false);}else workspaceNote('Chưa bật quy trình rà soát thử nghiệm. Bảng tổng hợp hồ sơ ở trên vẫn tra cứu được.');if(p.policy){const detail=el('details','','workspace-record');detail.append(el('summary','Điều kiện vận hành và cấu hình quy chế (chỉ tra cứu)'));$('workspaceBody').append(detail);renderPolicyStatus(p.policy);detail.append($('workspaceBody').lastElementChild);}}catch(e){if(!current())return;workspaceNote('Chưa tải được trạng thái rà soát thử nghiệm: '+workError(e));}}else workspaceNote('Chưa cập nhật máy chủ hỗ trợ rà soát thử nghiệm.');
