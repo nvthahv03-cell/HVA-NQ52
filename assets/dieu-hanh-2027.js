@@ -1,5 +1,5 @@
 // Internal planning only. Never convert history, proposals or quotas into decisions.
-import {openPolicySimulator} from './eps-policy-simulator.mjs?v=2';
+import {openPolicySimulator} from './eps-policy-simulator.mjs?v=3';
 const times=Array.from({length:12},(_,m)=>'2027-'+String(m+1).padStart(2,'0'));
 const tags=times.map(t=>'T'+t.slice(-2)),sum=a=>a.reduce((x,y)=>x+y,0);
 const summer=(p,m)=>p.group==='GV'&&(m===5||m===6);
@@ -111,6 +111,7 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
  const root=add(host,'details','','hv27');root.open=true;add(root,'summary','Điều hành 2027 • Chính sách, kế hoạch và đề xuất');
  const status=add(root,'p','Đang kiểm tra kế hoạch dùng chung…');status.setAttribute('role','status');
  const area=add(root,'div');area.hidden=true;
+ const picks=add(area,'div','','hvgrid hv-choice-grid');
  const controls=add(area,'div','','hvtools');
  function select(parent,title,items,value){
   const label=add(parent,'label',title+' '),s=add(label,'select');s.setAttribute('aria-label',title);
@@ -118,9 +119,9 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   s.value=String(value);return s;
  }
  function button(t,fn){const b=add(controls,'button',t);b.type='button';b.onclick=fn;return b}
- const msel=select(controls,'Tháng',tags.map((t,i)=>[i,t]),Math.max(0,times.indexOf(month)));
- const scope=select(controls,'Đơn vị',[[-1,'Toàn trường']],-1);
- const mode=select(controls,'So sánh',[['pool','PA1 • Theo nhóm'],['unit','PA2 • Từng tổ']],'pool');
+ const msel=select(picks,'Kỳ kế hoạch nội bộ',tags.map((t,i)=>[i,'Tháng '+String(i+1).padStart(2,'0')+'/2027']),Math.max(0,times.indexOf(month)));
+ const scope=select(picks,'Tổ/bộ phận cần xem',[[-1,'Toàn trường']],-1);
+ const mode=select(picks,'Phương án kế hoạch nội bộ',[['pool','Theo nhóm nhiệm vụ (PA1)'],['unit','Theo từng tổ (PA2)']],'pool');
  const save=button('Lưu kế hoạch chung',()=>persist(false));
  button('Tải lại kế hoạch',async()=>{if(busy||(dirty||trial||pendingForm)&&!await confirm('Tải lại sẽ bỏ các điều chỉnh chưa lưu. Tiếp tục?','Kế hoạch 2027'))return;await load()});
  button('Xuất Excel',()=>{
@@ -128,10 +129,10 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   a.download='EPS_2027_'+(mode.value==='pool'?'PA1':'PA2')+(trial||dirty||!shared?'_mo_phong':'')+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
  });
  const policy=add(area,'details','','hvpolicy');
- add(policy,'summary','Cấu hình chính sách và lịch sử');
+ add(policy,'summary','Cài đặt kế hoạch nội bộ và lịch sử');
  const access=add(policy,'p'),form=add(policy,'div','','hvgrid');
- const months=tags.map((v,i)=>[i+1,v]);
- const from=select(form,'Từ tháng',months,1),to=select(form,'Đến tháng',months,12);
+ const months=tags.map((v,i)=>[i+1,'Tháng '+String(i+1).padStart(2,'0')+'/2027']);
+ const from=select(form,'Áp dụng kế hoạch từ tháng',months,1),to=select(form,'Đến hết tháng',months,12);
  const rate=select(form,'Trần XS / Tốt',Array.from({length:25},(_,i)=>[i+1,(i+1)+'%']),20);
  const scheme=select(form,'Phạm vi đối chiếu',[['group','Theo nhóm nhiệm vụ'],['unit','Theo tổ']],'group');
  const method=select(form,'Phần dư',[['carry','Tích lũy ưu tiên'],['monthly','Đặt lại mỗi tháng']],'carry');
@@ -320,7 +321,7 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
    scope.replaceChildren();add(scope,'option','Toàn trường').value='-1';
    units.forEach((t,i)=>{add(scope,'option',t.name).value=String(i)});scope.value='-1';
    area.hidden=false;
-   simulator=openPolicySimulator(simulatorHost,{units,changes:()=>changes,el,groups:new Map(policyAt(versions,+msel.value).groups),build,call,context:()=>shared});
+   simulator=openPolicySimulator(simulatorHost,{units,changes:()=>changes,el,groups:new Map(policyAt(versions,+msel.value).groups),build,call,context:()=>shared,initialMonth:+msel.value});
    inspect()
   }
  }
@@ -340,7 +341,7 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   }catch(e){obsolete=e.message==='INVALID_STATE';warning=obsolete?'Có thay đổi trên máy chủ. Xuất Excel để giữ bản đang xem rồi tải lại phân hệ.':'Chưa xác nhận lưu. Kiểm tra lại kết nối và quyền trước khi thử lại.'}
   finally{busy=false;area.inert=false;state()}
  }
- msel.onchange=()=>{if(!trial&&!pendingForm)fill();inspect()};scope.onchange=inspect;mode.onchange=()=>{dirty=true;draw()};
+ msel.onchange=()=>{if(!trial&&!pendingForm)fill();simulator?.setMonth?.(+msel.value);inspect()};scope.onchange=inspect;mode.onchange=()=>{dirty=true;draw()};
  await load();
 }
 
