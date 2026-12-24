@@ -1,4 +1,5 @@
 // Internal planning only. Never convert history, proposals or quotas into decisions.
+import {openPolicySimulator} from './eps-policy-simulator.mjs';
 const times=Array.from({length:12},(_,m)=>'2027-'+String(m+1).padStart(2,'0'));
 const tags=times.map(t=>'T'+t.slice(-2)),sum=a=>a.reduce((x,y)=>x+y,0);
 const summer=(p,m)=>p.group==='GV'&&(m===5||m===6);
@@ -104,7 +105,7 @@ export function planSheets(units,plan,mode,changes){
 export async function openPlan(host,{people,summary,month,user,call,current,el,build,confirm}){
  if(!user.roles.includes('BGH'))return;
  let units=[],persons=new Map();
- let shared=null,changes=new Map(),dirty=false,seq=0,history=null,team=null,warning='',busy=false,obsolete=false;
+ let shared=null,changes=new Map(),dirty=false,seq=0,history=null,team=null,warning='',busy=false,obsolete=false,simulator=null;
  host.replaceChildren();
  const add=(parent,tag,text='',cls='')=>{const n=el(tag,String(text),cls);parent.append(n);return n};
  const root=add(host,'details','','hv27');root.open=true;add(root,'summary','Điều hành 2027 • Chính sách, kế hoạch và đề xuất');
@@ -191,6 +192,7 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   finally{historyButton.disabled=false}
  }
  add(area,'p','Nguồn gồm tài khoản đang hoạt động tại thời điểm tải. CBQL chỉ tính số lượng. GV tháng 6 và 7 mặc định nghỉ hè. Mỗi người chỉ chọn một trạng thái mỗi tháng. Điều chỉnh ở đây chỉ phục vụ lập kế hoạch.');
+ const simulatorHost=add(area,'div');
  const totals=add(area,'div'),hint=add(area,'p'),detail=add(area,'div'),record=add(area,'div');
  add(area,'p','Trần thông thường bằng phần nguyên của N × tỷ lệ / (100 + tỷ lệ), với N là số người ở hai mức cao nhất. PA1 chỉ chia phần dư trong cùng nhóm. Không phân lượt cho cá nhân. Mức dưới Tốt gồm HTNV và KHTNV.');
  function table(parent,titles){
@@ -284,7 +286,7 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
    const choices=summer(p,m)?[[0,'Nghỉ hè'],[1,options[1]],[2,options[2]],[4,options[4]]]:[[0,'Dự kiến xét'],[1,options[1]],[3,options[3]]];
    choices.push([5,options[5]],[6,options[6]]);
    const s=select(cells[1],'',choices,changes.get(p.id)?.[m]||0);s.setAttribute('aria-label',p.name+' '+tags[m]);
-   s.onchange=()=>{const a=(changes.get(p.id)||'000000000000').split('');a[m]=s.value;const code=a.join('');if(+code)changes.set(p.id,code);else changes.delete(p.id);dirty=true;draw()};
+   s.onchange=()=>{const a=(changes.get(p.id)||'000000000000').split('');a[m]=s.value;const code=a.join('');if(+code)changes.set(p.id,code);else changes.delete(p.id);dirty=true;simulator?.invalidate();draw()};
   }
  }
  async function inspect(){
@@ -317,7 +319,9 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
    versions=shared?.plan?.policies||[];trial=null;fill();log.replaceChildren();
    scope.replaceChildren();add(scope,'option','Toàn trường').value='-1';
    units.forEach((t,i)=>{add(scope,'option',t.name).value=String(i)});scope.value='-1';
-   area.hidden=false;inspect()
+   area.hidden=false;
+   simulator=openPolicySimulator(simulatorHost,{units,changes:()=>changes,el,groups:new Map(policyAt(versions,+msel.value).groups),build});
+   inspect()
   }
  }
  async function persist(withPolicy=false){
