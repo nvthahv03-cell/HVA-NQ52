@@ -1,5 +1,5 @@
 // Internal planning only. Never convert history, proposals or quotas into decisions.
-import {openPolicySimulator} from './eps-policy-simulator.mjs';
+import {openPolicySimulator} from './eps-policy-simulator.mjs?v=2';
 const times=Array.from({length:12},(_,m)=>'2027-'+String(m+1).padStart(2,'0'));
 const tags=times.map(t=>'T'+t.slice(-2)),sum=a=>a.reduce((x,y)=>x+y,0);
 const summer=(p,m)=>p.group==='GV'&&(m===5||m===6);
@@ -320,7 +320,7 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
    scope.replaceChildren();add(scope,'option','Toàn trường').value='-1';
    units.forEach((t,i)=>{add(scope,'option',t.name).value=String(i)});scope.value='-1';
    area.hidden=false;
-   simulator=openPolicySimulator(simulatorHost,{units,changes:()=>changes,el,groups:new Map(policyAt(versions,+msel.value).groups),build});
+   simulator=openPolicySimulator(simulatorHost,{units,changes:()=>changes,el,groups:new Map(policyAt(versions,+msel.value).groups),build,call,context:()=>shared});
    inspect()
   }
  }
@@ -379,3 +379,4 @@ export function officeScope(directory,allReports){
  }
  return {people,reports,summary};
 }
+
