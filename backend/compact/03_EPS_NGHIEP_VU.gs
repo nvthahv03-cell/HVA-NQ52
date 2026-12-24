@@ -365,15 +365,16 @@ function epsTeamStored_(month){
  }
  return all.filter(x=>x.month===month);
 }
-function epsTeamScope_(u,allUsers){
+function epsTeamScope_(u,allUsers,month27=false){
  const full=nqHas_(u,'BGH')||nqHas_(u,'DECIDER'),manager=nqHas_(u,'TTCM')&&String(u.group)==='GV'||nqHas_(u,'TTVP')&&String(u.group)==='NV'&&String(u.unit)==='Văn phòng';
  if(!full&&!manager)nqError_('FORBIDDEN');
  const users=allUsers||nqRows_('NQ52_USERS');
- const people=users.filter(t=>nqActive_(t)&&['GV','NV'].includes(String(t.group))&&(full||String(t.unit)===String(u.unit)&&String(t.group)===String(u.group)));
+ const excluded=month27?epsOfficeExclusions_(users):new Set();
+ const people=users.filter(t=>!excluded.has(String(t.id))&&nqActive_(t)&&['GV','NV'].includes(String(t.group))&&(full||String(t.unit)===String(u.unit)&&String(t.group)===String(u.group)));
  return {full,manager,people,units:[...new Set(people.map(t=>String(t.unit)))].filter(Boolean).sort()};
 }
 function epsTeamInfo_(u,p){
- const month=nqMonth_(p.month),allUsers=nqRows_('NQ52_USERS'),findUser=epsMakeUserFinder_(allUsers),scope=epsTeamScope_(u,allUsers),unit=nqText_(p.unit,150,true);
+ const month=nqMonth_(p.month),allUsers=nqRows_('NQ52_USERS'),findUser=epsMakeUserFinder_(allUsers),scope=epsTeamScope_(u,allUsers,month.startsWith('2027-')),unit=nqText_(p.unit,150,true);
  if(!scope.units.includes(unit))nqError_('FORBIDDEN');
  const people=scope.people.filter(t=>String(t.unit)===unit),reports=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month),records=epsTeamStored_(month).filter(r=>r.unit===unit);
  if(records.length>1||new Set(people.map(t=>String(t.id))).size!==people.length)nqError_('CONFIG_REQUIRED');
@@ -442,7 +443,7 @@ function epsTeamAi_(p){
 }
 
 function epsTeamUnits_(u,p){
- const scope=epsTeamScope_(u),month=nqMonth_(p.month),saved=epsTeamStored_(month).filter(x=>scope.units.includes(x.unit));
+ const month=nqMonth_(p.month),scope=epsTeamScope_(u,null,month.startsWith('2027-')),saved=epsTeamStored_(month).filter(x=>scope.units.includes(x.unit));
  return {version:'EPS-TEAM-1',month,units:scope.units,submitted:saved.filter(x=>x.state==='SUBMITTED_INTERNAL').map(x=>({unit:x.unit,at:x.at}))};
 }
 function epsInternalSubmitSelf_(u,p){
@@ -481,7 +482,8 @@ function nqSummary_(u,p){
   if(!nqHas_(u,'BGH')&&!nqHas_(u,'TTCM')&&!nqHas_(u,'DECIDER')&&!nqHas_(u,'TTVP'))nqError_('FORBIDDEN');
   const month=nqMonth_(p.month);
   const allUsers=nqRows_('NQ52_USERS'),findUser=epsMakeUserFinder_(allUsers);
-  const people=allUsers.filter(t=>nqActive_(t)&&(nqCanManageTarget_(u,t)||nqHas_(u,'DECIDER')&&String(t.group)!=='CBQL'&&String(t.id)!==String(u.id)));
+  const excluded=month.startsWith('2027-')?epsOfficeExclusions_(allUsers):new Set();
+  const people=allUsers.filter(t=>!excluded.has(String(t.id))&&nqActive_(t)&&(nqCanManageTarget_(u,t)||nqHas_(u,'DECIDER')&&String(t.group)!=='CBQL'&&String(t.id)!==String(u.id)));
   const reports=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month),buckets={};
   const reportsByUser=new Map();
   for(const r of reports){const k=String(r.userId);if(!reportsByUser.has(k))reportsByUser.set(k,[]);reportsByUser.get(k).push(r);}
@@ -500,7 +502,7 @@ function nqSummary_(u,p){
   // Preserve existing review scopes: CBQL counts only, never disclose their reports here.
   const full=nqHas_(u,'BGH')||nqHas_(u,'DECIDER'),population=new Map(),ids=new Set();
   for(const t of allUsers){
-    if(!nqActive_(t))continue;
+    if(!nqActive_(t)||excluded.has(String(t.id)))continue;
     const id=String(t.id),group=String(t.group),self=id===String(u.id);
     if(!['GV','NV','CBQL'].includes(group))continue;
     if(!full&&!(group!=='CBQL'&&(nqCanManageTarget_(u,t)||self)))continue;
@@ -599,7 +601,9 @@ function epsHistoryPeoplePeriod_(u,p){
 // Only person IDs and monthly planning exceptions are retained, never evidence.
 function epsPlanStore27_(u,p,write){
  if(!nqHas_(u,'BGH'))nqError_('FORBIDDEN');
- const users=nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&['GV','NV','CBQL'].includes(String(t.group)));
+ const active=nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&['GV','NV','CBQL'].includes(String(t.group)));
+ const excluded=epsOfficeExclusions_(active);
+ const users=active.filter(t=>!excluded.has(String(t.id)));
  const ids=new Map(users.map(t=>[String(t.id),t]));
  if(!users.length||ids.size!==users.length||ids.has(''))nqError_('CONFIG_REQUIRED');
  const roster=nqDigest_(JSON.stringify(users.map(t=>[String(t.id),String(t.group),String(t.unit)]).sort((a,b)=>a[0].localeCompare(b[0]))));
@@ -615,6 +619,7 @@ function epsPlanStore27_(u,p,write){
    const group=String(t.group),unit=group==='CBQL'?'Ban Giám hiệu':String(t.unit),k=JSON.stringify([group,unit]);
    if(!counts.has(k))counts.set(k,{group,unit,active:0});counts.get(k).active++;
   });
+  for(const g of counts.values())if(g.group==='NV'&&g.unit==='Văn phòng')g.excludedCount=excluded.size;
   return {members,population:{scope:'SCHOOL',official:false,groups:[...counts.values()]},revision,roster,at:last?last[1]:'',changed:!!last&&last[3]!==roster,plan:last?JSON.parse(last[4]):null,official:false};
  }
  if(p.revision!==revision||p.roster!==roster)nqError_('INVALID_STATE');
@@ -637,4 +642,19 @@ function epsPlanStore27_(u,p,write){
  const next=Utilities.getUuid(),at=nqNow_(),rg=sh.getRange(sh.getLastRow()+1,1,1,5);
  rg.setNumberFormats([cols.map(()=> '@')]);rg.setValues([[next,at,String(u.id),roster,json].map(nqCell_)]);
  return {revision:next,at,roster,official:false};
+}
+
+// Scope only. Keep accounts, assignments and historical records intact.
+function epsOfficeExclusions_(users){
+ const vp=users.filter(t=>t.group==='NV'&&t.unit==='Văn phòng'&&nqActive_(t));
+ const excluded=new Set();
+ if(!vp.length)return excluded;
+ const directory=new Map(nq52AccountDirectory_().map(p=>[String(p.id),p]));
+ for(const t of vp){
+  const p=directory.get(String(t.id));
+  if(!p||p.sourceState!=='PRESENT'||p.group!=='NV'||p.unit!==t.unit||!String(p.subject||'').trim())nqError_('CONFIG_REQUIRED');
+  const job=String(p.subject).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+  if(/^(?:nhan vien )?(bao ve|tap vu)$/.test(job))excluded.add(String(t.id));
+ }
+ return excluded;
 }
