@@ -1931,9 +1931,11 @@ function epsRenderNq52(panel,v,month){
   return {unit:u.unit,n:u.included,h:0,k:0,isCBQL,primaryGroup:gInfo};
  });
  const nqAnnualDetails=el('details','','eps-annual-details'),nqAnnualSum=el('summary',''),nqAnnualBody=el('div','');
+ nqAnnualDetails.id='epsAnnual12Policy';
+ nqAnnualDetails.open=true;
  nqAnnualDetails.append(nqAnnualSum,nqAnnualBody);
  function refreshNqAnnual(){
-  nqAnnualSum.textContent='Xem trước bảng 12 tháng 20% VC/CC năm '+nq12Year.value+' theo tổ (01/'+nq12Year.value+' – 12/'+nq12Year.value+')';
+  nqAnnualSum.textContent='Bảng 12 tháng định mức 20% VC/CC theo tổ — Năm '+nq12Year.value+' (01/'+nq12Year.value+' – 12/'+nq12Year.value+')';
   if(nqAnnualDetails.open)epsRender12MonthPreview_(nqAnnualBody,nqRowsFor12,nqMode,m.scope==='SCHOOL',nq12Year.value);
  }
  nqAnnualDetails.ontoggle=refreshNqAnnual;
@@ -2236,14 +2238,18 @@ function epsPlanningWorkspace(summary,month,user){
   const blob=new Blob(['\ufeff'+lines.map(r=>r.map(esc).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='EPS_NOI-BO_'+quotaMode.toUpperCase()+'_'+month+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
  const annualDetails=el('details','','eps-annual-details'),annualSummary=el('summary',''),annualBody=el('div','');
+ annualDetails.id='epsAnnual12Internal';
+ annualDetails.open=true;
  annualDetails.append(annualSummary,annualBody);
  function refreshAnnualPreview(){
-  annualSummary.textContent='Xem trước bảng 12 tháng 20% năm '+exp12Year.value+' theo tổ (01/'+exp12Year.value+' – 12/'+exp12Year.value+')';
+  annualSummary.textContent='Bảng 12 tháng định mức 20% theo tổ — Năm '+exp12Year.value+' (01/'+exp12Year.value+' – 12/'+exp12Year.value+')';
   if(annualDetails.open)epsRender12MonthPreview_(annualBody,rows,quotaMode,p.full,exp12Year.value);
  }
  annualDetails.ontoggle=refreshAnnualPreview;
  exp12Year.onchange=refreshAnnualPreview;
- export12Btn.onclick=()=>epsExport12MonthXlsx_(rows,quotaMode,p.full,exp12Year.value,'Đánh giá nội bộ EPS','EPS_NOI-BO',3);
+ const runExport12=()=>epsExport12MonthXlsx_(rows,quotaMode,p.full,exp12Year.value,'Đánh giá nội bộ EPS','EPS_NOI-BO',3);
+ export12Btn.onclick=runExport12;
+ window.__epsExport12Internal=runExport12;
  // refreshAnnualPreview is called inside update()
  if(rows.length)card.append(annualDetails);
  else card.append(el('p','Chưa có dữ liệu nhân sự trong phạm vi.','workspace-note'));
@@ -2309,7 +2315,7 @@ function epsProposalWorkspace(summary,month){
  const print=el('button','In / lưu PDF','ghost');print.type='button';print.onclick=async()=>{
   const w=window.open('','_blank');if(!w){await epsAlert('Vui lòng cho phép mở cửa sổ in.');return;}w.opener=null;const d=w.document;d.title='EPS | '+label;const style=d.createElement('style');style.textContent='@page{size:A4 landscape;margin:10mm}body{font:12px Arial;color:#163b38}h1{font-size:18px}p{line-height:1.4}table{border-collapse:collapse;width:100%}th,td{border:1px solid #aaa;padding:5px;text-align:right}th{background:#e2f0ec}td:first-child,th:first-child{text-align:left}tr:last-child{font-weight:bold}';d.head.append(style);const h=d.createElement('h1');h.textContent='EPS | BẢNG TỔNG HỢP ĐỀ XUẤT – '+label;const n=d.createElement('p');n.textContent=note;d.body.append(h,n,d.importNode(table,true));w.focus();w.print();
  };
- controls.append(csv,print);card.append(controls);
+ const exp12Shortcut=el('button','Xuất Excel 12 tháng 20% (.xlsx)','ghost eps-btn-accent');exp12Shortcut.type='button';exp12Shortcut.onclick=()=>{if(typeof window.__epsExport12Internal==='function'){window.__epsExport12Internal();return;}const fallbackRows=model.units.map(u=>({unit:u.unit,n:u.active,h:0,k:0,isCBQL:u.unit==='Ban Giám hiệu',primaryGroup:u.unit==='Văn phòng'?'NV':'GV'}));epsExport12MonthXlsx_(fallbackRows,'pool',true,month>='2026-12'?'2027':month.slice(0,4),'Đánh giá nội bộ EPS','EPS_NOI-BO',3);};const jump12=el('button','Xem bảng 12 tháng 20% ↑','ghost');jump12.type='button';jump12.onclick=()=>{const target=document.getElementById('epsAnnual12Internal');if(target){target.open=true;target.scrollIntoView({behavior:'smooth',block:'start'});}};controls.append(csv,print,exp12Shortcut,jump12);card.append(controls);
  return model;
 }
 function epsPilotProposalSummary(info,month){
@@ -2481,7 +2487,7 @@ function epsClearDataCache(month=''){
 async function loadModule(message='',forceRefresh=false){
   if(activeModuleAbort){try{activeModuleAbort.abort();}catch(_){}activeModuleAbort=null;}
   const request=++moduleRequest,id=selectedModule,m=modules.find(x=>x[0]===id),u=session?.user,token=session?.token,month=$('month').value;
-  $('workspaceCode').textContent='';$('workspaceCode').hidden=true;$('workspaceTitle').textContent=m?m[1]:'Không gian nghiệp vụ';$('workspaceDesc').textContent=m?m[2]:'';$('workspaceBody').replaceChildren();$('workspaceStatus').textContent='';$('workspaceStatus').classList.remove('is-loading');$('refreshModule').hidden=!m||!token||id==='08'&&!!u&&u.roles.some(x=>['BGH','DECIDER','TTCM','TTVP'].includes(x));$('refreshModule').textContent=id==='08'?'Tra cứu':'Tải lại';
+  $('workspaceCode').textContent='';$('workspaceCode').hidden=true;$('workspaceTitle').textContent=m?m[1]:'Không gian nghiệp vụ';$('workspaceDesc').textContent=m?m[2]:'';$('workspaceBody').replaceChildren();window.__epsExport12Internal=null;$('workspaceStatus').textContent='';$('workspaceStatus').classList.remove('is-loading');$('refreshModule').hidden=!m||!token||id==='08'&&!!u&&u.roles.some(x=>['BGH','DECIDER','TTCM','TTVP'].includes(x));$('refreshModule').textContent=id==='08'?'Tra cứu':'Tải lại';
   if(!m){workspaceNote('Chọn nhóm nghiệp vụ để làm việc.');return;}
   if(!token){m[5].forEach(t=>workspaceNote(t));workspaceNote('Đăng nhập bằng tài khoản đã được cấp để kết nối dữ liệu.');return;}
   if(forceRefresh)epsClearDataCache();
