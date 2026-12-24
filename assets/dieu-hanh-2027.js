@@ -5,7 +5,14 @@ const summer=(p,m)=>p.group==='GV'&&(m===5||m===6);
 const labels={HTXSNV:'XS',HTTNV:'Tốt',HTNV:'HT',KHTNV:'KHT'};
 const options=['Theo danh mục','Không xét','Điều động hè','Dự kiến dưới Tốt','Điều động • dưới Tốt'];
 const key=p=>JSON.stringify([p.group,p.unit]);
-export function model(people,pop){
+const office=p=>p.group==='NV'&&p.unit==='Văn phòng';
+export function excludedOffice(p){
+ const job=String(p.subject||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+ return office(p)&&/^(?:nhan vien )?(bao ve|tap vu)$/.test(job);
+}
+export function model(people,pop,directory=people){
+ const jobs=new Map(directory.map(p=>[String(p.id),p]));
+
  if(pop?.scope!=='SCHOOL'||pop.official!==false||!pop.groups?.length)throw Error('scope');
  const units=pop.groups.map(g=>({...g,people:[],name:g.unit||'Chưa xác định'})).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
  const byKey=new Map(units.map(t=>[key(t),t])),ids=new Set();
@@ -14,9 +21,19 @@ export function model(people,pop){
   if(!['GV','NV'].includes(p.group))continue;
   const t=byKey.get(key(p));
   if(!p.id||ids.has(p.id)||!t)throw Error('directory');
-  ids.add(p.id);t.people.push(p);
+  ids.add(p.id);
+  if(office(p)){
+   const info=p.subject?p:jobs.get(String(p.id));
+   if(!info||!office(info)||!String(info.subject||'').trim())throw Error('office-job');
+   if(excludedOffice(info)){t.excluded=(t.excluded||0)+1;continue}
+  }
+  t.people.push(p);
  }
  for(const t of units){
+  if(office(t)){
+   t.excluded=t.excluded||t.excludedCount||0;
+   if(t.active===t.people.length+t.excluded)t.active=t.people.length;
+  }
   if(!Number.isInteger(t.active)||t.active<0||!['CBQL','GV','NV'].includes(t.group)||t.group!=='CBQL'&&t.people.length!==t.active)throw Error('count');
   t.people.sort((a,b)=>a.name.localeCompare(b.name,'vi'));
  }
@@ -44,6 +61,8 @@ export function planSheets(units,plan,mode,changes){
   rows.push(['Tổng',...Array.from({length:13},(_,i)=>{const c=String.fromCharCode(66+i);return {f:'SUM('+c+'2:'+c+rows.length+')',s:9}})]);
   tabs.push(sheet(name,rows));
  }
+ const vp=units.find(office);
+ if(vp)tabs[0].rows.push(['Văn phòng • diện xét',vp.active],['Loại bảo vệ và tạp vụ',vp.excluded||0]);
  const counts=[['Điều chỉnh theo tháng',...tags,'Lượt']];
  for(const t of units)for(let c=1;c<=4;c++){
   const a=tags.map((_,m)=>t.people.filter(p=>changes.get(p.id)?.[m]===String(c)).length);
@@ -91,14 +110,20 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   const m=+msel.value,i=+scope.value,plan=compute(units,changes),p=plan[m];
   totals.replaceChildren();
   add(totals,'h3',tags[m]+' • '+sum(p.e)+' người dự kiến thuộc hai mức cao nhất • PA1 tối đa '+p.cap+' lượt XS • PA2 tối đa '+p.individual);
+  const vp=units.find(office);
+  if(vp)add(totals,'p','Văn phòng • '+vp.active+' người thuộc diện xét • '+(vp.excluded||0)+' người không tính (bảo vệ, tạp vụ) • '+p.e[units.indexOf(vp)]+' người dự kiến thuộc hai mức cao nhất trong '+tags[m]+'.');
   const row=table(totals,['Phạm vi',...tags,'Năm']);
   const line=(name,vs)=>row([name,...vs,sum(vs)]);
   line('PA1 • Toàn trường',plan.map(a=>a.cap));line('PA2 • Từng tổ',plan.map(a=>a.individual));
   line('Chênh lệch',plan.map(a=>a.cap-a.individual));
   row([mode.value==='pool'?'Gợi ý PA1':'Trần PA2',...tags,'Năm'],true);
-  units.forEach((t,j)=>line(t.name,plan.map(a=>a[mode.value][j])));
+  units.forEach((t,j)=>{
+   const cells=line(t.name,plan.map(a=>a[mode.value][j]));
+   if(i===j)cells.forEach(c=>c.className='eps-selected-unit');
+  });
+  line('Tổng cộng',plan.map(a=>mode.value==='pool'?a.cap:a.individual)).forEach(c=>c.className='eps-total');
   if(i>=0&&team){
-   const entries=team.saved?.entries||[],fresh=team.saved?.fresh&&team.saved.state==='SUBMITTED_INTERNAL';
+   const entries=(team.saved?.entries||[]).filter(e=>units[i].people.some(p=>p.id===e.id)),fresh=team.saved?.fresh&&team.saved.state==='SUBMITTED_INTERNAL';
    const xs=entries.filter(x=>x.classification==='HTXSNV').length,limit=p[mode.value][i];
    add(totals,'p',units[i].name+' • '+(fresh?'Tổ gửi '+xs+' XS trên '+entries.length+' đề xuất. '+(xs>limit?(mode.value==='pool'?'Cao hơn gợi ý PA1, đối chiếu trần trường.':'Vượt trần PA2 của tổ.'):'Trong mức dự kiến.'):'Chưa có đề xuất đã gửi còn hiệu lực.')+' Hồ sơ tổ trưởng được xem riêng.');
   }
@@ -149,11 +174,12 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   try{
    const r=await call('getPlan2027');if(!current())return;
    if(!r?.roster||r.official!==false)throw Error('INVALID_STATE');
-   units=model(r.members,r.population);persons=new Map(units.flatMap(t=>t.people.map(p=>[p.id,p])));shared=r;changes=new Map(r.plan?.entries||[]);mode.value=r.plan?.mode||'pool';warning='';obsolete=false;dirty=false;
+   units=model(r.members,r.population,people);persons=new Map(units.flatMap(t=>t.people.map(p=>[p.id,p])));shared=r;changes=new Map(r.plan?.entries||[]);mode.value=r.plan?.mode||'pool';warning='';obsolete=false;dirty=false;
    for(const [id,codes] of changes)if(!persons.has(id)||persons.get(id).group!=='GV'&&/[24]/.test(codes)){changes.delete(id);obsolete=true}
    if(r.changed||obsolete){shared.changed=true;warning='Danh mục đã thay đổi. Đối chiếu lại nhân sự và xác nhận trước khi lưu phiên bản mới.';dirty=true;obsolete=false}
   }catch(e){
    if(!current())return;
+   if(e.message==='office-job'){status.textContent='Chưa xác định được công việc của nhân viên Văn phòng. Tải lại danh mục trước khi tính.';return}
    if(!units.length)units=model(people,summary.internalPopulation);shared=null;warning=(e.message==='UNKNOWN_ACTION'?'Máy chủ chưa cập nhật. ':'Chưa đọc được kế hoạch chung. ')+'Chỉ mô phỏng trong phiên này. Hãy xuất Excel trước khi rời trang.';
   }finally{busy=false}
   if(current()){
