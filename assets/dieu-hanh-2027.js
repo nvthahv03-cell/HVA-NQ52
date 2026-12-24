@@ -1,5 +1,5 @@
 // Internal planning only. Never convert history, proposals or quotas into decisions.
-import {openPolicySimulator} from './eps-policy-simulator.mjs?v=3';
+import {openPolicySimulator} from './eps-policy-simulator.mjs?v=4';
 const times=Array.from({length:12},(_,m)=>'2027-'+String(m+1).padStart(2,'0'));
 const tags=times.map(t=>'T'+t.slice(-2)),sum=a=>a.reduce((x,y)=>x+y,0);
 const summer=(p,m)=>p.group==='GV'&&(m===5||m===6);
@@ -129,13 +129,14 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   a.download='EPS_2027_'+(mode.value==='pool'?'PA1':'PA2')+(trial||dirty||!shared?'_mo_phong':'')+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
  });
  const policy=add(area,'details','','hvpolicy');
- add(policy,'summary','Cài đặt kế hoạch nội bộ và lịch sử');
+ add(policy,'summary','Thiết lập kế hoạch nội bộ (cũ) và lịch sử');
+ add(policy,'p','Để đối chiếu đứt đuôi hoặc cộng phần lẻ thực tế qua tháng, dùng bảng So sánh phương án đánh giá 2027 bên dưới.');
  const access=add(policy,'p'),form=add(policy,'div','','hvgrid');
  const months=tags.map((v,i)=>[i+1,'Tháng '+String(i+1).padStart(2,'0')+'/2027']);
  const from=select(form,'Áp dụng kế hoạch từ tháng',months,1),to=select(form,'Đến hết tháng',months,12);
  const rate=select(form,'Trần XS / Tốt',Array.from({length:25},(_,i)=>[i+1,(i+1)+'%']),20);
  const scheme=select(form,'Phạm vi đối chiếu',[['group','Theo nhóm nhiệm vụ'],['unit','Theo tổ']],'group');
- const method=select(form,'Phần dư',[['carry','Tích lũy ưu tiên'],['monthly','Đặt lại mỗi tháng']],'carry');
+ const method=select(form,'Ưu tiên phân bổ kế hoạch nội bộ',[['carry','Tích lũy ưu tiên trong nhóm (kế hoạch cũ)'],['monthly','Đặt lại mỗi tháng (kế hoạch cũ)']],'carry');
  const small=select(form,'Nhóm dưới 5 người',[['pending','Chờ hướng dẫn'],['strict','Áp trần thông thường'],['trial','Thử 1 XS • chưa xác nhận']],'pending');
  const vacation=select(form,'Giáo viên tháng 6, 7',[['assigned','Chỉ người điều động'],['skip','Tạm bỏ cả hai tháng']],'assigned');
  const basis=add(add(form,'label','Căn cứ và lý do thay đổi'),'input');basis.maxLength=240;basis.placeholder='Số văn bản hoặc lý do mô phỏng';
