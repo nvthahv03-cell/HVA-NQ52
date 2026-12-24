@@ -2732,11 +2732,18 @@ async function loadModule(message='',forceRefresh=false){
       if(u.roles.includes('BGH') && u.id!=null){
         const planHost=el('div','Đang mở kế hoạch 20% năm 2027…');
         $('workspaceBody').append(planHost);
-        import('./assets/ke-hoach-2027.js?v=3').then(({hv27Open})=>{
+        const planCall=(action,fields={})=>api(action,{...fields,token});
+        Promise.all([import('./assets/dieu-hanh-2027.js?v=4'),peopleP.catch(()=>[]),summaryP.catch(()=>null)]).then(([mod,people,summary])=>{
           if(!current())return;
-          planHost.replaceChildren();
-          hv27Open(planHost,u.id,el,epsZipStoreBlob_);
-        }).catch(()=>{if(current())planHost.textContent='Chưa tải được kế hoạch năm 2027. Vui lòng tải lại phân hệ.';});
+          const live=el('div');planHost.append(live);
+          try{
+            if(localStorage.getItem('eps:2027:v3:'+u.id)){
+              const old=el('button','Mở bản nháp cũ trên máy này (v3)','ghost');old.type='button';planHost.append(old);
+              old.onclick=async()=>{const legacy=await import('./assets/ke-hoach-2027.js?v=3');if(!current())return;old.remove();legacy.hv27Open(planHost,u.id,el,epsZipStoreBlob_).open=true;};
+            }
+          }catch(_){}
+          return mod.openPlan(live,{people,summary,month,user:u,call:planCall,current,el,build:epsBuildXlsxBlob_,confirm:epsConfirm});
+        }).catch(()=>{if(current())planHost.textContent='Chưa mở được kế hoạch 2027. Kiểm tra danh mục nhân sự, quyền và kết nối EPS. Không dùng số liệu mẫu thay thế.';});
       }
       epsTeamWorkspace(month,u,token,current);
       try{const summary=await summaryP;if(!current())return;epsPlanningWorkspace(summary,month,u);epsProposalWorkspace(summary,month);nqModel=epsRenderNq52(nqPanel,summary.nq52Preview,month);}catch(e){if(!current())return;workspaceNote('Không tải được bảng tổng hợp đề xuất tháng: '+workError(e));if(!nqModel)epsRenderNq52(nqPanel,null,month);}

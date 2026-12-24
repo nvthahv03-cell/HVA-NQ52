@@ -1,0 +1,33 @@
+'use strict';
+const fs=require('fs'),assert=require('node:assert/strict');
+const js=fs.readFileSync('assets/dieu-hanh-2027.js','utf8').replace(/export /g,'');
+const {model,compute,planSheets}=new Function(js+';return {model,compute,planSheets}')();
+const groups=[3,8,9,8,12,10,11,8,5].map((active,i)=>({unit:'Team '+i,active,group:i===0?'CBQL':i===8?'NV':'GV'}));
+const people=groups.slice(1).flatMap(t=>Array.from({length:t.active},(_,i)=>({unit:t.unit,group:t.group,name:'Synthetic '+i,id:t.unit+'_'+i})));
+const pop={groups,scope:'SCHOOL',official:false},units=model(people,pop);
+assert.throws(()=>model(people.slice(1),pop));
+const empty=new Map(),plan=compute(units,empty);
+assert.equal(plan.reduce((a,x)=>a+x.cap,0),122);
+assert.equal(plan.reduce((a,x)=>a+x.individual,0),80);
+const ch=new Map(people.slice(0,6).map(t=>[t.id,'100002000000']));
+const updated=compute(units,ch);
+assert.equal(updated[5].cap,2);assert.equal(updated[5].individual,1);assert.equal(updated[0].cap,11);assert.equal(updated[6].cap,1);
+for(const p of [...plan,...updated]){
+ assert.equal(p.pool.reduce((a,b)=>a+b,0),p.cap);
+ p.pool.forEach((n,i)=>assert(n<=p.e[i]&&n>=p.unit[i]));
+}
+assert.equal(planSheets(units,updated,'pool',ch).length,5);
+const rows=[],sheet={getLastRow:()=>rows.length,setFrozenRows(){},getRange(i){return {getDisplayValues:()=>[rows[i-1]],setNumberFormats(){},setValues(v){rows[i-1]=v[0]}}}};
+const book={getSheetByName:()=>rows.length?sheet:null,insertSheet:()=>sheet};
+const moduleText=fs.readFileSync('backend/compact/03_EPS_NGHIEP_VU.gs','utf8');
+const store=new Function('nqHas_','nqRows_','nqActive_','nqError_','nqDigest_','nqBook_','nqCanManageTarget_','Utilities','nqNow_','nqCell_',moduleText.slice(moduleText.indexOf('function epsPlanStore27_'))+';return epsPlanStore27_')((u,r)=>u===r,()=>people,()=>true,e=>{throw Error(e)},s=>s,()=>book,()=>true,{getUuid:()=>String(rows.length)},()=>new Date().toISOString(),x=>x);
+assert.throws(()=>store('GV',{},false),/FORBIDDEN/);
+const a=store('BGH',{},false),b=store('BGH',{},false);
+const v={mode:'pool',entries:[...ch]};
+assert.throws(()=>store('BGH',{...a,plan:{...v,entries:[['missing','100000000000']]}},true),/FORBIDDEN/);
+assert.throws(()=>store('BGH',{...a,plan:{...v,entries:[[people[0].id,'200000000000']]}},true),/INVALID_INPUT/);
+store('BGH',{...a,plan:v},true);
+assert.throws(()=>store('BGH',{...b,plan:v},true),/INVALID_STATE/);
+const c=store('BGH',{},false);assert.deepEqual(c.plan,v);
+people.pop();assert.throws(()=>store('BGH',c,true),/INVALID_STATE/);
+console.log('PASS 2027: roster, summer, caps, exports, permissions, revisions and directory conflicts');

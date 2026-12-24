@@ -65,6 +65,8 @@ function doPost(e){
         case 'getHistoryPeoplePeriod':return epsHistoryPeoplePeriod_(u,p);
         case 'importHistory':return nqImportHistory_(u,p);
         case 'getMonthlySummary':return nqSummary_(u,p);
+        case 'getPlan2027':return epsPlanStore27_(u,p,false);
+        case 'savePlan2027':return epsPlanStore27_(u,p,true);
         case 'getTeamUnits':return epsTeamUnits_(u,p);
         case 'getTeamReview':return epsTeamInfo_(u,p);
         case 'saveTeamProposal':return epsTeamSave_(u,p);
