@@ -112,6 +112,7 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   add(totals,'h3',tags[m]+' • '+sum(p.e)+' người dự kiến thuộc hai mức cao nhất • PA1 tối đa '+p.cap+' lượt XS • PA2 tối đa '+p.individual);
   const vp=units.find(office);
   if(vp)add(totals,'p','Văn phòng • '+vp.active+' người thuộc diện xét • '+(vp.excluded||0)+' người không tính (bảo vệ, tạp vụ) • '+p.e[units.indexOf(vp)]+' người dự kiến thuộc hai mức cao nhất trong '+tags[m]+'.');
+  if(vp&&p.e[units.indexOf(vp)]===5)add(totals,'p','PA2 • Văn phòng có 5 người. Nếu 1 người xuất sắc và 4 người tốt thì 1/4 = 25%, vượt 20%. Số 0 là trần XS theo tổ trong tháng. Cả 5 người vẫn được xét.');
   const row=table(totals,['Phạm vi',...tags,'Năm']);
   const line=(name,vs)=>row([name,...vs,sum(vs)]);
   line('PA1 • Toàn trường',plan.map(a=>a.cap));line('PA2 • Từng tổ',plan.map(a=>a.individual));
@@ -202,4 +203,40 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
  }
  msel.onchange=scope.onchange=inspect;mode.onchange=()=>{dirty=true;draw()};
  await load();
+}
+
+// Normalize the monthly summary from both server revisions without double subtraction.
+export function officeScope(directory,allReports){
+ const vp=directory.filter(office);
+ const missing=vp.some(p=>!String(p.subject||'').trim());
+ const skip=new Set(vp.filter(excludedOffice).map(p=>String(p.id)));
+ const people=directory.filter(p=>!skip.has(String(p.id)));
+ const reports=allReports.filter(r=>!skip.has(String(r.userId)));
+ function summary(raw,user){
+  const self=office(user)&&!vp.some(p=>String(p.id)===String(user.id))?1:0;
+  const fix=(g,planning)=>{
+   if(!office(g))return g;
+   if(missing)throw Error('CONFIG_REQUIRED');
+   const n=vp.length+(planning?self:0);
+   if(!n&&g.active)throw Error('CONFIG_REQUIRED');
+   if(g.active===n-skip.size)return g;
+   if(g.active!==n)throw Error('CONFIG_REQUIRED');
+   if(planning)return {...g,active:n-skip.size};
+   const ids=new Set(vp.filter(p=>!skip.has(String(p.id))).map(p=>String(p.id)));
+   const out={...g,active:ids.size,draft:0,submitted:0,reviewed:0,proposed:{HTXSNV:0,HTTNV:0,HTNV:0,KHTNV:0}};
+   for(const r of reports){
+    if(!ids.has(String(r.userId))||r.month!==raw.month)continue;
+    if(r.state==='DRAFT')out.draft++;
+    if(['SUBMITTED','REVIEWED'].includes(r.state))out.submitted++;
+    if(r.state==='REVIEWED'){
+     out.reviewed++;const c=r.data?.review?.proposedClass;
+     if(Object.prototype.hasOwnProperty.call(out.proposed,c))out.proposed[c]++;
+    }
+   }
+   return out;
+  };
+  const pop=raw.internalPopulation;
+  return {...raw,groups:raw.groups.map(g=>fix(g,false)),internalPopulation:pop?{...pop,groups:pop.groups.map(g=>fix(g,true))}:pop};
+ }
+ return {people,reports,summary};
 }
