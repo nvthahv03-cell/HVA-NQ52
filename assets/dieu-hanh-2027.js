@@ -1,4 +1,5 @@
 // Internal planning only. Never convert history, proposals or quotas into decisions.
+import {openPolicySimulator} from './eps-policy-simulator.mjs?v=4';
 const times=Array.from({length:12},(_,m)=>'2027-'+String(m+1).padStart(2,'0'));
 const tags=times.map(t=>'T'+t.slice(-2)),sum=a=>a.reduce((x,y)=>x+y,0);
 const summer=(p,m)=>p.group==='GV'&&(m===5||m===6);
@@ -6,12 +7,7 @@ const labels={HTXSNV:'XS',HTTNV:'Tốt',HTNV:'HT',KHTNV:'KHT'};
 const options=['Theo danh mục','Không xét','Điều động hè','Dự kiến dưới Tốt','Điều động • dưới Tốt','Nghỉ không lương','Điều động ngoài diện xét'];
 const key=p=>JSON.stringify([p.group,p.unit]);
 const office=p=>p.group==='NV'&&p.unit==='Văn phòng';
-export function excludedOffice(p){
- const job=String(p.subject||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
- return office(p)&&/^(?:nhan vien )?(bao ve|tap vu)$/.test(job);
-}
 export function model(people,pop,directory=people){
- const jobs=new Map(directory.map(p=>[String(p.id),p]));
 
  if(pop?.scope!=='SCHOOL'||pop.official!==false||!pop.groups?.length)throw Error('scope');
  const units=pop.groups.map(g=>({...g,people:[],name:g.unit||'Chưa xác định'})).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
@@ -22,18 +18,9 @@ export function model(people,pop,directory=people){
   const t=byKey.get(key(p));
   if(!p.id||ids.has(p.id)||!t)throw Error('directory');
   ids.add(p.id);
-  if(office(p)){
-   const info=p.subject?p:jobs.get(String(p.id));
-   if(!info||!office(info)||!String(info.subject||'').trim())throw Error('office-job');
-   if(excludedOffice(info)){t.excluded=(t.excluded||0)+1;continue}
-  }
   t.people.push(p);
  }
  for(const t of units){
-  if(office(t)){
-   t.excluded=t.excluded||t.excludedCount||0;
-   if(t.active===t.people.length+t.excluded)t.active=t.people.length;
-  }
   if(!Number.isInteger(t.active)||t.active<0||!['CBQL','GV','NV'].includes(t.group)||t.group!=='CBQL'&&t.people.length!==t.active)throw Error('count');
   t.people.sort((a,b)=>a.name.localeCompare(b.name,'vi'));
  }
@@ -90,7 +77,7 @@ export function planSheets(units,plan,mode,changes){
   tabs.push(sheet(name,rows));
  }
  const vp=units.find(office);
- if(vp)tabs[0].rows.push(['Văn phòng • diện xét',vp.active],['Loại bảo vệ và tạp vụ',vp.excluded||0]);
+ if(vp)tabs[0].rows.push(['Văn phòng • đánh giá nội bộ',vp.active]);
  const counts=[['Điều chỉnh theo tháng',...tags,'Lượt']];
  for(const t of units)for(let c=1;c<=6;c++){
   const a=tags.map((_,m)=>t.people.filter(p=>changes.get(p.id)?.[m]===String(c)).length);
@@ -104,12 +91,13 @@ export function planSheets(units,plan,mode,changes){
 export async function openPlan(host,{people,summary,month,user,call,current,el,build,confirm}){
  if(!user.roles.includes('BGH'))return;
  let units=[],persons=new Map();
- let shared=null,changes=new Map(),dirty=false,seq=0,history=null,team=null,warning='',busy=false,obsolete=false;
+ let shared=null,changes=new Map(),dirty=false,seq=0,history=null,team=null,warning='',busy=false,obsolete=false,simulator=null;
  host.replaceChildren();
  const add=(parent,tag,text='',cls='')=>{const n=el(tag,String(text),cls);parent.append(n);return n};
  const root=add(host,'details','','hv27');root.open=true;add(root,'summary','Điều hành 2027 • Chính sách, kế hoạch và đề xuất');
  const status=add(root,'p','Đang kiểm tra kế hoạch dùng chung…');status.setAttribute('role','status');
  const area=add(root,'div');area.hidden=true;
+ const picks=add(area,'div','','hvgrid hv-choice-grid');
  const controls=add(area,'div','','hvtools');
  function select(parent,title,items,value){
   const label=add(parent,'label',title+' '),s=add(label,'select');s.setAttribute('aria-label',title);
@@ -117,9 +105,9 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   s.value=String(value);return s;
  }
  function button(t,fn){const b=add(controls,'button',t);b.type='button';b.onclick=fn;return b}
- const msel=select(controls,'Tháng',tags.map((t,i)=>[i,t]),Math.max(0,times.indexOf(month)));
- const scope=select(controls,'Đơn vị',[[-1,'Toàn trường']],-1);
- const mode=select(controls,'So sánh',[['pool','PA1 • Theo nhóm'],['unit','PA2 • Từng tổ']],'pool');
+ const msel=select(picks,'Kỳ kế hoạch nội bộ',tags.map((t,i)=>[i,'Tháng '+String(i+1).padStart(2,'0')+'/2027']),Math.max(0,times.indexOf(month)));
+ const scope=select(picks,'Tổ/bộ phận cần xem',[[-1,'Toàn trường']],-1);
+ const mode=select(picks,'Phương án kế hoạch nội bộ',[['pool','Theo nhóm nhiệm vụ (PA1)'],['unit','Theo từng tổ (PA2)']],'pool');
  const save=button('Lưu kế hoạch chung',()=>persist(false));
  button('Tải lại kế hoạch',async()=>{if(busy||(dirty||trial||pendingForm)&&!await confirm('Tải lại sẽ bỏ các điều chỉnh chưa lưu. Tiếp tục?','Kế hoạch 2027'))return;await load()});
  button('Xuất Excel',()=>{
@@ -127,13 +115,14 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   a.download='EPS_2027_'+(mode.value==='pool'?'PA1':'PA2')+(trial||dirty||!shared?'_mo_phong':'')+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
  });
  const policy=add(area,'details','','hvpolicy');
- add(policy,'summary','Cấu hình chính sách và lịch sử');
+ add(policy,'summary','Thiết lập kế hoạch nội bộ (cũ) và lịch sử');
+ add(policy,'p','Để đối chiếu đứt đuôi hoặc cộng phần lẻ thực tế qua tháng, dùng bảng So sánh phương án đánh giá 2027 bên dưới.');
  const access=add(policy,'p'),form=add(policy,'div','','hvgrid');
- const months=tags.map((v,i)=>[i+1,v]);
- const from=select(form,'Từ tháng',months,1),to=select(form,'Đến tháng',months,12);
+ const months=tags.map((v,i)=>[i+1,'Tháng '+String(i+1).padStart(2,'0')+'/2027']);
+ const from=select(form,'Áp dụng kế hoạch từ tháng',months,1),to=select(form,'Đến hết tháng',months,12);
  const rate=select(form,'Trần XS / Tốt',Array.from({length:25},(_,i)=>[i+1,(i+1)+'%']),20);
  const scheme=select(form,'Phạm vi đối chiếu',[['group','Theo nhóm nhiệm vụ'],['unit','Theo tổ']],'group');
- const method=select(form,'Phần dư',[['carry','Tích lũy ưu tiên'],['monthly','Đặt lại mỗi tháng']],'carry');
+ const method=select(form,'Ưu tiên phân bổ kế hoạch nội bộ',[['carry','Tích lũy ưu tiên trong nhóm (kế hoạch cũ)'],['monthly','Đặt lại mỗi tháng (kế hoạch cũ)']],'carry');
  const small=select(form,'Nhóm dưới 5 người',[['pending','Chờ hướng dẫn'],['strict','Áp trần thông thường'],['trial','Thử 1 XS • chưa xác nhận']],'pending');
  const vacation=select(form,'Giáo viên tháng 6, 7',[['assigned','Chỉ người điều động'],['skip','Tạm bỏ cả hai tháng']],'assigned');
  const basis=add(add(form,'label','Căn cứ và lý do thay đổi'),'input');basis.maxLength=240;basis.placeholder='Số văn bản hoặc lý do mô phỏng';
@@ -191,6 +180,7 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   finally{historyButton.disabled=false}
  }
  add(area,'p','Nguồn gồm tài khoản đang hoạt động tại thời điểm tải. CBQL chỉ tính số lượng. GV tháng 6 và 7 mặc định nghỉ hè. Mỗi người chỉ chọn một trạng thái mỗi tháng. Điều chỉnh ở đây chỉ phục vụ lập kế hoạch.');
+ const simulatorHost=add(area,'div');
  const totals=add(area,'div'),hint=add(area,'p'),detail=add(area,'div'),record=add(area,'div');
  add(area,'p','Trần thông thường bằng phần nguyên của N × tỷ lệ / (100 + tỷ lệ), với N là số người ở hai mức cao nhất. PA1 chỉ chia phần dư trong cùng nhóm. Không phân lượt cho cá nhân. Mức dưới Tốt gồm HTNV và KHTNV.');
  function table(parent,titles){
@@ -222,7 +212,7 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   if(over.length)warn('Có phương án vượt trần chung trong phạm vi đang xét • '+over.map(x=>x.time).join(', '));
   const vp=units.find(office);
   if(vp&&vp.active===5&&p.c.rate===20)warn('Văn phòng có đúng 5 người. Nếu 1 XS và 4 Tốt thì tỷ lệ là 25%, vượt 20%. Vẫn xét hồ sơ của cả 5 người.');
-  if(vp)add(totals,'p','Văn phòng • '+vp.active+' người thuộc diện xét • '+(vp.excluded||0)+' người không tính (bảo vệ, tạp vụ) • '+p.e[units.indexOf(vp)]+' người dự kiến ở hai mức cao nhất.');
+  if(vp)add(totals,'p','Văn phòng • '+vp.active+' người đánh giá nội bộ • '+p.e[units.indexOf(vp)]+' người dự kiến ở hai mức cao nhất.');
   add(totals,'p','Trần chung là số đối chiếu trên phạm vi mô phỏng, chưa bao gồm Hiệu trưởng. Không chuyển suất từ tháng trước. Kéo ngang để xem đủ 12 tháng.');
   const row=table(totals,['Phạm vi',...tags,'Năm']);
   const line=(name,vs)=>row([name,...vs,sum(vs)]);
@@ -284,7 +274,7 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
    const choices=summer(p,m)?[[0,'Nghỉ hè'],[1,options[1]],[2,options[2]],[4,options[4]]]:[[0,'Dự kiến xét'],[1,options[1]],[3,options[3]]];
    choices.push([5,options[5]],[6,options[6]]);
    const s=select(cells[1],'',choices,changes.get(p.id)?.[m]||0);s.setAttribute('aria-label',p.name+' '+tags[m]);
-   s.onchange=()=>{const a=(changes.get(p.id)||'000000000000').split('');a[m]=s.value;const code=a.join('');if(+code)changes.set(p.id,code);else changes.delete(p.id);dirty=true;draw()};
+   s.onchange=()=>{const a=(changes.get(p.id)||'000000000000').split('');a[m]=s.value;const code=a.join('');if(+code)changes.set(p.id,code);else changes.delete(p.id);dirty=true;simulator?.invalidate();draw()};
   }
  }
  async function inspect(){
@@ -310,14 +300,15 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   }catch(e){
    if(!current())return;
    if(e.message==='FORBIDDEN'){status.textContent='Tài khoản không có quyền xem kế hoạch.';return}
-   if(e.message==='office-job'){status.textContent='Chưa xác định được công việc của nhân viên Văn phòng. Tải lại danh mục trước khi tính.';return}
-   units=model(people,summary.internalPopulation);changes=new Map();dirty=false;shared=null;warning=(e.message==='UNKNOWN_ACTION'?'Máy chủ chưa cập nhật. ':'Chưa đọc được kế hoạch chung. ')+'Chỉ mô phỏng trong phiên này. Hãy xuất Excel trước khi rời trang.';
+   try{units=model(people,summary?.internalPopulation);}catch{status.textContent='Danh mục chưa đầy đủ. Cần cập nhật Backend EPS V3, đồng bộ nhân sự và tải lại.';return;}changes=new Map();dirty=false;shared=null;warning=(e.message==='UNKNOWN_ACTION'?'Máy chủ chưa cập nhật. ':'Chưa đọc được kế hoạch chung. ')+'Chỉ mô phỏng trong phiên này. Hãy xuất Excel trước khi rời trang.';
   }finally{busy=false}
   if(current()){
    versions=shared?.plan?.policies||[];trial=null;fill();log.replaceChildren();
    scope.replaceChildren();add(scope,'option','Toàn trường').value='-1';
    units.forEach((t,i)=>{add(scope,'option',t.name).value=String(i)});scope.value='-1';
-   area.hidden=false;inspect()
+   area.hidden=false;
+   simulator=openPolicySimulator(simulatorHost,{units,changes:()=>changes,el,groups:new Map(policyAt(versions,+msel.value).groups),build,call,context:()=>shared,initialMonth:+msel.value});
+   inspect()
   }
  }
  async function persist(withPolicy=false){
@@ -336,42 +327,22 @@ export async function openPlan(host,{people,summary,month,user,call,current,el,b
   }catch(e){obsolete=e.message==='INVALID_STATE';warning=obsolete?'Có thay đổi trên máy chủ. Xuất Excel để giữ bản đang xem rồi tải lại phân hệ.':'Chưa xác nhận lưu. Kiểm tra lại kết nối và quyền trước khi thử lại.'}
   finally{busy=false;area.inert=false;state()}
  }
- msel.onchange=()=>{if(!trial&&!pendingForm)fill();inspect()};scope.onchange=inspect;mode.onchange=()=>{dirty=true;draw()};
+ msel.onchange=()=>{if(!trial&&!pendingForm)fill();simulator?.setMonth?.(+msel.value);inspect()};scope.onchange=inspect;mode.onchange=()=>{dirty=true;draw()};
  await load();
 }
 
-// Normalize the monthly summary from both server revisions without double subtraction.
+// All active accounts in the authorized internal scope, never filtered by contract or job.
 export function officeScope(directory,allReports){
  const vp=directory.filter(office);
- const missing=vp.some(p=>!String(p.subject||'').trim());
- const skip=new Set(vp.filter(excludedOffice).map(p=>String(p.id)));
- const people=directory.filter(p=>!skip.has(String(p.id)));
- const reports=allReports.filter(r=>!skip.has(String(r.userId)));
  function summary(raw,user){
+  if(!raw||!Array.isArray(raw.groups))throw Error('CONFIG_REQUIRED');
   const self=office(user)&&!vp.some(p=>String(p.id)===String(user.id))?1:0;
-  const fix=(g,planning)=>{
-   if(!office(g))return g;
-   if(missing)throw Error('CONFIG_REQUIRED');
-   const n=vp.length+(planning?self:0);
-   if(!n&&g.active)throw Error('CONFIG_REQUIRED');
-   if(g.active===n-skip.size)return g;
-   if(g.active!==n)throw Error('CONFIG_REQUIRED');
-   if(planning)return {...g,active:n-skip.size};
-   const ids=new Set(vp.filter(p=>!skip.has(String(p.id))).map(p=>String(p.id)));
-   const out={...g,active:ids.size,draft:0,submitted:0,reviewed:0,proposed:{HTXSNV:0,HTTNV:0,HTNV:0,KHTNV:0}};
-   for(const r of reports){
-    if(!ids.has(String(r.userId))||r.month!==raw.month)continue;
-    if(r.state==='DRAFT')out.draft++;
-    if(['SUBMITTED','REVIEWED'].includes(r.state))out.submitted++;
-    if(r.state==='REVIEWED'){
-     out.reviewed++;const c=r.data?.review?.proposedClass;
-     if(Object.prototype.hasOwnProperty.call(out.proposed,c))out.proposed[c]++;
-    }
-   }
-   return out;
-  };
-  const pop=raw.internalPopulation;
-  return {...raw,groups:raw.groups.map(g=>fix(g,false)),internalPopulation:pop?{...pop,groups:pop.groups.map(g=>fix(g,true))}:pop};
+  if(vp.length){
+   const n=raw.groups.filter(office).reduce((s,g)=>s+g.active,0);
+   const p=raw.internalPopulation?.groups?.filter(office).reduce((s,g)=>s+g.active,0);
+   if(n!==vp.length||p!==undefined&&p!==vp.length+self)throw Error('CONFIG_REQUIRED');
+  }
+  return raw;
  }
- return {people,reports,summary};
+ return {people:directory,reports:allReports,summary};
 }

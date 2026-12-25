@@ -23,3 +23,13 @@ jobs:
         run: node tests/eps-preflight.cjs
       - name: Synthetic workflow regression
         run: node tests/eps-task-report.cjs
+      - name: EPS 2027 plan and NQ134 scope regression
+        run: |
+          node tests/eps-plan-2027.cjs
+          node tests/eps-nq134-scope-backend.mjs
+          node tests/eps-nq134-scope-ui.mjs
+      - name: Policy simulator, quarter and role regression
+        run: |
+          node assets/eps-policy-simulator.test.mjs
+          node assets/eps-policy-quarter.test.mjs
+          node assets/eps-role-navigation.test.mjs

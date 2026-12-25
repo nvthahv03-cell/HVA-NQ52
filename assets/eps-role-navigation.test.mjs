@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const src=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(x=>x[1]).find(x=>x.includes('function epsRoleForUser'));
+assert.ok(src,'EPS role-navigation script');
+const take=(from,to)=>src.slice(src.indexOf(from),src.indexOf(to,src.indexOf(from)));
+class Node{constructor(tag='',text='',cls=''){this.tag=tag;this.textContent=text;this.className=cls;this.children=[];this.dataset={};this.attributes={};this.hidden=false;this.value='';this.classList={add(){},remove(){}}}replaceChildren(...a){this.children=a}append(...a){this.children.push(...a)}setAttribute(k,v){this.attributes[k]=v}scrollIntoView(){}focus(){}}
+const ids=Object.fromEntries(['role','roleLabel','app','epsScopeBar','portalHeading','portalSubheading','catalogTitle','modules','workspaceBody','returnLogin','portalVersion','monthLabel','currentName','currentUnit','changePanel','auth','home','history','catalog'].map(x=>[x,new Node()]));
+const buttons=['all','admin','govern','work'].map(g=>{const b=new Node('button');b.dataset.gate=g;return b});
+const document={getElementById:id=>ids[id],querySelectorAll:s=>s==='[data-gate]'?buttons:[],querySelector:s=>buttons.find(b=>s.includes('"'+b.dataset.gate+'"'))};
+let loads=0;
+const context=vm.createContext({document,el:(...a)=>new Node(...a),loadModule:()=>{loads++;},window:{scrollTo(){}},workspaceNote:()=>{},console});
+const code=take('const modules=[','const NQ52_API_URL=')+'\nlet session=null,selectedModule=null;\n'+take('function epsRoleForUser','function workspaceNote(')+'\n'+take('function enterPortal(){','function showChange(){')+'\n'+take("document.querySelectorAll('[data-gate]').forEach(b=>b.onclick","$('personal').onclick=")+'\n'+take("$('history').onclick=","$('about').onclick=")+'\nglobalThis.setUser=(u)=>{session=u?{user:u,authMode:"EPS_PERSONNEL"}:null};globalThis.getState=()=>({role:epsPortalRole(),gate,selectedModule,visible:visibleModules().map(m=>m[0])});';
+vm.runInContext(code,context);
+const state=()=>JSON.parse(JSON.stringify(context.getState()));
+function enter(roles,group='GV'){context.setUser({roles,group,id:'a',name:'Test',unit:'A'});context.enterPortal();return state()}
+assert.deepEqual(enter(['BGH'],'CBQL'),{role:'bgh',gate:'admin',selectedModule:'00',visible:['00','01','05','06','08']});
+assert.ok(ids.portalHeading.textContent.includes('Ban Giám hiệu'));assert.equal(buttons[0].hidden,true);
+assert.ok(ids.modules.children[0].children[0].textContent.includes('Bảng điều hành BGH'));
+context.epsManagementHome();let dashboard=ids.workspaceBody.children.at(-1);assert.equal(dashboard.children[0].children.length,4);
+dashboard.children[0].children[0].onclick();assert.equal(state().selectedModule,'05');
+buttons[2].onclick();assert.deepEqual(state(),{role:'bgh',gate:'govern',selectedModule:'09',visible:['09']});assert.ok(ids.portalHeading.textContent.includes('Quản trị'));assert.equal(buttons[2].hidden,false);
+buttons[3].onclick();assert.deepEqual(state(),{role:'bgh',gate:'work',selectedModule:'02',visible:['02','03','04','07']});
+ids.home.onclick();assert.equal(state().selectedModule,'00');assert.equal(state().gate,'admin');
+ids.history.onclick();assert.equal(state().selectedModule,'08');assert.equal(state().gate,'admin');
+assert.deepEqual(enter(['TTCM']),{role:'tt',gate:'admin',selectedModule:'00',visible:['00','01','05','06','08']});assert.equal(buttons[2].hidden,true);context.epsNavigateModule('09','govern');assert.equal(state().selectedModule,'00');
+assert.deepEqual(enter(['TTVP'],'NV'),{role:'tt',gate:'admin',selectedModule:'00',visible:['00','01','05','06','08']});
+assert.deepEqual(enter(['GV']),{role:'gv',gate:'work',selectedModule:'02',visible:['02','03','04','07','08']});
+assert.equal(buttons[1].hidden,true);assert.equal(buttons[2].hidden,true);assert.equal(ids.epsScopeBar.hidden,true);context.epsNavigateModule('09','govern');assert.equal(state().selectedModule,'02');
+context.epsNavigateModule('05','admin');assert.equal(state().selectedModule,'02');ids.history.onclick();assert.equal(state().selectedModule,'08');assert.equal(state().gate,'work');
+assert.deepEqual(enter(['NV'],'NV'),{role:'nv',gate:'work',selectedModule:'02',visible:['02','03','04','07','08']});assert.equal(buttons[2].hidden,true);
+context.setUser(null);context.enterPortal();assert.equal(state().role,'all');
+assert.equal(buttons[0].hidden,false);assert.equal(buttons[2].hidden,true);
+assert.equal(state().selectedModule,'02');
+console.log('PASS: BGH-only governance route and button; BGH management/personal; TTCM/TTVP management, no governance; GV/NV no management or governance; history and preview.');

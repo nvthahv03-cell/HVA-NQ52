@@ -686,6 +686,8 @@ dialog#epsDialog::backdrop{background:rgba(15,38,36,.45);backdrop-filter:blur(2p
 #epsDialog .eps-dlg-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
 #epsDialog .eps-dlg-actions .btn{min-width:96px;min-height:38px;padding:8px 16px;font-size:14px}
 
+
+.eps-scope-controls{display:flex;flex-wrap:wrap;align-items:end;gap:.7rem;margin:1rem 0}.eps-scope-controls label{display:grid;gap:.3rem;min-width:160px;flex:1}.eps-scope-controls input,.eps-scope-controls select{max-width:100%;min-height:42px}.eps-scope-controls button{min-height:42px}.eps-scope-scroll{overflow:auto;max-height:560px;border:1px solid #c9dedc;border-radius:8px}.eps-scope-table{width:100%;border-collapse:collapse;min-width:680px}.eps-scope-table th,.eps-scope-table td{padding:.6rem;text-align:left;border-bottom:1px solid #dbe8e7;vertical-align:top}.eps-scope-table th{position:sticky;top:0;background:#edf7f6;color:#153d3c}.eps-scope-table input[type=checkbox]{width:22px;height:22px;accent-color:#0a7b78}.eps-scope-table tr[data-excluded=true]{background:#f4f4f4;color:#55646a}.eps-scope-count{font-weight:700;color:#075c58}.eps-scope-note{background:#fff7e5;color:#674a0c;padding:.75rem;border-radius:8px}.eps-scope-counts{display:flex;gap:.8rem;flex-wrap:wrap}.eps-scope-counts span{padding:.55rem .8rem;border:1px solid #c9dedc;border-radius:8px}.eps-scope-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:.7rem 0}
 </style><style>
 .hv27 .hvpolicy{margin:14px 0;padding:10px;background:#f2f8f8;border-radius:12px}
 .hv27 .hvgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:14px 0}
@@ -709,6 +711,69 @@ dialog#epsDialog::backdrop{background:rgba(15,38,36,.45);backdrop-filter:blur(2p
 .hv27 tr td.eps-selected-unit,.hv27 tr:nth-child(even) td.eps-selected-unit{background:#fff0be;font-weight:700}
 .hv27 th,.hv27 tr td.eps-total,.hv27 tr:nth-child(even) td.eps-total{background:#14314f;color:white;font-weight:700}
 .hv27 th:nth-child(7),.hv27 th:nth-child(8){background:#00786f}
+
+/* Clear period navigation and mobile-friendly EPS 2027 controls. */
+#app .eps-period-picker{display:grid;gap:6px;min-width:0}
+#app .eps-period-title{font-weight:700;font-size:13px;color:#334c65}
+#app .eps-period-fields{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+#app .eps-period-fields label{display:grid;gap:4px}
+#app .eps-period-picker select,#app .eps-period-picker input:not([hidden]),#app .eps-period-picker button{min-height:44px;font-size:14px}
+#app .eps-period-picker #epsOtherYear{width:100px}
+#app .eps-period-status{font-size:12px;color:#205b91;font-weight:650}
+#app .hv27 .hv-choice-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));align-items:end}
+#app .hv27 .hv-choice-grid select,#app .hv27 .hv-choice-grid input,#app .hv27 .hv-settings select,#app .hv27 .hv-settings input{min-height:44px;background:#fff;border-color:#b7cde3}
+#app .hv27 .hv-choice-grid input[readonly]{background:#edf3f8;color:#334c65}
+#app .hv27 .hvtools button{min-height:44px;border-radius:8px;padding:9px 13px}
+#app .hv27 .hv-primary{background:#1c6bff;border-color:#1c6bff}
+#app .hv27 .hv-subtle{color:#526d83;font-size:13px}
+#app .hv27 .hv-settings{margin:12px 0;padding:8px;border:1px solid #d6e3ed;border-radius:9px;background:#fff}
+#app .hv27 .hv-settings>summary{background:#edf3f9;color:#183c62;padding:11px 12px;min-height:44px}
+#app .hv27 .hv-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px;margin:12px 0}
+#app .hv27 .hv-metric{padding:11px 12px;background:#fff;border:1px solid #cbdceb;border-radius:10px;min-width:0}
+#app .hv27 .hv-metric p{margin:0;font-size:13px;color:#526d83}
+#app .hv27 .hv-metric strong{display:block;font-size:24px;color:#184f86;margin-top:6px;font-variant-numeric:tabular-nums}
+#app .hv27 tr th[scope=row]{background:#e7f0f7;color:#14314f;border-bottom:2px solid white}
+#app .hv27 tr :is(th,td).eps-selected-unit{background:#fff0be;color:#173c60;font-weight:700}
+@media(max-width:620px){
+ #app .eps-period-picker{width:100%}
+ #app .eps-period-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #app .eps-period-fields label,#app .eps-period-fields select,#app .eps-period-fields input{min-width:0;width:100%}
+ #app .eps-period-fields button{grid-column:1/-1}
+ #app .hv27 .hv-choice-grid{grid-template-columns:1fr}
+ #app .hv27 .hvtools button{flex:1 1 140px}
+}
+
+/* Role-specific workspaces: same EPS identity, clearly separated workflows. */
+#app[data-workspace=admin] .hero h1{color:#104d54}
+#app[data-workspace=admin] .workbench-sidebar{border-top:3px solid #0f766e}
+#app[data-workspace=admin] .scope-options button[data-gate=admin][aria-pressed=true]{background:#0f766e;color:#fff;border-color:#0f766e}
+#app .eps-manager-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:4px 0 20px}
+#app .eps-manager-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px;min-height:148px;padding:17px;text-align:left;border:1px solid #cce4df;border-radius:12px;background:#fff;color:#163b45;box-shadow:0 2px 8px rgba(20,63,63,.035);cursor:pointer}
+#app .eps-manager-card:hover{border-color:#0f766e;background:#f1faf7}
+#app .eps-manager-card strong{font-size:17px;line-height:1.35}
+#app .eps-manager-desc{font-size:14px;line-height:1.45;color:#526d73;font-weight:400}
+#app .eps-manager-action{margin-top:auto;color:#0f766e;font-weight:700;font-size:13px}
+#app .eps-manager-main{background:#e9f7f3;border-color:#9acdc3}
+#app .eps-manager-card:focus-visible{outline:2px solid #0f766e;outline-offset:3px}
+#app .eps-manager-own{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;background:#f4f7fa;border-radius:9px;border:1px solid #dce5ed;font-size:14px}
+@media(max-width:620px){#app .eps-manager-grid{grid-template-columns:1fr;gap:10px}#app .eps-manager-card{min-height:116px;padding:14px}#app .eps-manager-own .btn{min-height:44px;width:100%}}
+
+
+#app[data-workspace=govern] .workbench-sidebar{border-top:3px solid #205b91}
+#app[data-workspace=govern] .hero h1{color:#184f86}
+#app .scope-options button[data-gate=govern][aria-pressed=true]{background:#205b91;color:#fff;border-color:#205b91}
+#app .eps-manager-own+.eps-manager-own{margin-top:10px}
+
+
+#app .eps-b-bank{grid-column:1/-1;border:1px solid #c1ddd7;background:#eff9f6;padding:12px;border-radius:10px;display:grid;gap:8px;min-width:0}
+#app .eps-b-bank[hidden]{display:none}
+#app .eps-b-bank>strong{font-size:15px;color:#174e49}
+#app .eps-b-bank-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:9px}
+#app .eps-b-bank input,#app .eps-b-bank select,#app .eps-assign-form select[name=template],#app .eps-assign-form select[name=taskOrigin]{min-height:44px;font-size:14px;width:100%;box-sizing:border-box}
+#app .eps-b-bank-status,#app .eps-b-origin-note{margin:0;font-size:13px;color:#365b55;line-height:1.45}
+#app .eps-b-origin-note[hidden]{display:none}
+@media(max-width:620px){#app .eps-b-bank-filters{grid-template-columns:1fr}}
+
 </style><style>
 #app #workspaceBody .nq-table-wrap,#app #workspaceBody .hvscroll{min-width:0;max-width:100%;overflow-x:auto}
 @media(max-width:820px){
@@ -755,8 +820,8 @@ dialog#epsDialog::backdrop{background:rgba(15,38,36,.45);backdrop-filter:blur(2p
 </section>
 <div id="app" hidden inert>
 <header class="hva-pro-header"><div class="hva-pro-header-inner"><div class="hva-pro-brand"><img class="hva-school-logo" src="./assets/logo-hoavang.png" alt="Logo Trường THPT Hòa Vang" width="104" height="104"><div class="hva-pro-brandtext"><div class="hva-pro-kicker">TRƯỜNG THPT HÒA VANG</div><div class="hva-pro-school"><span style="color:#0F766E">EPS</span></div><div class="hva-pro-slogan">Quản trị nhiệm vụ – Minh chứng – Đánh giá – Phát triển đội ngũ</div></div></div><nav class="header-nav" aria-label="Điều hướng chính EPS"><button type="button" id="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z"/></svg>Trang chủ</button><button type="button" id="personal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Cá nhân</button><button type="button" id="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6l2 2h8v13H4z"/><path d="M8 12h8M8 16h8"/></svg>Hồ sơ</button><button type="button" id="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>Về EPS</button></nav><div class="header-tools"><span class="version" id="portalVersion">V1 · Xem trước</span><button type="button" class="fullscreen-btn" id="appFullscreen" data-fullscreen aria-label="Toàn màn hình" title="Toàn màn hình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg><span class="fullscreen-text">Toàn màn hình</span></button></div></div></header>
-<main class="shell"><div class="page-context"><section class="hero"><h1>Quản lý và đánh giá nhiệm vụ hằng tháng</h1><p>Trường THPT Hòa Vang</p></section><div class="user-card"><div class="user-avatar" aria-hidden="true">◉</div><div><div class="user-name" id="currentName">Chưa đăng nhập</div><div class="muted" id="currentUnit">Xem trước giao diện, không sử dụng danh tính thật</div></div><div class="actions"><button type="button" class="btn" id="returnLogin">Đổi TK / Về đăng nhập</button></div></div></div>
-<div class="context-row"><div class="scope-bar" aria-label="Nhóm nghiệp vụ EPS"><div class="scope-options"><button type="button" data-gate="all">Tất cả</button><button type="button" data-gate="admin">Quản lý – đánh giá</button><button type="button" data-gate="work">Tự báo cáo – đánh giá</button></div></div><div class="toolbar"><label><span id="monthLabel">Tháng đánh giá (xem trước)</span><input id="month" type="month"></label><label id="roleLabel">Nhóm giao diện minh họa<select id="role"><option value="all">Tất cả</option><option value="gv">Giáo viên</option><option value="nv">Nhân viên</option><option value="tt">Tổ trưởng</option><option value="bgh">Cán bộ quản lý</option></select></label></div></div>
+<main class="shell"><div class="page-context"><section class="hero"><h1 id="portalHeading">Quản lý và đánh giá nhiệm vụ hằng tháng</h1><p id="portalSubheading">Trường THPT Hòa Vang</p></section><div class="user-card"><div class="user-avatar" aria-hidden="true">◉</div><div><div class="user-name" id="currentName">Chưa đăng nhập</div><div class="muted" id="currentUnit">Xem trước giao diện, không sử dụng danh tính thật</div></div><div class="actions"><button type="button" class="btn" id="returnLogin">Đổi TK / Về đăng nhập</button></div></div></div>
+<div class="context-row"><div class="scope-bar" id="epsScopeBar" aria-label="Không gian làm việc EPS"><div class="scope-options"><button type="button" data-gate="all">Tất cả</button><button type="button" data-gate="admin">Điều hành</button><button type="button" data-gate="govern" hidden>Quản trị</button><button type="button" data-gate="work">Công việc cá nhân</button></div></div><div class="toolbar"><div class="eps-period-picker" role="group" aria-labelledby="monthLabel"><span id="monthLabel" class="eps-period-title">Kỳ đánh giá (xem trước)</span><div class="eps-period-fields"><label>Tháng<select id="epsMonthChoice" aria-label="Chọn tháng đánh giá"></select></label><label>Năm<select id="epsYearChoice" aria-label="Chọn năm đánh giá"></select></label><label id="epsOtherYearLabel" hidden>Năm khác<input id="epsOtherYear" type="number" min="1000" max="9999" step="1" inputmode="numeric" placeholder="2027"></label><button class="btn primary" id="epsApplyPeriod" type="button">Xem kỳ</button></div><span id="epsPeriodStatus" class="eps-period-status" role="status"></span><input id="month" type="month" hidden></div><label id="roleLabel">Nhóm giao diện minh họa<select id="role"><option value="all">Tất cả</option><option value="gv">Giáo viên</option><option value="nv">Nhân viên</option><option value="tt">Tổ trưởng</option><option value="bgh">Cán bộ quản lý</option></select></label></div></div>
 <div class="notice eps-acceptance-status" id="epsAcceptanceStatus"><span id="backendPreviewStatus" role="status">Đang kiểm tra kết nối Backend…</span><span class="eps-acceptance-label">Đang nghiệm thu nghiệp vụ · Chưa công bố kết quả chính thức</span></div>
 <section id="catalog" class="workbench"><aside class="workbench-sidebar" aria-label="Danh mục nghiệp vụ"><div class="portal-section-title" id="catalogTitle">PHÂN HỆ NGHIỆP VỤ</div><div id="modules" class="module-menu"></div></aside><section class="workbench-main" aria-label="Nội dung nghiệp vụ"><div class="workbench-head"><div><span id="workspaceCode" class="portal-code"></span><h2 id="workspaceTitle">Không gian nghiệp vụ</h2><p id="workspaceDesc" class="muted"></p></div><button type="button" class="btn" id="refreshModule" hidden>Tải lại</button></div><div id="workspaceStatus" role="status" aria-live="polite"></div><div id="workspaceBody"></div></section></section></main>
 </div>
@@ -765,14 +830,16 @@ dialog#epsDialog::backdrop{background:rgba(15,38,36,.45);backdrop-filter:blur(2p
 <script>
 'use strict';
 const modules=[
+['00','Bảng điều hành','Truy cập nhanh các nghiệp vụ quản lý trong phạm vi được phân quyền','admin',['tt','bgh'],['Bảng điều hành dẫn đến các chức năng quản lý hiện có.']],
 ['01','Giao nhiệm vụ','Kế hoạch và sản phẩm đầu tháng','admin',['tt','bgh'],['Giao nhiệm vụ theo vị trí việc làm, sản phẩm và thời hạn.']],
 ['02','Nhiệm vụ của tôi','Tiếp nhận, thực hiện và theo dõi','work',['gv','nv','tt','bgh'],['Nhận nhiệm vụ và cập nhật tiến độ.']],
 ['03','Tự báo cáo','Kiểm tra kết quả và minh chứng trong tháng','work',['gv','nv','tt','bgh'],['Kế thừa nhiệm vụ đã giao; bổ sung kết quả và minh chứng.']],
 ['04','Tự đánh giá','Thực hiện theo 4 bước: kiểm tra nhiệm vụ, tự chấm, nhận xét và kiểm tra hồ sơ','work',['gv','nv','tt','bgh'],['Công thức chính thức chỉ mở sau khi được xác nhận.']],
 ['05','Rà soát – Đề xuất','TTCM hoặc người quản lý có thẩm quyền','admin',['tt','bgh'],['Giữ riêng nội dung tự đánh giá và nhận xét của người quản lý.']],
 ['06','Cuộc họp','Tập thể lãnh đạo, quản lý xem xét và đề xuất','admin',['tt','bgh'],['Hiệu trưởng quyết định kết quả thuộc thẩm quyền; hồ sơ của Hiệu trưởng do cấp có thẩm quyền xem xét.']],
-['07','Kết quả đánh giá','Hiệu trưởng quyết định theo thẩm quyền','both',['gv','nv','tt','bgh'],['Lưu riêng đề xuất và kết quả được quyết định.']],
-['08','Hồ sơ – Lưu trữ','Tra cứu kết quả đánh giá theo kỳ','both',['gv','nv','tt','bgh'],['Tra cứu hồ sơ, dữ liệu lịch sử và báo cáo theo phạm vi quyền.']]
+['07','Kết quả đánh giá của tôi','Tra cứu hồ sơ và kết quả đánh giá cá nhân','work',['gv','nv','tt','bgh'],['Lưu riêng đề xuất và kết quả được quyết định.']],
+['08','Hồ sơ – Lưu trữ','Tra cứu kết quả đánh giá theo kỳ','both',['gv','nv','tt','bgh'],['Tra cứu hồ sơ, dữ liệu lịch sử và báo cáo theo phạm vi quyền.']],
+['09','Quản trị chính sách và kế hoạch','Cấu hình, mô phỏng, đối chiếu, phiên bản và lịch sử theo thẩm quyền','govern',['bgh'],['Chỉ BGH được truy cập. Quyền ghi và duyệt do Backend kiểm soát.']]
 ];
 const $=id=>document.getElementById(id);let gate='all';
 const NQ52_API_URL='https://script.google.com/macros/s/AKfycbxETcgVnmwH2bqENL1iMr8482-BlTsKP1x0FedDscDHfR6FR5-9bFTsPaJrEiaN3yBX/exec';
@@ -910,13 +977,74 @@ function epsPolicyForMonth(month){
   };
 }
 
-function visibleModules(){const role=$('role').value;return modules.filter(m=>(gate==='all'||m[3]==='both'||m[3]===gate)&&(role==='all'||m[4].includes(role)));}
+function epsRoleForUser(u){
+ if(!u)return 'all';
+ return u.roles.includes('BGH')?'bgh':u.roles.some(r=>['TTCM','TTVP'].includes(r))?'tt':u.group==='NV'?'nv':'gv';
+}
+function epsPortalRole(){return session?.user?epsRoleForUser(session.user):$('role').value;}
+function epsManagerRole(role){return role==='bgh'||role==='tt';}
+function epsDefaultRoute(role){return epsManagerRole(role)?{gate:'admin',module:'00'}:role==='all'?{gate:'all',module:'02'}:{gate:'work',module:'02'};}
+function epsModuleLabel(m,role){
+ if(m[0]==='00')return role==='bgh'?'Bảng điều hành BGH':role==='tt'?'Bảng quản lý tổ / bộ phận':m[1];
+ if(m[0]==='05'&&role==='bgh')return 'Rà soát – Đề xuất';
+ if(m[0]==='09')return 'Chính sách – Kế hoạch – Mô phỏng';
+ if(m[0]==='08'&&epsManagerRole(role))return 'Tra cứu hồ sơ theo quyền';
+ return m[1];
+}
+function epsVisibleFor(role,currentGate){
+ return modules.filter(m=>{
+  if(m[0]==='09')return role==='bgh'&&currentGate==='govern';
+  if(currentGate==='govern')return false;
+  if(role!=='all'&&!m[4].includes(role))return false;
+  if(m[0]==='08'&&epsManagerRole(role))return currentGate==='admin'||currentGate==='all';
+  return currentGate==='all'||m[3]==='both'||m[3]===currentGate;
+ });
+}
+function visibleModules(){return epsVisibleFor(epsPortalRole(),gate);}
+function epsResetRoute(role){
+ const route=epsDefaultRoute(role);gate=route.gate;selectedModule=route.module;
+}
+function epsConfigurePortal(){
+ const role=epsPortalRole(),manager=epsManagerRole(role),previewAll=!session&&role==='all';
+ const all=document.querySelector('[data-gate="all"]'),admin=document.querySelector('[data-gate="admin"]'),govern=document.querySelector('[data-gate="govern"]'),work=document.querySelector('[data-gate="work"]');
+ all.hidden=!previewAll;admin.hidden=!(manager||previewAll);govern.hidden=role!=='bgh';work.hidden=false;
+ admin.textContent=role==='bgh'?'Điều hành':role==='tt'?'Quản lý tổ / bộ phận':'Quản lý – đánh giá';
+ govern.textContent='Quản trị';
+ work.textContent=manager?'Công việc cá nhân':'Tự báo cáo – đánh giá';
+ $('epsScopeBar').hidden=!(manager||previewAll);
+ if(!manager&&!previewAll)gate='work';else if(manager&&gate==='all')gate='admin';
+ if(gate==='govern'&&role!=='bgh')gate=manager?'admin':previewAll?'all':'work';
+ const personal=gate==='work',prefix=role==='bgh'?'Ban Giám hiệu':role==='tt'?'Tổ trưởng / Trưởng bộ phận':role==='nv'?'Nhân viên':role==='gv'?'Giáo viên':'EPS';
+ $('portalHeading').textContent=manager?(personal?'Công việc cá nhân – '+prefix:role==='bgh'?(gate==='govern'?'Quản trị EPS — Ban Giám hiệu':'Điều hành và quản lý đánh giá — Ban Giám hiệu'):'Quản lý tổ / bộ phận'):(role==='all'?'Quản lý và đánh giá nhiệm vụ hằng tháng':'Công việc và đánh giá cá nhân — '+prefix);
+ $('portalSubheading').textContent='Trường THPT Hòa Vang';
+ $('app').dataset.workspace=gate==='govern'?'govern':manager&&!personal?'admin':'work';
+}
+function epsNavigateModule(id,nextGate){
+ const role=epsPortalRole(),allowed=epsVisibleFor(role,nextGate);
+ if(!allowed.some(m=>m[0]===id))return;
+ gate=nextGate;selectedModule=id;render();
+}
 function render(){
-  document.querySelectorAll('[data-gate]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gate===gate||gate==='all'&&b.dataset.gate==='work'&&document.querySelector('[data-gate="all"]').hidden)));
-  const items=visibleModules();if(!items.some(m=>m[0]===selectedModule))selectedModule=items[0]?.[0]||null;
-  $('catalogTitle').textContent=gate==='admin'?'QUẢN LÝ – ĐÁNH GIÁ':gate==='work'?'TỰ BÁO CÁO – ĐÁNH GIÁ':'PHÂN HỆ NGHIỆP VỤ';
-  $('modules').replaceChildren(...items.map(m=>{const b=el('button','','module-button');b.type='button';b.setAttribute('aria-current',String(m[0]===selectedModule));b.classList.add('module-no-code');b.append(el('span',m[1],'module-label'),el('span','›','module-arrow'));b.onclick=()=>{selectedModule=m[0];render();};return b;}));
-  loadModule();
+ epsConfigurePortal();
+ const role=epsPortalRole();
+ document.querySelectorAll('[data-gate]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gate===gate)));
+ const items=visibleModules();if(!items.some(m=>m[0]===selectedModule))selectedModule=items[0]?.[0]||null;
+ $('catalogTitle').textContent=gate==='govern'?'QUẢN TRỊ EPS':gate==='admin'?(role==='bgh'?'ĐIỀU HÀNH BGH':'QUẢN LÝ TỔ / BỘ PHẬN'):gate==='work'?'CÔNG VIỆC CÁ NHÂN':'PHÂN HỆ NGHIỆP VỤ';
+ $('modules').replaceChildren(...items.map(m=>{const b=el('button','','module-button');b.type='button';b.setAttribute('aria-current',String(m[0]===selectedModule));b.classList.add('module-no-code');b.append(el('span',epsModuleLabel(m,role),'module-label'),el('span','›','module-arrow'));b.onclick=()=>{selectedModule=m[0];render();};return b;}));
+ loadModule();
+}
+function epsManagementHome(){
+ const role=epsPortalRole();if(!epsManagerRole(role)&&role!=='all'){workspaceNote('Không gian điều hành không thuộc phạm vi tài khoản.');return;}
+ const target=$('workspaceBody'),body=el('div','','eps-manager-home'),grid=el('div','','eps-manager-grid');
+ const links=role==='bgh'?[['05','Rà soát và đề xuất','Rà soát hồ sơ và đề xuất xếp loại theo kỳ'],['01','Giao nhiệm vụ','Phân công và theo dõi nhiệm vụ trong phạm vi quyền'],['06','Cuộc họp đánh giá','Xem thông tin các cuộc họp thuộc phạm vi quyền'],['08','Tra cứu hồ sơ','Đối chiếu dữ liệu lịch sử theo tháng, quý, năm và phạm vi quyền']]:[['05','Rà soát và đề xuất','Rà soát hồ sơ và đề xuất trong phạm vi quản lý'],['01','Giao nhiệm vụ','Phân công và theo dõi nhiệm vụ của tổ / bộ phận'],['06','Cuộc họp đánh giá','Tra cứu các cuộc họp trong phạm vi quyền'],['08','Tra cứu hồ sơ','Xem hồ sơ trong phạm vi được phân quyền']];
+ for(const [id,title,desc] of links){if(!epsVisibleFor(role,'admin').some(m=>m[0]===id))continue;
+  const b=el('button','','eps-manager-card'+(id==='05'?' eps-manager-main':''));b.type='button';b.append(el('strong',title),el('span',desc,'eps-manager-desc'),el('span','Mở nghiệp vụ ›','eps-manager-action'));b.onclick=()=>epsNavigateModule(id,'admin');grid.append(b);
+ }
+ body.append(grid);
+ if(role==='bgh'){const management=el('div','','eps-manager-own');management.append(el('span','Cần cấu hình chính sách, lập kế hoạch hoặc mô phỏng 2027?'));const b=el('button','Mở Quản trị','btn primary');b.type='button';b.onclick=()=>epsNavigateModule('09','govern');management.append(b);body.append(management);}
+ const own=el('div','','eps-manager-own');own.append(el('span','Cần tự báo cáo hoặc tự đánh giá?'));const b=el('button','Mở công việc cá nhân','btn');b.type='button';b.onclick=()=>epsNavigateModule('02','work');own.append(b);body.append(own);
+ if(!session)body.append(el('p','Xem trước giao diện, không tải dữ liệu cá nhân.','workspace-note'));
+ target.append(body);
 }
 function workspaceNote(t){$('workspaceBody').append(el('p',t,'workspace-note'));}
 function recordCard(title){const card=el('article','','workspace-record');card.append(el('h3',title));$('workspaceBody').append(card);return card;}
@@ -925,17 +1053,31 @@ function ownRecords(rows,u){return rows.filter(x=>String(x.userId)===String(u.id
 function formField(form,label,key,value='',options=null,max=4000){const wrap=el('label',label),input=document.createElement(options?'select':'textarea');input.name=key;if(options){options.forEach(([v,t])=>{const o=el('option',t);o.value=v;input.append(o);});}else input.maxLength=max;input.value=value||'';wrap.append(input);form.append(wrap);return input;}
 function actionButton(parent,title,handler){const b=el('button',title,'btn primary');b.type='button';b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await handler();}catch(e){if(b.isConnected)$('workspaceStatus').textContent=workError(e);}finally{if(b.isConnected)b.disabled=false;}};parent.append(b);return b;}
 function workError(e){return ({AUTH_REQUIRED:'Phiên đăng nhập đã hết hạn. Vui lòng đăng xuất rồi đăng nhập lại.',FORBIDDEN:'Tài khoản không có quyền thực hiện nghiệp vụ này.',INVALID_STATE:'Trạng thái hồ sơ đã thay đổi. Hãy tải lại.',REPORT_LOCKED:'Báo cáo đã gửi, không thể sửa kết quả.',INCOMPLETE_REPORT:'Chưa đủ nội dung báo cáo.',MISSING_TASK_SOURCE:'Cần ghi nguồn nhiệm vụ khi chưa có nhiệm vụ được giao.',TASK_RESULTS_INCOMPLETE:'Cần cập nhật kết quả tất cả nhiệm vụ trước khi gửi.',INVALID_INPUT:'Vui lòng kiểm tra nội dung bắt buộc.',DUPLICATE_TASK:'Nhiệm vụ trùng tên cho cùng người trong tháng.',HISTORICAL_TASK_REQUIRES_SOURCE:'Tháng đã qua cần ghi rõ nguồn giao nhiệm vụ.',TARGET_NOT_ACTIVE:'Tài khoản người nhận chưa hoạt động.',REPORT_ALREADY_SUBMITTED:'Người nhận đã gửi báo cáo tháng.'})[e.message]||'Không thể hoàn tất yêu cầu. Hãy tải lại và kiểm tra kết nối.';}
+const EPS_B_FAMILIES=Object.freeze([["B01","Đổi mới dạy học"],["B02","Kiểm tra, đánh giá"],["B03","Chuyển đổi số và học liệu"],["B04","Nghiên cứu khoa học, sáng kiến"],["B05","Hỗ trợ và phát triển đồng nghiệp"],["B06","Phát triển chuyên môn, phân hóa"],["B07","Cải tiến chất lượng"],["B08","Sản phẩm đặc thù theo tổ/môn"]]);
+const EPS_B_TEAMS=Object.freeze([["math","Toán – Tin"],["literature","Ngữ văn"],["english","Tiếng Anh"],["social","Lịch sử – Địa lí – GDKT&PL"],["physics","Vật lí – Công nghệ"],["chemistry","Hóa học"],["biope","Sinh – GDTC – QPAN"]]);
+const EPS_B_TASKS=Object.freeze([{"code":"B01-01","family":"B01","team":"common","title":"Chuyên đề đổi mới phương pháp","deliverable":"01 chuyên đề kèm kế hoạch bài dạy, học liệu hoặc phiếu hoạt động và bản rút kinh nghiệm.","acceptance":"Phù hợp yêu cầu cần đạt; có hoạt động học cụ thể; minh chứng triển khai; nêu điều chỉnh sau dạy.","hint":"Chọn chủ đề đang dạy và lớp áp dụng; không giao hình thức."},{"code":"B01-02","family":"B01","team":"common","title":"Thiết kế bài dạy minh họa","deliverable":"01 kế hoạch bài dạy minh họa kèm phiếu học tập và hướng dẫn tổ chức.","acceptance":"Mục tiêu rõ; hoạt động và đánh giá phù hợp; đồng nghiệp có thể sử dụng.","hint":"Xác định môn, lớp và chủ đề."},{"code":"B01-03","family":"B01","team":"common","title":"Nghiên cứu bài học theo tổ","deliverable":"Kế hoạch bài học, biên bản dự giờ hoặc phân tích sản phẩm học sinh, bản điều chỉnh sau trao đổi.","acceptance":"Dựa trên biểu hiện học tập; có nhận xét cụ thể; có điều chỉnh khả thi.","hint":"Nếu làm chung, ghi rõ phần việc của từng GV."},{"code":"B01-04","family":"B01","team":"common","title":"Thiết kế tình huống học tập thực tiễn","deliverable":"Một bộ tình huống gắn nội dung môn học, câu hỏi định hướng và lời giải hoặc hướng dẫn.","acceptance":"Bối cảnh xác thực hoặc ghi rõ giả định; phù hợp học sinh; có hướng dẫn khai thác.","hint":"Không sử dụng dữ liệu nhận diện học sinh."},{"code":"B01-05","family":"B01","team":"common","title":"Thiết kế hoạt động khám phá","deliverable":"Chuỗi hoạt động khám phá, phiếu dẫn dắt, phương án hỗ trợ học sinh và câu hỏi đánh giá.","acceptance":"Hoạt động có mục tiêu; có cơ hội học sinh tự phát hiện; thời lượng phù hợp; thử nghiệm hoặc phản biện.","hint":"Chọn một nội dung cụ thể."},{"code":"B02-01","family":"B02","team":"common","title":"Xây dựng đề kiểm tra","deliverable":"Ma trận, bản đặc tả, đề kiểm tra, đáp án và hướng dẫn chấm theo yêu cầu.","acceptance":"Đúng yêu cầu cần đạt; đúng cấu trúc; đáp án chính xác; được phản biện; đúng hạn và bảo mật.","hint":"Chỉ ghi minh chứng bàn giao; không đính kèm đề mật công khai."},{"code":"B02-02","family":"B02","team":"common","title":"Ngân hàng câu hỏi / đề theo chủ đề","deliverable":"Bộ câu hỏi theo chủ đề, phân mức độ, đáp án hoặc hướng dẫn chấm và nguồn (nếu sử dụng).","acceptance":"Đúng kiến thức; phân bố mức độ hợp lý; không trùng; có phản biện.","hint":"TTCM xác định số lượng theo nhu cầu; không đưa đề mật lên hệ thống công khai."},{"code":"B02-03","family":"B02","team":"common","title":"Thiết kế công cụ đánh giá thường xuyên","deliverable":"Bộ câu hỏi, phiếu quan sát hoặc rubric cho một hoạt động học; hướng dẫn sử dụng.","acceptance":"Tiêu chí quan sát được; phù hợp yêu cầu cần đạt; dễ áp dụng; thử nghiệm hoặc phản biện.","hint":"Chọn dạng đánh giá phù hợp môn học."},{"code":"B02-04","family":"B02","team":"common","title":"Phản biện đề kiểm tra","deliverable":"Phiếu phản biện đề và bản tổng hợp lỗi, kiến nghị sửa; xác nhận bàn giao.","acceptance":"Phát hiện lỗi chính xác; đề xuất sửa có căn cứ; đúng thời hạn; giữ bí mật.","hint":"Không lưu nội dung đề mật ở nơi công khai."},{"code":"B02-05","family":"B02","team":"common","title":"Phân tích câu hỏi sau kiểm tra","deliverable":"Báo cáo phân tích kết quả câu hỏi theo dữ liệu tổng hợp và đề xuất cải tiến.","acceptance":"Dữ liệu đúng; xác định câu hỏi cần điều chỉnh; giải pháp có căn cứ; ẩn thông tin cá nhân.","hint":"Không khai kết quả khi chưa có dữ liệu."},{"code":"B03-01","family":"B03","team":"common","title":"Phát triển học liệu số","deliverable":"Bộ học liệu số dùng chung theo chủ đề, hướng dẫn sử dụng và nguồn tài liệu.","acceptance":"Đúng nội dung; dễ sử dụng trên điện thoại/máy tính; có hoạt động học; tôn trọng bản quyền.","hint":"Chọn chủ đề phù hợp kế hoạch."},{"code":"B03-02","family":"B03","team":"common","title":"Thiết kế bài giảng tương tác","deliverable":"01 bài giảng tương tác kèm câu hỏi phản hồi và hướng dẫn vận hành.","acceptance":"Tương tác phục vụ mục tiêu; nội dung chính xác; truy cập được; có kiểm thử.","hint":"Không coi số hiệu ứng là chất lượng."},{"code":"B03-03","family":"B03","team":"common","title":"Xây dựng bộ học liệu tự học trực tuyến","deliverable":"Học liệu, nhiệm vụ tự học và câu hỏi tự kiểm tra kèm đáp án.","acceptance":"Tự học được; phân hóa hợp lý; liên kết hoạt động học; có phản hồi hoặc thẩm định.","hint":"Ghi đường dẫn nội bộ theo quyền."},{"code":"B03-04","family":"B03","team":"common","title":"Cải tiến công cụ hoặc quy trình","deliverable":"Công cụ mẫu hoặc quy trình cải tiến, hướng dẫn thao tác và báo cáo thử nghiệm.","acceptance":"Giải quyết nhu cầu cụ thể; thao tác được; có kiểm thử; bảo vệ dữ liệu.","hint":"Không ghi nhận công cụ chưa vận hành như đã hoàn thành."},{"code":"B03-05","family":"B03","team":"common","title":"Thiết kế kho học liệu dùng chung","deliverable":"Danh mục học liệu có cấu trúc, phân loại, hướng dẫn cập nhật và minh chứng kiểm tra.","acceptance":"Tìm kiếm thuận tiện; tài liệu đúng quyền sử dụng; không chứa dữ liệu nhạy cảm.","hint":"Phân nhiệm nếu nhiều người cùng thực hiện."},{"code":"B04-01","family":"B04","team":"common","title":"Viết tham luận hội thảo","deliverable":"Bản tham luận theo chủ đề, tài liệu trình bày nếu được yêu cầu và minh chứng nộp.","acceptance":"Đúng chủ đề/thể thức; lập luận có căn cứ; nguồn trích dẫn rõ; đúng hạn.","hint":"Không mặc định tham luận đã được công bố."},{"code":"B04-02","family":"B04","team":"common","title":"Xây dựng đề cương nghiên cứu giáo dục","deliverable":"Đề cương gồm vấn đề, mục tiêu, câu hỏi, phương pháp và kế hoạch minh chứng.","acceptance":"Câu hỏi rõ; phương pháp phù hợp; khả thi; chú ý bảo mật và đạo đức.","hint":"Ghi rõ đây là đề cương, không phải kết quả nghiên cứu."},{"code":"B04-03","family":"B04","team":"common","title":"Thử nghiệm giải pháp chuyên môn","deliverable":"Kế hoạch thử nghiệm, dữ liệu tổng hợp trước/sau và báo cáo giới hạn, kết luận.","acceptance":"Dữ liệu thực; mô tả cách đo; so sánh có căn cứ; nêu hạn chế.","hint":"Không tự tạo dữ liệu."},{"code":"B04-04","family":"B04","team":"common","title":"Viết bản thảo sáng kiến","deliverable":"Bản thảo mô tả vấn đề, giải pháp, phạm vi áp dụng, minh chứng và hiệu quả.","acceptance":"Có điểm cải tiến; minh chứng phù hợp; không trùng lặp; văn bản rõ ràng.","hint":"Nghiệm thu bản thảo không đồng nghĩa công nhận sáng kiến."},{"code":"B04-05","family":"B04","team":"common","title":"Tổng quan tài liệu chuyên môn","deliverable":"Bản tổng hợp tài liệu tin cậy theo vấn đề, nguồn và hàm ý áp dụng.","acceptance":"Nguồn kiểm chứng được; tổng hợp có phân tích; trích dẫn đúng; phù hợp bối cảnh.","hint":"Không sao chép nguyên văn tài liệu."},{"code":"B05-01","family":"B05","team":"common","title":"Hướng dẫn đồng nghiệp / chia sẻ học liệu","deliverable":"Tài liệu hướng dẫn, nội dung chia sẻ và minh chứng tiếp nhận hoặc phản hồi.","acceptance":"Nội dung hữu ích; hướng dẫn thực hiện được; có phản hồi hoặc xác nhận.","hint":"Ghi rõ vai trò nếu phối hợp nhiều GV."},{"code":"B05-02","family":"B05","team":"common","title":"Xây dựng tài liệu tập huấn nội bộ","deliverable":"Bộ tài liệu, bài thực hành và hướng dẫn xử lý tình huống cho nội dung tập huấn.","acceptance":"Mục tiêu cụ thể; dễ thực hành; ví dụ kiểm tra được; có phản biện.","hint":"Chọn nhu cầu thực tế của tổ."},{"code":"B05-03","family":"B05","team":"common","title":"Hỗ trợ đồng nghiệp xây dựng chuyên đề","deliverable":"Bản góp ý, tài liệu hỗ trợ và sản phẩm sau chỉnh sửa theo phần việc được giao.","acceptance":"Góp ý có căn cứ; xác định phần đóng góp; có xác nhận của người phối hợp.","hint":"Không tính trùng sản phẩm của tác giả chính."},{"code":"B05-04","family":"B05","team":"common","title":"Xây dựng bộ hướng dẫn nghiệp vụ theo môn","deliverable":"Hướng dẫn quy trình, biểu mẫu mẫu và ví dụ áp dụng.","acceptance":"Đúng nghiệp vụ; dễ sử dụng; không trùng tài liệu chính thức đã có nếu không cải tiến.","hint":"Đối chiếu văn bản hiện hành trước khi nghiệm thu."},{"code":"B05-05","family":"B05","team":"common","title":"Tổng hợp bài học kinh nghiệm sinh hoạt tổ","deliverable":"Bản tổng hợp vấn đề, minh chứng, giải pháp và đề xuất áp dụng.","acceptance":"Chọn lọc nội dung có ích; đề xuất cụ thể; được tổ trao đổi.","hint":"Không tính trùng biên bản sinh hoạt định kỳ."},{"code":"B06-01","family":"B06","team":"common","title":"Biên soạn bộ bài tập phân hóa","deliverable":"Bộ bài tập theo chủ đề, mức độ, đáp án và hướng dẫn sử dụng.","acceptance":"Đúng kiến thức; phân hóa; có lời giải/hướng dẫn; phù hợp đối tượng.","hint":"TTCM xác định số lượng và phạm vi."},{"code":"B06-02","family":"B06","team":"common","title":"Thiết kế tài liệu hỗ trợ học sinh gặp khó khăn","deliverable":"Tài liệu củng cố theo lỗi điển hình, bài tập ngắn và cách kiểm tra tiến bộ.","acceptance":"Đúng nhu cầu; dễ hiểu; có phương án theo dõi; dữ liệu tổng hợp bảo mật.","hint":"Không kỳ thị học sinh; không công khai tên."},{"code":"B06-03","family":"B06","team":"common","title":"Thiết kế tài liệu mở rộng cho học sinh khá giỏi","deliverable":"Bộ nhiệm vụ nâng cao, gợi ý, lời giải và phương án vận dụng.","acceptance":"Thách thức phù hợp; lời giải chính xác; có nhiều mức hỗ trợ; không ép học quá tải.","hint":"Thực hiện theo kế hoạch tổ."},{"code":"B06-04","family":"B06","team":"common","title":"Xây dựng hệ thống câu hỏi tự kiểm tra","deliverable":"Bộ câu hỏi theo chủ đề, đáp án, giải thích lỗi và hướng dẫn tự học.","acceptance":"Đúng nội dung; phân hóa; phản hồi rõ; có thẩm định.","hint":"Có thể dùng bản giấy hoặc số."},{"code":"B06-05","family":"B06","team":"common","title":"Thiết kế chuyên đề ôn tập theo chủ đề","deliverable":"Đề cương kiến thức trọng tâm, bài tập, đáp án và phương án sử dụng.","acceptance":"Bao phủ yêu cầu cần đạt; có phân hóa; phù hợp thời lượng và đối tượng.","hint":"Không trùng công việc ôn tập thường xuyên nếu chưa có sản phẩm mới."},{"code":"B07-01","family":"B07","team":"common","title":"Phân tích kết quả học tập và đề xuất cải tiến","deliverable":"Báo cáo dữ liệu tổng hợp, nhóm khó khăn, nguyên nhân dự kiến và kế hoạch hỗ trợ.","acceptance":"Số liệu chính xác; không suy diễn nhân quả; giải pháp rõ và khả thi.","hint":"Bảo mật danh tính học sinh."},{"code":"B07-02","family":"B07","team":"common","title":"Rà soát tiến độ và cải tiến kế hoạch dạy học","deliverable":"Bảng đối chiếu tiến độ, điểm cần điều chỉnh và phương án thực hiện được thống nhất.","acceptance":"Phản ánh đúng thực trạng; không làm giảm yêu cầu cần đạt; có căn cứ điều chỉnh.","hint":"Chỉ giao nếu có nhu cầu cải tiến cụ thể."},{"code":"B07-03","family":"B07","team":"common","title":"Đánh giá hiệu quả học liệu đã triển khai","deliverable":"Báo cáo kết quả sử dụng, phản hồi tổng hợp, lỗi và phiên bản đề xuất cải tiến.","acceptance":"Có bằng chứng sử dụng; phân tích hạn chế; điều chỉnh cụ thể.","hint":"Không suy đoán kết quả chưa có."},{"code":"B07-04","family":"B07","team":"common","title":"Thiết kế công cụ thu thập phản hồi học tập","deliverable":"Phiếu khảo sát/quan sát ngắn, cách tổng hợp và đề xuất xử lý dữ liệu.","acceptance":"Câu hỏi rõ; đúng mục đích; bảo mật; có kế hoạch sử dụng kết quả.","hint":"Không thu thông tin cá nhân không cần thiết."},{"code":"B07-05","family":"B07","team":"common","title":"Rà soát tài liệu dùng chung và cải tiến chất lượng","deliverable":"Danh mục đã rà soát, lỗi cần sửa, phiên bản điều chỉnh và hướng dẫn cập nhật.","acceptance":"Có thay đổi cụ thể; nội dung chính xác; nguồn rõ; không trùng sản phẩm.","hint":"Không tính chỉ dựa trên số tệp."},{"code":"B08-01","family":"B08","team":"math","title":"Xây dựng bài toán thực tiễn và mô hình hóa","deliverable":"Bộ bài toán có bối cảnh, lời giải, thảo luận giả định và hướng dẫn sử dụng.","acceptance":"Mô hình hợp lý; lời giải đúng; phân hóa; có phản biện.","hint":"Toán – chọn chủ đề và lớp."},{"code":"B08-02","family":"B08","team":"math","title":"Xây dựng chuyên đề toán có nhiều cách giải","deliverable":"Bộ bài toán, các cách giải khả thi, bình luận so sánh và lỗi thường gặp.","acceptance":"Lời giải chặt chẽ; rõ điều kiện; phương pháp phù hợp; phản biện.","hint":"Toán – ưu tiên nội dung cần phát triển tư duy."},{"code":"B08-03","family":"B08","team":"math","title":"Thiết kế bài thực hành lập trình","deliverable":"Bài thực hành, dữ liệu kiểm thử, lời giải tham khảo và rubric.","acceptance":"Chương trình chạy được; có ca kiểm thử; phân hóa; phù hợp điều kiện thiết bị.","hint":"Tin học – không sử dụng dữ liệu cá nhân thật."},{"code":"B08-04","family":"B08","team":"math","title":"Thiết kế công cụ trực quan hóa toán học","deliverable":"Mô hình hoặc applet, hướng dẫn sử dụng và ví dụ kiểm tra.","acceptance":"Mô hình đúng; diễn giải rõ; thao tác ổn định; có kiểm thử.","hint":"Toán/Tin – ghi rõ nguồn công cụ."},{"code":"B08-05","family":"B08","team":"literature","title":"Thiết kế bộ ngữ liệu đọc hiểu","deliverable":"Bộ ngữ liệu, câu hỏi, đáp án/hướng dẫn và nguồn rõ ràng.","acceptance":"Ngữ liệu hợp pháp; câu hỏi theo yêu cầu cần đạt; đáp án có căn cứ.","hint":"Ngữ văn – tránh ngữ liệu đề mật."},{"code":"B08-06","family":"B08","team":"literature","title":"Xây dựng rubric đánh giá bài viết","deliverable":"Rubric theo dạng bài, mô tả mức đạt và bài minh họa đã ẩn danh hoặc tự xây dựng.","acceptance":"Tiêu chí rõ; phân biệt các mức; phù hợp yêu cầu đề; phản biện.","hint":"Không công khai bài viết định danh học sinh."},{"code":"B08-07","family":"B08","team":"literature","title":"Thiết kế hoạt động đọc mở rộng","deliverable":"Danh mục đọc phù hợp, phiếu đọc, nhiệm vụ chia sẻ và tiêu chí đánh giá.","acceptance":"Nguồn phù hợp; kích thích đọc; hoạt động khả thi; có hướng dẫn.","hint":"Tôn trọng bản quyền ngữ liệu."},{"code":"B08-08","family":"B08","team":"literature","title":"Biên soạn tài liệu lỗi diễn đạt thường gặp","deliverable":"Bộ ví dụ lỗi, cách sửa, bài tập luyện và hướng dẫn phản hồi.","acceptance":"Ví dụ chính xác; giải thích rõ; phù hợp đối tượng; không định danh.","hint":"Lấy ví dụ tự xây dựng hoặc đã ẩn danh."},{"code":"B08-09","family":"B08","team":"english","title":"Xây dựng bộ bài nghe theo chủ đề","deliverable":"Bộ âm thanh hợp lệ hoặc đường dẫn được phép, câu hỏi, đáp án và kịch bản được phép sử dụng.","acceptance":"Nội dung phù hợp trình độ; âm thanh rõ; đáp án đúng; nguồn hợp lệ.","hint":"Không dùng bản ghi hạn chế quyền trái phép."},{"code":"B08-10","family":"B08","team":"english","title":"Thiết kế rubric đánh giá nói","deliverable":"Nhiệm vụ nói, rubric, mẫu phản hồi và hướng dẫn tổ chức.","acceptance":"Tiêu chí rõ; phân mức hợp lý; phù hợp trình độ; dễ áp dụng.","hint":"Không công khai dữ liệu giọng nói của học sinh."},{"code":"B08-11","family":"B08","team":"english","title":"Biên soạn học liệu từ vựng theo ngữ cảnh","deliverable":"Bộ hoạt động từ vựng, ví dụ ngữ cảnh, bài tập và đáp án.","acceptance":"Ngữ cảnh tự nhiên; chính xác; phân hóa; có hướng dẫn tự học.","hint":"Chọn chủ đề chương trình."},{"code":"B08-12","family":"B08","team":"english","title":"Thiết kế bộ nhiệm vụ viết tiếng Anh","deliverable":"Nhiệm vụ viết, scaffold, rubric và ví dụ tham khảo.","acceptance":"Đúng yêu cầu; mô tả mức đạt rõ; hỗ trợ phân hóa; phản biện.","hint":"Dùng ví dụ tự tạo hoặc có quyền sử dụng."},{"code":"B08-13","family":"B08","team":"social","title":"Xây dựng bộ tư liệu lịch sử và câu hỏi","deliverable":"Bộ tư liệu có nguồn, câu hỏi phân tích và hướng dẫn trả lời.","acceptance":"Nguồn đáng tin; phân biệt sự kiện và diễn giải; phù hợp chương trình.","hint":"Lịch sử – trích nguồn đầy đủ."},{"code":"B08-14","family":"B08","team":"social","title":"Thiết kế học liệu khai thác bản đồ và số liệu","deliverable":"Bản đồ/bảng số liệu có nguồn, câu hỏi đọc dữ liệu và hướng dẫn.","acceptance":"Địa danh và đơn vị đúng; số liệu có thời điểm; đáp án chính xác.","hint":"Địa lí – sử dụng nguồn có quyền truy cập."},{"code":"B08-15","family":"B08","team":"social","title":"Thiết kế tình huống giáo dục kinh tế và pháp luật","deliverable":"Bộ tình huống giả định hoặc dữ liệu công khai, câu hỏi và hướng dẫn thảo luận.","acceptance":"Tình huống rõ; nguồn pháp luật được đối chiếu; phù hợp học sinh.","hint":"GDKT&PL – không trình bày giả định như quy định có hiệu lực."},{"code":"B08-16","family":"B08","team":"social","title":"Xây dựng chuyên đề địa phương liên môn","deliverable":"Tài liệu địa phương có nguồn, nhiệm vụ tìm hiểu và rubric.","acceptance":"Thông tin kiểm chứng được; phù hợp môn học; bảo mật và an toàn.","hint":"Chọn nội dung địa phương phù hợp."},{"code":"B08-17","family":"B08","team":"physics","title":"Thiết kế bài thực hành thí nghiệm vật lí","deliverable":"Phiếu thực hành, sơ đồ, hướng dẫn đo, xử lý số liệu và tiêu chí đánh giá.","acceptance":"Hiện tượng đúng; kiểm soát sai số; thiết bị phù hợp; an toàn theo quy định.","hint":"Vật lí – chỉ thực hiện thí nghiệm được nhà trường cho phép."},{"code":"B08-18","family":"B08","team":"physics","title":"Xây dựng mô phỏng hiện tượng vật lí","deliverable":"Mô hình mô phỏng, tham số, câu hỏi khai thác và đáp án.","acceptance":"Mô hình đúng giới hạn; đơn vị chính xác; có kiểm thử; hướng dẫn rõ.","hint":"Vật lí – ghi rõ giả định mô hình."},{"code":"B08-19","family":"B08","team":"physics","title":"Thiết kế nhiệm vụ dự án công nghệ","deliverable":"Đề bài thiết kế, bản phác thảo, tiêu chí sản phẩm và hướng dẫn an toàn.","acceptance":"Mục tiêu rõ; vật liệu/thiết bị phù hợp; kiểm chứng được; không gây nguy hiểm.","hint":"Công nghệ – chỉ thiết kế sản phẩm phù hợp trường học."},{"code":"B08-20","family":"B08","team":"physics","title":"Biên soạn bộ bài tập đọc sơ đồ và bản vẽ","deliverable":"Bộ sơ đồ/bản vẽ, câu hỏi, lời giải và tiêu chí đánh giá.","acceptance":"Ký hiệu đúng; phù hợp kiến thức; có phân hóa; phản biện.","hint":"Công nghệ – ghi nguồn hình ảnh nếu dùng."},{"code":"B08-21","family":"B08","team":"chemistry","title":"Thiết kế phiếu thực hành hóa học an toàn","deliverable":"Phiếu thực hành, mục tiêu, kiểm tra an toàn và hướng dẫn ghi kết quả.","acceptance":"Đúng nội dung; thí nghiệm được phép; kiểm soát rủi ro; xử lý chất thải đúng quy định.","hint":"Chỉ thực hành dưới giám sát và quy định an toàn phòng thí nghiệm."},{"code":"B08-22","family":"B08","team":"chemistry","title":"Biên soạn bộ bài tập hóa học thực tiễn","deliverable":"Bộ bài tập gắn đời sống, dữ liệu, lời giải và hướng dẫn sử dụng.","acceptance":"Kiến thức và đơn vị đúng; bối cảnh phù hợp; phân hóa; phản biện.","hint":"Tránh yêu cầu học sinh thao tác hóa chất nguy hiểm ngoài trường."},{"code":"B08-23","family":"B08","team":"chemistry","title":"Thiết kế học liệu mô hình phân tử","deliverable":"Bộ mô hình/hình minh họa, câu hỏi và hướng dẫn giải thích.","acceptance":"Biểu diễn hợp lý; ghi rõ giới hạn; nguồn hợp lệ; thử nghiệm hoặc phản biện.","hint":"Có thể sử dụng mô hình ảo hoặc vật liệu an toàn."},{"code":"B08-24","family":"B08","team":"chemistry","title":"Xây dựng bộ câu hỏi phân tích dữ liệu thí nghiệm","deliverable":"Bộ dữ liệu thực hoặc giả lập ghi rõ, câu hỏi, đáp án và phân tích sai số.","acceptance":"Dữ liệu nhất quán; xử lý đúng; giải thích có căn cứ; phân hóa.","hint":"Không tự nhận dữ liệu giả lập là thực nghiệm thật."},{"code":"B08-25","family":"B08","team":"biope","title":"Thiết kế hoạt động khám phá sinh học","deliverable":"Phiếu hoạt động, hình ảnh/dữ liệu có nguồn, nhiệm vụ phân tích và đáp án.","acceptance":"Đúng kiến thức; phù hợp yêu cầu cần đạt; bảo đảm an toàn và đạo đức.","hint":"Sinh học – không dùng thông tin sức khỏe cá nhân."},{"code":"B08-26","family":"B08","team":"biope","title":"Xây dựng học liệu về bảo vệ môi trường","deliverable":"Tài liệu theo chủ đề, nhiệm vụ tìm hiểu, tiêu chí sản phẩm và nguồn.","acceptance":"Dữ liệu kiểm chứng được; giải pháp khả thi; phù hợp đối tượng.","hint":"Sinh học – không yêu cầu hoạt động ngoài trường khi chưa được phép."},{"code":"B08-27","family":"B08","team":"biope","title":"Thiết kế rubric đánh giá kỹ năng giáo dục thể chất","deliverable":"Phiếu quan sát kỹ năng, mức đạt, hướng dẫn phản hồi và điều chỉnh phù hợp.","acceptance":"Tiêu chí rõ; đảm bảo an toàn; công bằng theo điều kiện sức khỏe; khả thi.","hint":"GDTC – không công khai tình trạng sức khỏe cá nhân."},{"code":"B08-28","family":"B08","team":"biope","title":"Xây dựng học liệu QPAN theo chủ đề","deliverable":"Tài liệu kiến thức và tình huống học tập, câu hỏi và tiêu chí đánh giá.","acceptance":"Bám chương trình; phù hợp an toàn; nguồn hợp lệ; không đưa nội dung hạn chế.","hint":"QPAN – chỉ sử dụng nội dung giáo dục được phép, không cung cấp hướng dẫn nguy hiểm."}]);
+function epsBTeamForUnit(unit){
+ const v=epsRecipientFold(unit);
+ if(/toan|tin hoc|^tin$/.test(v))return 'math';
+ if(/ngu van|^van$/.test(v))return 'literature';
+ if(/tieng anh|ngoai ngu|^anh$/.test(v))return 'english';
+ if(/lich su|dia li|dia ly|kinh te.*phap luat|gdkt|kt&pl/.test(v))return 'social';
+ if(/vat li|vat ly|cong nghe/.test(v))return 'physics';
+ if(/hoa hoc|^hoa$/.test(v))return 'chemistry';
+ if(/sinh|gdtc|qpan|the duc|quoc phong/.test(v))return 'biope';
+ return 'common';
+}
+function epsBMatches(row,family,team,query){
+ if(family&&row.family!==family)return false;
+ if(team!=='all'&&row.team!=='common'&&row.team!==team)return false;
+ const text=epsRecipientFold([row.code,row.title,row.deliverable,row.acceptance,row.hint].join(' '));
+ return epsRecipientFold(query).split(/\s+/).filter(Boolean).every(t=>text.includes(t));
+}
 const assignmentTemplates=[
 ['A','Thực hiện kế hoạch dạy học','Đối chiếu tiến độ và chất lượng chương trình theo phân công','Đúng kế hoạch, hồ sơ đầy đủ','Không giao lại từng tiết; tham chiếu hồ sơ đã có'],
 ['A','Kiểm tra, đánh giá học sinh','Hoàn thành kiểm tra, chấm và trả bài theo lịch','Đúng hạn, bảo mật, đúng yêu cầu chuyên môn','Không tính trùng nhiệm vụ'],
 ['A','Hồ sơ chuyên môn','Hồ sơ, dữ liệu chuyên môn theo quy định','Đầy đủ, chính xác, đúng hạn','Ưu tiên tham chiếu EDOS'],
-['B','Xây dựng đề kiểm tra','Ma trận, bản đặc tả, đề kiểm tra, đáp án và hướng dẫn chấm theo yêu cầu','Đúng cấu trúc, yêu cầu chuyên môn, thời hạn và bảo mật','Chỉ ghi minh chứng bàn giao; không tải đề mật công khai'],
-['B','Viết tham luận hội thảo','Bản tham luận theo chủ đề và thể thức yêu cầu','Đúng chủ đề, có nội dung chuyên môn và nộp đúng hạn','Xác định hội thảo và thời hạn'],
-['B','Phát triển học liệu số','Bộ học liệu dùng chung theo chủ đề','Đúng nội dung, có hoạt động học và đánh giá','Xác định chủ đề cụ thể'],
-['B','Ngân hàng câu hỏi / đề theo chủ đề','Bộ câu hỏi, đáp án, hướng dẫn chấm','Đúng yêu cầu cần đạt, có phân hóa, được thẩm định','Không đưa đề mật lên hệ thống công khai'],
-['B','Chuyên đề đổi mới phương pháp','Chuyên đề hoặc nghiên cứu bài học','Có sản phẩm, khả năng áp dụng và rút kinh nghiệm','Không giao sáng kiến hình thức'],
-['B','Hướng dẫn đồng nghiệp / chia sẻ học liệu','Sản phẩm hỗ trợ đồng nghiệp','Có giá trị sử dụng và xác nhận','Không tính trùng sản phẩm'],
-['B','Cải tiến công cụ hoặc quy trình','Công cụ hoặc đề xuất cải tiến','Có thử nghiệm và phản hồi','Cho phép đề xuất ngoài danh mục'],
+...EPS_B_TASKS.map(t=>['B',t.title,t.deliverable,t.acceptance,t.hint,t]),
 ['C','Bồi dưỡng học sinh giỏi','Chuyên đề và báo cáo tiến bộ đội tuyển','Đúng kế hoạch và có đánh giá giai đoạn','Không chờ có giải mới ghi nhận'],
 ['C','Hướng dẫn nghiên cứu KHKT','Sản phẩm theo giai đoạn','Đúng mốc, có thể kiểm chứng','Không khai thành tích chưa có'],
 ['C','Hướng dẫn cuộc thi / dự án','Sản phẩm, hồ sơ hoặc bài dự thi','Đáp ứng yêu cầu, đúng mốc','Đánh giá sản phẩm trong kỳ'],
@@ -1032,7 +1174,19 @@ function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token,drafts
   tabs.forEach(([key,label,desc,cta])=>{const b=el('button','','eps-task-group-button');b.type='button';b.setAttribute('aria-label',cta);b.setAttribute('aria-pressed','false');b.title=desc;b.append(el('span',key,'eps-group-letter'),el('span',label.slice(3)));nav.append(b);tabButtons.set(key,b);});
   const noteA=el('p','Rà soát nhiệm vụ A theo phân công đã đồng bộ trước khi phát hành.','muted');
   const group=formField(f,'Nhóm nhiệm vụ','category','',[['','Chọn nhóm'],['A','A – Thường xuyên'],['B','B – Phát triển sản phẩm'],['C','C – Trọng tâm, dài hạn']]);
-  const template=formField(f,'Mẫu nhiệm vụ (GV)','template','',[['','Tự nhập'],...assignmentTemplates.map((t,i)=>[String(i),t[1]])]);
+  const officeOnly=u.roles.includes('TTVP')&&!u.roles.includes('BGH');
+  const bankPanel=el('section','','eps-b-bank eps-assign-wide');bankPanel.hidden=true;f.append(bankPanel);
+  bankPanel.append(el('strong','Ngân hàng mẫu nhóm B'));
+  const bankFilters=el('div','','eps-b-bank-filters');bankPanel.append(bankFilters);
+  const family=formField(bankFilters,'Nhóm sản phẩm','taskFamily','',[['','Tất cả nhóm sản phẩm'],...EPS_B_FAMILIES.map(([id,t])=>[id,id+' · '+t])]);
+  const subject=formField(bankFilters,'Tổ / môn áp dụng','taskSubject','auto',[['auto','Theo tổ đang chọn · gồm mẫu dùng chung'],['common','Chỉ mẫu dùng chung'],['all','Tất cả tổ / môn'],...EPS_B_TEAMS.map(([id,t])=>[id,t])]);
+  const bankSearch=control(bankFilters,'Tìm mẫu nhiệm vụ','search');bankSearch.placeholder='Ví dụ: học liệu, đề kiểm tra, rubric…';
+  const bankStatus=el('p','','eps-b-bank-status');bankStatus.setAttribute('role','status');bankPanel.append(bankStatus);
+  const template=formField(f,'Mẫu nhiệm vụ (GV)','template','',[['','Tự nhập']]);
+  const origin=formField(f,'Nguồn hình thành nhiệm vụ','taskOrigin','direct',[['direct','TTCM / BGH giao trực tiếp'],['registered','GV đã đăng ký nhận việc và được thống nhất'],['proposed','GV đã đề xuất việc và được thống nhất']]);
+  origin.parentElement.classList.add('eps-assign-wide');origin.parentElement.hidden=true;
+  const originNote=el('p','Nếu GV đã đăng ký hoặc đề xuất ngoài EPS, ghi căn cứ thống nhất. Đây chưa phải luồng GV tự gửi đề xuất trên hệ thống.','eps-b-origin-note eps-assign-wide');originNote.hidden=true;f.append(originNote);
+  let appliedTemplate=null;
   const title=formField(f,'Tên nhiệm vụ *','title','',null,300),deliverable=formField(f,'Sản phẩm / kết quả *','deliverable','',null,2000),acceptance=formField(f,'Tiêu chí nghiệm thu *','acceptance','',null,2000);
   const deadline=control(f,'Hạn hoàn thành / mốc tháng *','date');const finalDeadline=control(f,'Hạn kết thúc toàn nhiệm vụ *','date');const milestone=formField(f,'Mốc giai đoạn / lưu ý','milestone','',null,1000);
   const source=formField(f,'Căn cứ giao nhiệm vụ','source','',null,1000);
@@ -1041,9 +1195,38 @@ function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token,drafts
   for(const x of [group,title,deliverable,acceptance,deadline]){x.setAttribute('aria-required','true');x.parentElement.classList.add('eps-assign-required');}
   for(const x of [template,title,source,milestone])x.parentElement.classList.add('eps-assign-wide');title.rows=1;deliverable.rows=3;acceptance.rows=3;milestone.rows=2;source.rows=2;
   title.placeholder='Nhập tên nhiệm vụ';deliverable.placeholder='Sản phẩm cần nộp hoặc kết quả';acceptance.placeholder='Điều kiện để nghiệm thu';source.placeholder='Văn bản, kế hoạch hoặc phân công';milestone.placeholder='Mốc cụ thể hoặc lưu ý';
-  function filterTemplates(){template.replaceChildren();const o=el('option','Tự nhập');o.value='';template.append(o);assignmentTemplates.forEach((t,i)=>{if(!group.value||t[0]===group.value){const x=el('option',t[1]);x.value=String(i);template.append(x);}});}
-  group.parentElement.style.display='none';group.onchange=filterTemplates;template.onchange=()=>{if(template.value==='')return;const t=assignmentTemplates[Number(template.value)];if(!t)return;group.value=t[0];title.value=t[1];deliverable.value=t[2];acceptance.value=t[3];hint.textContent=t[4];hint.hidden=!t[4];};
-  if(u.roles.includes('TTVP')&&!u.roles.includes('BGH')){template.parentElement.hidden=true;hint.textContent='Nhiệm vụ nhân viên: nhập theo vị trí việc làm và sản phẩm thực tế.';hint.hidden=false;}
+  function filterTemplates(){
+    const previous=template.value;template.replaceChildren();
+    const first=el('option','Tự nhập nhiệm vụ');first.value='';template.append(first);
+    const autoUnit=unitSelect.value||(!u.roles.includes('BGH')?u.unit:'');
+    const team=subject.value==='auto'?(autoUnit?epsBTeamForUnit(autoUnit):'all'):subject.value;
+    let shown=0;
+    assignmentTemplates.forEach((t,i)=>{
+      if(group.value&&t[0]!==group.value)return;
+      if(t[0]==='B'&&!epsBMatches(t[5],family.value,team,bankSearch.value))return;
+      const label=t[0]==='B'?t[5].code+' · '+t[1]:t[1];
+      const x=el('option',label);x.value=String(i);template.append(x);shown++;
+    });
+    if(Array.from(template.options).some(o=>o.value===previous))template.value=previous;else template.value='';
+    if(group.value==='B'){
+      const scope=team==='all'?'mọi tổ/môn':team==='common'?'mẫu dùng chung':(EPS_B_TEAMS.find(x=>x[0]===team)?.[1]||'mẫu dùng chung')+' và mẫu dùng chung';
+      bankStatus.textContent=shown+'/'+EPS_B_TASKS.length+' mẫu phù hợp · '+scope+(shown?' · Chọn mẫu để điền sản phẩm và tiêu chí.':' · Thử đổi bộ lọc hoặc tự nhập.');
+    }
+  }
+  group.parentElement.style.display='none';group.onchange=filterTemplates;
+  family.onchange=subject.onchange=filterTemplates;bankSearch.oninput=filterTemplates;
+  template.onchange=async()=>{
+    if(template.value===''){appliedTemplate=null;hint.hidden=true;return;}
+    const t=assignmentTemplates[Number(template.value)];if(!t)return;
+    const dirty=!!(title.value.trim()||deliverable.value.trim()||acceptance.value.trim())&&(!appliedTemplate||title.value!==appliedTemplate[1]||deliverable.value!==appliedTemplate[2]||acceptance.value!==appliedTemplate[3]);
+    if(dirty&&!await epsConfirm('Chọn mẫu mới sẽ thay nội dung đang soạn: tên nhiệm vụ, sản phẩm và tiêu chí. Tiếp tục?','Đổi mẫu nhiệm vụ')){
+      const oldIndex=appliedTemplate?String(assignmentTemplates.indexOf(appliedTemplate)):'';
+      template.value=Array.from(template.options).some(o=>o.value===oldIndex)?oldIndex:'';return;
+    }
+    group.value=t[0];title.value=t[1];deliverable.value=t[2];acceptance.value=t[3];appliedTemplate=t;
+    hint.textContent=(t[0]==='B'?'Gợi ý: ':'')+t[4]+(t[0]==='B'?' Hãy điều chỉnh khối lượng, đối tượng, thời hạn và tiêu chí theo nhu cầu thực tế.':'');hint.hidden=!hint.textContent;
+  };
+  if(officeOnly){template.parentElement.hidden=true;hint.textContent='Nhiệm vụ nhân viên: nhập theo vị trí việc làm và sản phẩm thực tế.';hint.hidden=false;}
   const recipient=el('section','','eps-recipient-panel');composeGrid.append(recipient);
   const heading=el('div','','eps-recipient-heading');heading.append(el('strong','2. Người nhận nhiệm vụ'));recipient.append(heading);
   const filters=el('div','','eps-recipient-filters'),unitLabel=el('label','Hội đồng / Tổ / Bộ phận'),unitSelect=document.createElement('select'),searchLabel=el('label','Tìm nhân sự'),search=document.createElement('input');
@@ -1074,7 +1257,7 @@ function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token,drafts
     count.textContent='Đã chọn '+selected+'/'+choices.length+' · Hiển thị '+visibleChoices.length+(selected>visibleSelected?' · '+(selected-visibleSelected)+' ngoài bộ lọc':'');
     orderHint.textContent=unit?'Thứ tự ABC theo tên gọi (tiếng Việt).':(people.every(p=>Number.isInteger(p.sourceOrder))?'Theo thứ tự danh sách nhân sự đã đồng bộ.':'Theo thứ tự Backend hiện tại; cần cập nhật Backend để bảo đảm đúng danh sách nhân sự gốc.');
   }
-  unitSelect.addEventListener('change',()=>{roster.scrollTop=0;refreshRoster();});search.addEventListener('input',()=>{roster.scrollTop=0;refreshRoster();});
+  unitSelect.addEventListener('change',()=>{roster.scrollTop=0;refreshRoster();if(group.value==='B'&&subject.value==='auto')filterTemplates();});search.addEventListener('input',()=>{roster.scrollTop=0;refreshRoster();});
   selectVisible.onclick=()=>{if(publishing)return;visibleChoices.filter(c=>c.p.personnelReady===true).forEach(c=>{c.x.checked=true;});refreshRoster();};
   clearAll.onclick=()=>{if(publishing)return;choices.forEach(c=>{c.x.checked=false;});refreshRoster();};
   const plan=[];let publishing=false;const list=localCard(c,'Phương án theo giáo viên');list.classList.add('eps-draft-panel');list.hidden=true;list.append(noteA);
@@ -1092,6 +1275,8 @@ function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token,drafts
   const monthEnd=month+'-'+String(new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),0)).getUTCDate()).padStart(2,'0');
   const currentMonth=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7);
   const retroMonth=month<currentMonth;
+  function syncOrigin(){const b=group.value==='B'&&!officeOnly,needsBasis=b&&origin.value!=='direct';origin.parentElement.hidden=!b;originNote.hidden=!needsBasis;source.setAttribute('aria-required',String(retroMonth||needsBasis));if(retroMonth||needsBasis)f.insertBefore(source.parentElement,extras);else extras.append(source.parentElement);}
+  origin.onchange=syncOrigin;
   const taskKey=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,' '),issuedConflict=(id,title)=>rows.some(x=>String(x.userId)===String(id)&&x.state!=='CANCELLED'&&taskKey(x.data?.title)===taskKey(title));
   const duplicate=(p,t)=>plan.some(x=>String(x.userId)===String(p.id)&&taskKey(x.title)===taskKey(t))||issuedConflict(p.id,t);
   function suggestA(){
@@ -1121,14 +1306,14 @@ function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token,drafts
     if(publishing)return;
     if(group.value!==key){
       if(group.value&&[title,deliverable,acceptance,milestone,source,finalDeadline,deadline].some(x=>x.value&&x.value!==(group.value==='A'?monthEnd:''))&&!await epsConfirm('Chuyển nhóm sẽ thay thế nội dung trên biểu mẫu đang mở. Tiếp tục?','Chuyển nhóm nhiệm vụ'))return;
-      group.value=key;filterTemplates();template.value='';title.value=deliverable.value=acceptance.value=milestone.value=source.value=finalDeadline.value='';deadline.value=key==='A'?monthEnd:'';
+      group.value=key;appliedTemplate=null;origin.value='direct';family.value='';subject.value='auto';bankSearch.value='';filterTemplates();template.value='';title.value=deliverable.value=acceptance.value=milestone.value=source.value=finalDeadline.value='';deadline.value=key==='A'?monthEnd:'';
       hint.hidden=!(u.roles.includes('TTVP')&&!u.roles.includes('BGH'));
     }
-    const isC=key==='C';section.textContent='1. Nội dung nhiệm vụ '+key;
+    const isC=key==='C';section.textContent='1. Nội dung nhiệm vụ '+key;bankPanel.hidden=key!=='B'||officeOnly;template.parentElement.hidden=officeOnly;
     finalDeadline.parentElement.hidden=!isC;finalDeadline.setAttribute('aria-required',String(isC));milestone.setAttribute('aria-required',String(isC));source.setAttribute('aria-required',String(retroMonth));
     // Required C milestones and historic sources stay visible; optional fields remain available on demand.
     if(isC){f.append(milestone.parentElement);}else extras.append(milestone.parentElement);
-    if(retroMonth)f.append(source.parentElement);else extras.append(source.parentElement);
+    syncOrigin();
     f.append(extras,hint);extras.hidden=isC&&retroMonth;extras.open=false;carryWarning.hidden=!(isC&&carryLoadError);
     tabButtons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===key)));
     showView('compose');
@@ -1170,16 +1355,23 @@ function assignmentWorkspace(parent,people,rows,u,month,ctx,current,token,drafts
     if(!selected.length)return inputError('Chọn ít nhất một người nhận.');
     const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit'}).formatToParts(new Date()),today=parts.find(x=>x.type==='year').value+'-'+parts.find(x=>x.type==='month').value,retro=month<today;
     if(retro&&!source.value.trim())return inputError('Bổ sung căn cứ giao nhiệm vụ của tháng đã qua.',source);
+    const selectedOrigin=group.value==='B'&&!officeOnly?origin.value:'direct';
+    if(selectedOrigin!=='direct'&&!source.value.trim())return inputError('Ghi căn cứ đã thống nhất với GV (ví dụ nội dung đăng ký, đề xuất hoặc biên bản).',source);
+    const originLabel=selectedOrigin==='proposed'?'GV chủ động đề xuất, đã được thống nhất':selectedOrigin==='registered'?'GV đăng ký nhận việc, đã được thống nhất':'';
+    const sourceValue=(originLabel?'Nguồn: '+originLabel+'; Căn cứ: ':'')+source.value.trim();
+    if(sourceValue.length>1000)return inputError('Căn cứ và nguồn nhiệm vụ vượt quá 1000 ký tự; rút gọn nội dung.',source);
+    if(group.value==='B'&&appliedTemplate?.[0]==='B'&&selected.some(({p})=>p.group==='NV'))return inputError('Mẫu này dành cho giáo viên. Bỏ chọn nhân viên hoặc chọn Tự nhập để giao nhiệm vụ riêng.');
+    if(group.value==='B'&&selected.length>1&&!await epsConfirm('Đang giao cùng một yêu cầu sản phẩm cho '+selected.length+' người. Rà soát phần việc riêng, khối lượng và tránh tính trùng sản phẩm. Tiếp tục thêm vào bản nháp?','Giao cùng mẫu cho nhiều GV'))return;
     if(group.value==='C'&&(!finalDeadline.value||finalDeadline.value<deadline.value||!milestone.value.trim()))return inputError('Nhóm C cần hạn kết thúc không trước mốc tháng và nội dung mốc tiến độ.');
     if(selected.some(({p})=>duplicate(p,title.value)))return inputError('Tên nhiệm vụ trùng với phương án hoặc nhiệm vụ đã giao.');
     const addedTitle=title.value.trim();
     recentTasks.clear();
-    selected.forEach(({p})=>{const task={userId:p.id,name:p.name,category:group.value,title:addedTitle,deliverable:deliverable.value.trim(),acceptance:acceptance.value.trim(),deadline:deadline.value,milestone:milestone.value,finalDeadline:group.value==='C'?finalDeadline.value:'',retro,source:source.value};plan.push(task);recentTasks.add(task);markChanged(p.id);clearPersonReview(p.id);expanded.add(String(p.id));});
+    selected.forEach(({p})=>{const task={userId:p.id,name:p.name,category:group.value,title:addedTitle,deliverable:deliverable.value.trim(),acceptance:acceptance.value.trim(),deadline:deadline.value,milestone:milestone.value,finalDeadline:group.value==='C'?finalDeadline.value:'',retro,source:sourceValue};plan.push(task);recentTasks.add(task);markChanged(p.id);clearPersonReview(p.id);expanded.add(String(p.id));});
     const selectedUnits=[...new Set(selected.map(({p})=>p.unit))];planFilter.value=selectedUnits.length===1?selectedUnits[0]:'';
     recentNotice.hidden=false;recentNotice.textContent='Vừa thêm '+recentTasks.size+' nhiệm vụ: '+addedTitle+'. Kiểm tra và đánh dấu riêng nhiệm vụ cần giao; chưa phát hành.';
     $('workspaceStatus').textContent='';
     if(stayOnCompose){
-      template.value='';title.value='';deliverable.value='';acceptance.value='';milestone.value='';
+      template.value='';appliedTemplate=null;title.value='';deliverable.value='';acceptance.value='';milestone.value='';if(group.value==='B'){origin.value='direct';source.value='';syncOrigin();hint.hidden=true;}
       choices.forEach(c=>{c.x.checked=false;});
       showPlan();
       composeFeedback.setAttribute('data-state','success');composeFeedback.hidden=false;
@@ -2174,19 +2366,12 @@ function epsTeamWorkspace(month,user,token,current,peopleP){
   if(busy||!unit.value||!await canDiscard())return;canDiscard=async()=>true;busy=true;const n=++seq;load.disabled=unit.disabled=open.disabled=true;info=null;body.replaceChildren();state('Đang rà soát hồ sơ toàn tổ – Thầy/cô vui lòng không thao tác!');
   body.parentElement?.querySelector?.('.eps-vp-warning')?.remove();
   try{const v=await request('getTeamReview',{unit:unit.value});if(!valid()||n!==seq)return;if(v.version!=='EPS-TEAM-1'||v.month!==month||v.unit!==unit.value||v.official!==false||!Array.isArray(v.items))throw Error('SERVER_ERROR');
-   if(v.unit==='Văn phòng'&&month.startsWith('2027-')){
-    const [directory,helper]=await Promise.all([peopleP,import('./assets/dieu-hanh-2027.js?v=7')]);
-    if(!valid()||n!==seq)return;
-    const excluded=new Set(directory.filter(helper.excludedOffice).map(x=>String(x.id)));
-    if(v.items.some(x=>excluded.has(String(x.id)))){
-     v.items=v.items.filter(x=>!excluded.has(String(x.id)));v.canSubmit=false;
-     body.parentElement?.querySelector?.('.eps-vp-warning')?.remove();
-     const msg=el('p','Đã loại bảo vệ, tạp vụ khỏi danh sách hiển thị. Cần cập nhật tệp 03 trên máy chủ để gửi đề xuất Văn phòng năm 2027.','eps-vp-warning');
-     body.before(msg);
+   if(v.unit==='Văn phòng'){
+     const directory=await peopleP;if(!valid()||n!==seq)return;
+     const missing=directory.filter(x=>x.group==='NV'&&x.unit===v.unit&&!v.items.some(t=>String(t.id)===String(x.id)));
+     if(missing.length){v.canSubmit=false;body.before(el('p','Danh sách rà soát còn thiếu '+missing.length+' người trong danh mục Văn phòng. Cần cập nhật Backend EPS V3 và tải lại trước khi gửi đề xuất. Không bỏ người khỏi đánh giá nội bộ.','eps-vp-warning'));}
     }
-    if(v.saved?.entries)v.saved.entries=v.saved.entries.filter(x=>!excluded.has(String(x.id)));
-   }
-   info=v;busy=false;render(v);}
+    info=v;busy=false;render(v);}
   catch(e){if(valid()&&n===seq)error(e);}finally{busy=false;if(valid()){load.disabled=unit.disabled=open.disabled=false;}}
  }
  function render(v){
@@ -2270,7 +2455,7 @@ function epsReviewNavigation(month){
  const internal=el('button','','eps-review-tab eps-review-internal'),nq=el('button','','eps-review-tab eps-review-nq');
  for(const b of [internal,nq])b.type='button';
  internal.append(el('strong','ĐÁNH GIÁ NỘI BỘ EPS'),el('span','Toàn bộ nhân sự thuộc phạm vi đánh giá'));
- const _pol=epsPolicyForMonth(month);nq.append(el('strong','ĐỐI CHIẾU '+_pol.label.toUpperCase()),el('span',_pol.code==='NQ134'?'Hệ số tham khảo 0,7 / 0,5 / 0,3 · chi trả theo quý':'Giai đoạn chuyển tiếp Quý IV/2026 · lọc đối tượng'));
+ const _pol=epsPolicyForMonth(month);nq.append(el('strong','ĐỐI CHIẾU '+_pol.label.toUpperCase()),el('span',_pol.code==='NQ134'?'Chọn danh sách xét thu nhập tăng thêm theo tháng · không loại khỏi đánh giá nội bộ':'Giai đoạn chuyển tiếp Quý IV/2026 · lọc đối tượng'));
  tabs.append(internal,nq);nav.append(banner,tabs);
  const panel=el('section','','workspace-record eps-nq52-panel');panel.hidden=true;panel.append(el('h3','ĐỐI CHIẾU THEO '+_pol.label.toUpperCase()),el('p','Đang chờ dữ liệu đối chiếu từ Backend.','workspace-note'));
  const setView=view=>{nav.dataset.view=view;internal.setAttribute('aria-pressed',String(view==='internal'));nq.setAttribute('aria-pressed',String(view==='nq52'));panel.hidden=view!=='nq52';};
@@ -2287,7 +2472,7 @@ function epsPhoneRows(table,headers){
 function epsPlanningWorkspace(summary,month,user){
  const p=epsInternalPlanModel(summary,month,user),label='Tháng '+month.slice(5)+'/'+month.slice(0,4);
  const card=recordCard('ĐÁNH GIÁ NỘI BỘ EPS – '+label.toUpperCase());
- const note='Mô phỏng tháng theo danh mục đang hoạt động. Văn phòng loại bảo vệ và tạp vụ. Bảng này tách riêng nhóm công việc, không thay đổi kế hoạch năm.';
+ const note='Mô phỏng tháng theo danh mục đang hoạt động. Bao gồm mọi nhân sự đang hoạt động thuộc quyền đánh giá, không lọc theo chế độ hợp đồng. Bảng này tách riêng nhóm công việc, không thay đổi kế hoạch năm.';
  card.append(el('p',note,'workspace-note'));
  if(!p.modern)card.append(el('p','Backend chưa cập nhật danh mục nội bộ mới. Tạm hiển thị phạm vi quản lý cũ, chưa đủ CBQL và có thể thiếu người đang đăng nhập. Không sử dụng số cộng này như tổng toàn trường.','workspace-note'));
  else if(p.full)card.append(el('p','Số lượng CBQL chỉ dùng lập phương án nội bộ; hồ sơ và thẩm quyền đánh giá CBQL vẫn được quản lý riêng.','workspace-note'));
@@ -2491,7 +2676,7 @@ function epsProposalRoster(people,rows,pilot,month){
 function epsProposalWorkspace(summary,month){
  const model=epsProposalModel(summary,month),p=model.total,label='Tháng '+month.slice(5)+'/'+month.slice(0,4),keys=['HTXSNV','HTTNV','HTNV','KHTNV'];
  const card=recordCard('ĐỀ XUẤT ĐÃ GHI NHẬN – NỘI BỘ – '+label.toUpperCase());
- const note='Số liệu từ hồ sơ quản lý đã rà soát (REVIEWED), không phải mức tự đề xuất, rà soát thử nghiệm hoặc kết quả chính thức. Đánh giá nội bộ theo phạm vi quyền rà soát hiện tại, loại bảo vệ và tạp vụ của Văn phòng, chưa bao gồm hồ sơ CBQL và hồ sơ ngoài quyền. Không phải bảng NQ52.';
+ const note='Số liệu từ hồ sơ quản lý đã rà soát (REVIEWED), không phải mức tự đề xuất, rà soát thử nghiệm hoặc kết quả chính thức. Đánh giá nội bộ theo phạm vi quyền rà soát hiện tại, bao gồm nhân sự Văn phòng thuộc quyền quản lý, chưa bao gồm hồ sơ CBQL và hồ sơ ngoài quyền. Không phải bảng NQ52.';
  card.append(el('p',note,'workspace-note'));
  const metrics=el('div','','eps-personal-summary');
  for(const [k,v] of [['Nhân sự trong phạm vi',p.active],['Có hồ sơ nháp hoặc đã gửi',p.draft+p.submitted],['Đã gửi (gồm đã rà soát)',p.submitted],['Đã có đề xuất',p.count],['Chưa có đề xuất',p.missing],['Tiến độ đề xuất',epsHistoryRatio(p.count,p.active)]]){const b=el('div','','eps-personal-metric');b.append(el('span',k),el('strong',String(v)));metrics.append(b);}card.append(metrics);
@@ -2685,8 +2870,9 @@ function epsClearDataCache(month=''){
 async function loadModule(message='',forceRefresh=false){
   if(activeModuleAbort){try{activeModuleAbort.abort();}catch(_){}activeModuleAbort=null;}
   const request=++moduleRequest,id=selectedModule,m=modules.find(x=>x[0]===id),u=session?.user,token=session?.token,month=$('month').value;
-  $('workspaceCode').textContent='';$('workspaceCode').hidden=true;$('workspaceTitle').textContent=m?m[1]:'Không gian nghiệp vụ';$('workspaceDesc').textContent=m?m[2]:'';$('workspaceBody').replaceChildren();window.__epsExport12Internal=null;$('workspaceStatus').textContent='';$('workspaceStatus').classList.remove('is-loading');$('refreshModule').hidden=!m||!token||id==='08'&&!!u&&u.roles.some(x=>['BGH','DECIDER','TTCM','TTVP'].includes(x));$('refreshModule').textContent=id==='08'?'Tra cứu':'Tải lại';
-  if(!m){workspaceNote('Chọn nhóm nghiệp vụ để làm việc.');return;}
+  $('workspaceCode').textContent='';$('workspaceCode').hidden=true;$('workspaceTitle').textContent=m?epsModuleLabel(m,epsPortalRole()):'Không gian nghiệp vụ';$('workspaceDesc').textContent=m?m[2]:'';$('workspaceBody').replaceChildren();window.__epsExport12Internal=null;$('workspaceStatus').textContent='';$('workspaceStatus').classList.remove('is-loading');$('refreshModule').hidden=!m||!token||id==='08'&&!!u&&u.roles.some(x=>['BGH','DECIDER','TTCM','TTVP'].includes(x));$('refreshModule').textContent=id==='08'?'Tra cứu':'Tải lại';
+  if(!m||!visibleModules().some(x=>x[0]===id)){workspaceNote('Chọn nhóm nghiệp vụ trong phạm vi tài khoản để làm việc.');return;}
+  if(id==='00'){$('refreshModule').hidden=true;epsManagementHome();return;}
   if(!token){m[5].forEach(t=>workspaceNote(t));workspaceNote('Đăng nhập bằng tài khoản đã được cấp để kết nối dữ liệu.');return;}
   if(forceRefresh)epsClearDataCache();
   const modCtrl=new AbortController();activeModuleAbort=modCtrl;
@@ -2711,7 +2897,7 @@ async function loadModule(message='',forceRefresh=false){
   };
   const readPeople=()=>read('listPeople');
   const ctx={write:async(action,fields,success)=>{if(!current())throw Error('INVALID_STATE');await api(action,{token,month,...fields});epsClearDataCache(month);if(current())await loadModule(success,false);}};
-  if(!backendSynced&&!backendCapsWarm&&['03','04','05','07'].includes(id)&&backendCheckPromise){
+  if(!backendSynced&&!backendCapsWarm&&['03','04','05','07','09'].includes(id)&&backendCheckPromise){
     await Promise.race([backendCheckPromise.catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
     if(!current())return;
   }
@@ -2731,25 +2917,36 @@ async function loadModule(message='',forceRefresh=false){
       const ready=draftResult.status==='fulfilled'&&Array.isArray(draftResult.value),drafts=ready?draftResult.value:[],draftError=ready?null:(draftResult.reason||Error('INVALID_STATE')),carry=carryResult.status==='fulfilled'&&Array.isArray(carryResult.value)?carryResult.value:[];
       const carryError=carryResult.status==='rejected'?(carryResult.reason||Error('INVALID_STATE')):null;
       assignmentWorkspace($('workspaceBody'),people,items,u,month,ctx,current,token,drafts,carry,ready,draftError,carryError);
+    }else if(id==='09'){
+      // Quản trị is a separate BGH-only workspace. API permissions are also enforced by Apps Script.
+      if(!u.roles.includes('BGH'))throw Error('FORBIDDEN');
+      const planHost=el('div','Đang mở Quản trị EPS…');$('workspaceBody').append(planHost);
+      const summaryP=read('getMonthlySummary').catch(()=>null),peopleP=readPeople();
+      const [mod,people,reports,summary]=await Promise.all([import('./assets/dieu-hanh-2027.js?v=12'),peopleP,read('listReports'),summaryP]);
+      if(!current())return;
+      const filtered=mod.officeScope(people,reports);
+      let normalized=null;try{if(summary)normalized=filtered.summary(summary,u);}catch(e){workspaceNote('Chưa đối chiếu được dữ liệu tổng hợp tháng. Không dùng dữ liệu mẫu.');}
+      planHost.replaceChildren();
+      const planCall=(action,fields={})=>api(action,{...fields,token});
+      await mod.openPlan(planHost,{people,summary:normalized,month,user:u,call:planCall,current,el,build:epsBuildXlsxBlob_,confirm:epsConfirm});
+      if(!current())return;
+      workspaceNote('Quyền lưu cấu hình và duyệt bản mô phỏng tuân theo thẩm quyền trên máy chủ. Chưa mở quyết định xếp loại chính thức.');
     }else if(id==='05'){
       const summaryP=read('getMonthlySummary'),pilotP=leadershipReady?read('pilotReviewInfo'):null,peopleP=readPeople();
       summaryP.catch(()=>{});if(pilotP)pilotP.catch(()=>{});peopleP.catch(()=>{});
-      const [allReports,dir,planModule]=await Promise.all([read('listReports'),peopleP,import('./assets/dieu-hanh-2027.js?v=7')]);if(!current())return;
+      const [allReports,dir,planModule]=await Promise.all([read('listReports'),peopleP,import('./assets/dieu-hanh-2027.js?v=12')]);if(!current())return;
       const filtered=planModule.officeScope(dir,allReports);
       const rows=filtered.reports;
       const nqPanel=epsReviewNavigation(month);let nqModel=null;
-      if(u.roles.includes('BGH') && u.id!=null){
-        const planHost=el('div','Đang mở kế hoạch 20% năm 2027…');
-        $('workspaceBody').append(planHost);
-        const planCall=(action,fields={})=>api(action,{...fields,token});
-        Promise.all([import('./assets/dieu-hanh-2027.js?v=7'),peopleP.catch(()=>[]),summaryP.catch(()=>null)]).then(([mod,people,summary])=>{
-          if(!current())return;
-          const live=el('div');planHost.append(live);
-          return mod.openPlan(live,{people,summary:summary?filtered.summary(summary,u):null,month,user:u,call:planCall,current,el,build:epsBuildXlsxBlob_,confirm:epsConfirm});
-        }).catch(()=>{if(current())planHost.textContent='Chưa mở được kế hoạch 2027. Kiểm tra danh mục nhân sự, quyền và kết nối EPS. Không dùng số liệu mẫu thay thế.';});
-      }
+       const is134=epsPolicyForMonth(month).code==='NQ134';
+       if(is134){
+         if(u.roles.includes('BGH')){
+           const internalRoster=el('section','','workspace-record');$('workspaceBody').append(internalRoster);
+           import('./assets/eps-nq134-scope.mjs?v=1').then(mod=>{if(current())return mod.openNq134Scope(nqPanel,internalRoster,{month,el,current,call:(action,fields)=>api(action,{...fields,token}),confirm:epsConfirm,errorText:workError});}).catch(e=>{if(current()){nqPanel.replaceChildren(el('p','Chưa tải được bộ chọn NQ134: '+workError(e),'workspace-note'));internalRoster.replaceChildren(el('p','Chưa tải được danh mục toàn trường.','workspace-note'));}});
+         }else nqPanel.replaceChildren(el('h3','Đối chiếu NQ134'),el('p','Danh mục xét thu nhập tăng thêm do Ban Giám hiệu quản lý. Tổ vẫn rà soát và đánh giá toàn bộ nhân sự thuộc quyền.','workspace-note'));
+       }
       epsTeamWorkspace(month,u,token,current,peopleP);
-      try{const summary=filtered.summary(await summaryP,u);if(!current())return;if(!(month.startsWith('2027-')&&u.roles.includes('BGH')))epsPlanningWorkspace(summary,month,u);epsProposalWorkspace(summary,month);nqModel=epsRenderNq52(nqPanel,summary.nq52Preview,month);}catch(e){if(!current())return;workspaceNote('Không tải được bảng tổng hợp đề xuất tháng: '+workError(e));if(!nqModel)epsRenderNq52(nqPanel,null,month);}
+      try{const summary=filtered.summary(await summaryP,u);if(!current())return;if(!(month.startsWith('2027-')&&u.roles.includes('BGH')))epsPlanningWorkspace(summary,month,u);epsProposalWorkspace(summary,month);if(!is134)nqModel=epsRenderNq52(nqPanel,summary.nq52Preview,month);}catch(e){if(!current())return;workspaceNote('Không tải được bảng tổng hợp đề xuất tháng: '+workError(e));if(!is134&&!nqModel)epsRenderNq52(nqPanel,null,month);}
       const items=rows.filter(x=>String(x.userId)!==String(u.id)&&['SUBMITTED','REVIEWED'].includes(x.state));
       if(items.length){const details=el('details','','workspace-record');details.append(el('summary','Hồ sơ đã gửi / đã rà soát ('+items.length+')'));$('workspaceBody').append(details);items.forEach(r=>details.append(reportCard(r,true)));}
       let proposalPilot=null;if(pilotP){try{const p=await pilotP;if(!current())return;proposalPilot=p;epsRenderNq52Pilot(nqPanel,nqModel,p);if(p.enabled){epsPilotProposalSummary(p,month);const meetings=u.roles.includes('BGH')?await read('listMeetings'):[];if(!current())return;renderPilotReview(p,rows,meetings,ctx,false);}else workspaceNote('Chưa bật quy trình rà soát thử nghiệm. Bảng tổng hợp hồ sơ ở trên vẫn tra cứu được.');if(p.policy){const detail=el('details','','workspace-record');detail.append(el('summary','Điều kiện vận hành và cấu hình quy chế (chỉ tra cứu)'));$('workspaceBody').append(detail);renderPolicyStatus(p.policy);detail.append($('workspaceBody').lastElementChild);}}catch(e){if(!current())return;workspaceNote('Chưa tải được trạng thái rà soát thử nghiệm: '+workError(e));}}else workspaceNote('Chưa cập nhật máy chủ hỗ trợ rà soát thử nghiệm.');
@@ -2882,14 +3079,10 @@ function clearLogin(){
   $('authHelp').textContent='';
 }
 function enterPortal(){
-  const u=session?.user, role=u?(u.roles.includes('BGH')?'bgh':u.roles.some(r=>['TTCM','TTVP'].includes(r))?'tt':u.group==='NV'?'nv':'gv'):'all';
-  gate='all';selectedModule='02';$('role').value=role;$('roleLabel').hidden=!!u;$('role').disabled=!!u;
-  const adminHidden=!!u&&!['bgh','tt'].includes(role);
-  document.querySelector('[data-gate="admin"]').hidden=adminHidden;
-  document.querySelector('[data-gate="all"]').hidden=adminHidden;
-  if(adminHidden)gate='work';
+  const u=session?.user,role=epsRoleForUser(u);
+  $('role').value=role;$('roleLabel').hidden=!!u;$('role').disabled=!!u;epsResetRoute(role);
   $('portalVersion').textContent=u?(session.authMode==='EPS_PERSONNEL'?'V1 · EPS':'V1 · Thử nghiệm'):'V1 · Xem trước';
-  $('monthLabel').textContent=u?'Tháng đánh giá':'Tháng đánh giá (xem trước)';
+  $('monthLabel').textContent=u?'Kỳ đánh giá':'Kỳ đánh giá (xem trước)';
   $('returnLogin').textContent=u?'Đăng xuất':'Đổi TK / Về đăng nhập';
   $('currentName').textContent=u?u.name:'Chưa đăng nhập';$('currentUnit').textContent=u?u.unit+(session.authMode==='EPS_PERSONNEL'?' · Tài khoản EPS':' · Đăng nhập thử nghiệm'):'Xem trước giao diện, không sử dụng danh tính thật';
   $('changePanel').hidden=true;
@@ -2968,11 +3161,35 @@ async function exitPreview(){
 }
 $('preview').onclick=()=>{if(!session&&!busy)enterPortal();};
 $('returnLogin').onclick=exitPreview;
-const d=new Date();$('month').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');$('role').onchange=render;
-document.querySelectorAll('[data-gate]').forEach(b=>b.onclick=()=>{gate=b.dataset.gate;render();$('catalog').scrollIntoView({block:'start'})});
-$('home').onclick=()=>{gate=document.querySelector('[data-gate="all"]').hidden?'work':'all';if(!session)$('role').value='all';selectedModule='02';render();window.scrollTo(0,0)};
+const d=new Date();$('month').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');$('role').onchange=()=>{if(!session){epsResetRoute(epsPortalRole());render();}};
+function epsInitPeriodPicker(){
+ const month=$('epsMonthChoice'),year=$('epsYearChoice'),other=$('epsOtherYear'),otherLabel=$('epsOtherYearLabel'),apply=$('epsApplyPeriod'),status=$('epsPeriodStatus'),canonical=$('month');
+ const [startYear,startMonth]=canonical.value.split('-');
+ for(let m=1;m<=12;m++){const value=String(m).padStart(2,'0'),opt=el('option','Tháng '+value);opt.value=value;month.append(opt);}
+ const y=Number(startYear),first=Math.min(2025,y),last=Math.max(2029,y+2);
+ for(let n=first;n<=last;n++){const opt=el('option',String(n));opt.value=String(n);year.append(opt);}
+ const opt=el('option','Năm khác…');opt.value='other';year.append(opt);
+ month.value=startMonth;year.value=startYear;
+ function selected(){
+  const yy=year.value==='other'?other.value.trim():year.value;
+  if(!/^\d{4}$/.test(yy)||Number(yy)<1000||Number(yy)>9999||!/^\d{2}$/.test(month.value))return '';
+  return yy+'-'+month.value;
+ }
+ function format(value){const [yy,mm]=value.split('-');return 'Tháng '+mm+'/'+yy;}
+ function update(){
+  otherLabel.hidden=year.value!=='other';const v=selected();
+  apply.disabled=!v||v===canonical.value;
+  status.textContent='Đang xem '+format(canonical.value)+(v&&v!==canonical.value?' • Bấm Xem kỳ để chuyển.':!v?' • Nhập năm hợp lệ.':'');
+ }
+ month.onchange=year.onchange=other.oninput=update;
+ apply.onclick=()=>{const v=selected();if(!v||v===canonical.value)return;canonical.value=v;update();loadModule();};
+ update();
+}
+epsInitPeriodPicker();
+document.querySelectorAll('[data-gate]').forEach(b=>b.onclick=()=>{if(b.hidden)return;const next=b.dataset.gate,role=epsPortalRole();if(next==='admin'&&!epsManagerRole(role)&&role!=='all')return;if(next==='govern'&&role!=='bgh')return;gate=next;selectedModule=next==='govern'?'09':next==='admin'?'00':'02';render();$('catalog').scrollIntoView({block:'start'});});
+$('home').onclick=()=>{epsResetRoute(epsPortalRole());render();window.scrollTo(0,0)};
 $('personal').onclick=()=>{if(session){showChange();return;}show('Cá nhân','Tài khoản và bảo mật',['Đổi tài khoản: trở về màn hình đăng nhập.','Đổi mật khẩu: bắt buộc ở lần đăng nhập đầu; sau khi đổi đăng nhập trực tiếp bằng mật khẩu cá nhân.','Quên mật khẩu: liên hệ quản trị viên EPS của nhà trường để đặt lại.','Chế độ xem trước không xác thực; không nhập mật khẩu thật.']);};
-$('history').onclick=()=>{gate='all';selectedModule='08';render();$('catalog').scrollIntoView({block:'start'});};
+$('history').onclick=()=>{const role=epsPortalRole();epsNavigateModule('08',epsManagerRole(role)?'admin':role==='all'?'all':'work');$('catalog').scrollIntoView({block:'start'});};
 $('about').onclick=()=>show('Về EPS','Employee Performance System – Nền tảng web của Trường THPT Hòa Vang',['Chủ nhiệm dự án: TS. Nguyễn Văn Thà.','Quản trị và đánh giá hiệu quả công việc; hỗ trợ đối chiếu chính sách theo từng giai đoạn (NQ 52 và NQ 134/2026/NQ-HĐND).','EPS xác thực độc lập bằng danh mục nhân sự của nhà trường.']);
 epsHydrateBackendCaps();
 setLoginControls();

@@ -369,8 +369,7 @@ function epsTeamScope_(u,allUsers,month27=false){
  const full=nqHas_(u,'BGH')||nqHas_(u,'DECIDER'),manager=nqHas_(u,'TTCM')&&String(u.group)==='GV'||nqHas_(u,'TTVP')&&String(u.group)==='NV'&&String(u.unit)==='Văn phòng';
  if(!full&&!manager)nqError_('FORBIDDEN');
  const users=allUsers||nqRows_('NQ52_USERS');
- const excluded=month27?epsOfficeExclusions_(users):new Set();
- const people=users.filter(t=>!excluded.has(String(t.id))&&nqActive_(t)&&['GV','NV'].includes(String(t.group))&&(full||String(t.unit)===String(u.unit)&&String(t.group)===String(u.group)));
+ const people=users.filter(t=>nqActive_(t)&&['GV','NV'].includes(String(t.group))&&(full||String(t.unit)===String(u.unit)&&String(t.group)===String(u.group)));
  return {full,manager,people,units:[...new Set(people.map(t=>String(t.unit)))].filter(Boolean).sort()};
 }
 function epsTeamInfo_(u,p){
@@ -482,8 +481,7 @@ function nqSummary_(u,p){
   if(!nqHas_(u,'BGH')&&!nqHas_(u,'TTCM')&&!nqHas_(u,'DECIDER')&&!nqHas_(u,'TTVP'))nqError_('FORBIDDEN');
   const month=nqMonth_(p.month);
   const allUsers=nqRows_('NQ52_USERS'),findUser=epsMakeUserFinder_(allUsers);
-  const excluded=month.startsWith('2027-')?epsOfficeExclusions_(allUsers):new Set();
-  const people=allUsers.filter(t=>!excluded.has(String(t.id))&&nqActive_(t)&&(nqCanManageTarget_(u,t)||nqHas_(u,'DECIDER')&&String(t.group)!=='CBQL'&&String(t.id)!==String(u.id)));
+  const people=allUsers.filter(t=>nqActive_(t)&&(nqCanManageTarget_(u,t)||nqHas_(u,'DECIDER')&&String(t.group)!=='CBQL'&&String(t.id)!==String(u.id)));
   const reports=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month),buckets={};
   const reportsByUser=new Map();
   for(const r of reports){const k=String(r.userId);if(!reportsByUser.has(k))reportsByUser.set(k,[]);reportsByUser.get(k).push(r);}
@@ -502,7 +500,7 @@ function nqSummary_(u,p){
   // Preserve existing review scopes: CBQL counts only, never disclose their reports here.
   const full=nqHas_(u,'BGH')||nqHas_(u,'DECIDER'),population=new Map(),ids=new Set();
   for(const t of allUsers){
-    if(!nqActive_(t)||excluded.has(String(t.id)))continue;
+    if(!nqActive_(t))continue;
     const id=String(t.id),group=String(t.group),self=id===String(u.id);
     if(!['GV','NV','CBQL'].includes(group))continue;
     if(!full&&!(group!=='CBQL'&&(nqCanManageTarget_(u,t)||self)))continue;
@@ -602,8 +600,7 @@ function epsHistoryPeoplePeriod_(u,p){
 function epsPlanStore27_(u,p,write){
  if(!nqHas_(u,'BGH'))nqError_('FORBIDDEN');
  const active=nqRows_('NQ52_USERS').filter(t=>nqActive_(t)&&['GV','NV','CBQL'].includes(String(t.group)));
- const excluded=epsOfficeExclusions_(active);
- const users=active.filter(t=>!excluded.has(String(t.id)));
+ const users=active;
  const ids=new Map(users.map(t=>[String(t.id),t]));
  if(!users.length||ids.size!==users.length||ids.has(''))nqError_('CONFIG_REQUIRED');
  const roster=nqDigest_(JSON.stringify(users.map(t=>[String(t.id),String(t.group),String(t.unit)]).sort((a,b)=>a[0].localeCompare(b[0]))));
@@ -634,8 +631,7 @@ function epsPlanStore27_(u,p,write){
    const group=String(t.group),unit=group==='CBQL'?'Ban Giám hiệu':String(t.unit),k=JSON.stringify([group,unit]);
    if(!counts.has(k))counts.set(k,{group,unit,active:0});counts.get(k).active++;
   });
-  for(const g of counts.values())if(g.group==='NV'&&g.unit==='Văn phòng')g.excludedCount=excluded.size;
-  return {members,population:{scope:'SCHOOL',official:false,groups:[...counts.values()]},revision,roster,at:last?last[1]:'',changed:!!last&&last[3]!==roster,plan:previous,canPolicy,policyVersion:1,official:false};
+  return {members,population:{scope:'SCHOOL',official:false,groups:[...counts.values()]},revision,roster,at:last?last[1]:'',changed:!!last&&last[3]!==roster,plan:previous,canPolicy,policyVersion:1,scenarioVersion:EPS_SCENARIO_VERSION_,canApproveSimulation:nqHas_(u,'DECIDER'),official:false};
  }
  if(p.revision!==revision||p.roster!==roster)nqError_('INVALID_STATE');
  const v=p.plan;
@@ -686,17 +682,221 @@ function epsPlanStore27_(u,p,write){
  return {revision:next,at,roster,official:false,canPolicy,policyVersion:1,plan:payload};
 }
 
-// Scope only. Keep accounts, assignments and historical records intact.
-function epsOfficeExclusions_(users){
- const vp=users.filter(t=>t.group==='NV'&&t.unit==='Văn phòng'&&nqActive_(t));
- const excluded=new Set();
- if(!vp.length)return excluded;
- const directory=new Map(nq52AccountDirectory_().map(p=>[String(p.id),p]));
- for(const t of vp){
-  const p=directory.get(String(t.id));
-  if(!p||p.sourceState!=='PRESENT'||p.group!=='NV'||p.unit!==t.unit||!String(p.subject||'').trim())nqError_('CONFIG_REQUIRED');
-  const job=String(p.subject).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
-  if(/^(?:nhan vien )?(bao ve|tap vu)$/.test(job))excluded.add(String(t.id));
- }
- return excluded;
+// ===== EPS 2027 | SERVER-AUTHORITATIVE POLICY SIMULATIONS (not official decisions) =====
+const EPS_SCENARIO_VERSION_='EPS_SCENARIO_2027_V1';
+function epsScenarioInt_(v,min,max){if(!Number.isSafeInteger(v)||v<min||v>max)nqError_('INVALID_INPUT');return v;}
+function epsScenarioChoice_(v,allowed){if(!allowed.includes(v))nqError_('INVALID_INPUT');return v;}
+function epsScenarioSum_(a){return a.reduce((x,y)=>x+y,0);}
+function epsScenarioRequireBGH_(u){if(!nqHas_(u,'BGH'))nqError_('FORBIDDEN');}
+function epsScenarioConfig_(v,source){
+ if(!v||typeof v!=='object'||Array.isArray(v))nqError_('INVALID_INPUT');
+ const rate=epsScenarioInt_(v.rate,0,100),denominator=epsScenarioChoice_(v.denominator,['good','top']);
+ const scope=epsScenarioChoice_(v.scope,['unit','group','school']),method=epsScenarioChoice_(v.method,['monthly','carry']);
+ const small=epsScenarioChoice_(v.small,['pending','strict','trial']),summer=epsScenarioChoice_(v.summer,['assigned','skip','all']);
+ const gv=new Set(source.population.groups.filter(g=>g.group==='GV').map(g=>String(g.unit)));
+ if(!Array.isArray(v.groups)||v.groups.length!==gv.size)nqError_('INVALID_INPUT');
+ const groups=v.groups.map(x=>{
+  if(!Array.isArray(x)||x.length!==2||typeof x[0]!=='string'||!gv.delete(x[0]))nqError_('INVALID_INPUT');
+  return [x[0],epsScenarioInt_(x[1],1,100)];
+ }).sort((a,b)=>a[0].localeCompare(b[0],'vi'));
+ const leaders=source.population.groups.filter(g=>g.group==='CBQL');
+ if(leaders.length>1)nqError_('CONFIG_REQUIRED');
+ const max=leaders.length?Math.max(0,leaders[0].active-1):0;
+ const phtCount=v.phtCount===null||v.phtCount===undefined?max:epsScenarioInt_(v.phtCount,0,max);
+ const basis=v.basis===undefined?'':nqText_(v.basis,240,false);
+ return {rate,denominator,scope,method,small,summer,groups,phtCount,basis};
+}
+function epsScenarioRows_(source,c,entries){
+ const people=new Map(source.members.map(x=>[String(x.id),x])),changes=new Map(),groups=new Map(c.groups);
+ if(!Array.isArray(entries)||entries.length>people.size)nqError_('INVALID_INPUT');
+ entries.forEach(x=>{
+  if(!Array.isArray(x)||x.length!==2||typeof x[0]!=='string'||typeof x[1]!=='string'||!/^[0-6]{12}$/.test(x[1])||changes.has(x[0]))nqError_('INVALID_INPUT');
+  const p=people.get(x[0]);if(!p||!['GV','NV'].includes(p.group))nqError_('FORBIDDEN');
+  for(let m=0;m<12;m++){const summer=p.group==='GV'&&(m===5||m===6);if((x[1][m]==='2'||x[1][m]==='4')&&!summer||x[1][m]==='3'&&summer)nqError_('INVALID_INPUT');}
+  changes.set(x[0],x[1]);
+ });
+ const units=source.population.groups.slice().sort((a,b)=>String(a.unit).localeCompare(String(b.unit),'vi'));
+ return units.map((g,i)=>{
+  const pht=g.group==='CBQL',n=pht?c.phtCount:g.active;
+  epsScenarioInt_(n,0,100000);
+  const members=pht?[]:source.members.filter(t=>t.group===g.group&&t.unit===g.unit);
+  if(!pht&&members.length!==n)nqError_('CONFIG_REQUIRED');
+  const name=pht?'PHT (giả định, không gồm HT)':String(g.unit);
+  const groupKey=g.group==='GV'?'GV:'+groups.get(g.unit):pht?'PHT':'NV:'+g.unit;
+  const groupName=g.group==='GV'?'GV '+groups.get(g.unit):pht?'PHT':'NV '+g.unit;
+  const eligible=Array.from({length:12},(_,m)=>pht?n:members.filter(t=>{
+   const v=changes.get(String(t.id))?.[m]||'0',summer=g.group==='GV'&&(m===5||m===6);
+   if(!summer)return v==='0';return c.summer==='all'?v==='0'||v==='2':c.summer==='assigned'&&v==='2';
+  }).length);
+  return {id:JSON.stringify([g.group,g.unit,i]),name,groupKey,groupName,headcounts:Array(12).fill(n),eligible};
+ });
+}
+// The server computes independently from validated personnel and planning exceptions.
+function epsScenarioCalculate_(rows,c){
+ const d=c.denominator==='good'?100+c.rate:100,buckets=new Map();
+ rows.forEach(row=>{
+  const id=c.scope==='school'?'SCHOOL':c.scope==='unit'?row.id:row.groupKey;
+  if(!buckets.has(id))buckets.set(id,{id,name:c.scope==='school'?'Toàn trường (không gồm HT)':c.scope==='unit'?row.name:row.groupName,rows:[]});
+  buckets.get(id).rows.push(row);
+ });
+ const groups=[...buckets.values()].map(b=>{
+  let remainder=0;
+  const months=Array.from({length:12},(_,m)=>{
+   const headcount=epsScenarioSum_(b.rows.map(r=>r.headcounts[m])),n=epsScenarioSum_(b.rows.map(r=>r.eligible[m]));
+   const amount=n*c.rate,strict=Math.floor(amount/d),prior=c.method==='carry'?remainder:0;
+   const candidate=Math.floor((amount+prior)/d);
+   remainder=c.method==='carry'?(amount+prior)%d:0;
+   const ordinary=Math.min(n,candidate),exception=c.small==='trial'&&headcount>0&&headcount<5&&n>0,slots=exception?Math.max(ordinary,1):ordinary;
+   return {headcount,n,strict,slots,prior,remainder,divisor:d,smallPending:c.small==='pending'&&headcount>0&&headcount<5,exception:slots>ordinary,aboveMonthly:slots>strict};
+  });
+  return {id:b.id,name:b.name,months,annual:epsScenarioSum_(months.map(x=>x.slots))};
+ });
+ const months=Array.from({length:12},(_,m)=>{
+  const n=epsScenarioSum_(groups.map(g=>g.months[m].n)),slots=epsScenarioSum_(groups.map(g=>g.months[m].slots)),schoolStrict=Math.floor(n*c.rate/d);
+  return {n,slots,schoolStrict,aboveSchool:slots>schoolStrict,aboveGroups:groups.filter(g=>g.months[m].aboveMonthly).map(g=>g.name),pending:groups.filter(g=>g.months[m].smallPending).map(g=>g.name)};
+ });
+ return {official:false,groups,months,annual:epsScenarioSum_(months.map(x=>x.slots)),aboveSchoolMonths:months.filter(x=>x.aboveSchool).length};
+}
+function epsScenarioResult_(snapshot){
+ return ['unit','group','school'].flatMap(scope=>['monthly','carry'].map(method=>({scope,method,result:epsScenarioCalculate_(snapshot.rows,{...snapshot.config,scope,method})})));
+}
+function epsScenarioSnapshot_(u,p){
+ epsScenarioRequireBGH_(u);
+ const source=epsPlanStore27_(u,{},false);
+ if(source.official!==false||p.roster!==source.roster||p.revision!==source.revision)nqError_('INVALID_STATE');
+ const config=epsScenarioConfig_(p.config,source);
+ const entries=p.entries===undefined?(source.plan?.entries||[]):p.entries;
+ const rows=epsScenarioRows_(source,config,entries);
+ if(!rows.length)nqError_('CONFIG_REQUIRED');
+ // No names of individuals, tokens, or raw entries in this new audit sheet.
+ return {engine:EPS_SCENARIO_VERSION_,official:false,status:'SIMULATION',roster:source.roster,planRevision:source.revision,config,rows,source:'CURRENT_ROSTER_WITH_PLANNING_EXCEPTIONS',calculatedAt:nqNow_()};
+}
+function epsScenarioSimulate_(u,p){
+ const snapshot=epsScenarioSnapshot_(u,p);
+ return {version:EPS_SCENARIO_VERSION_,official:false,snapshot,scenarios:epsScenarioResult_(snapshot)};
+}
+const EPS_SCENARIO_COLS_=Object.freeze(['id','eventId','at','by','event','key','requestDigest','payload']);
+function epsScenarioSheet_(create){
+ const book=nqBook_();let sh=book.getSheetByName('EPS_POLICY_SCENARIOS_2027');
+ if(!sh&&create){sh=book.insertSheet('EPS_POLICY_SCENARIOS_2027');sh.getRange(1,1,1,EPS_SCENARIO_COLS_.length).setValues([EPS_SCENARIO_COLS_]);sh.setFrozenRows(1);}
+ if(sh&&(!sh.getLastRow()||sh.getRange(1,1,1,EPS_SCENARIO_COLS_.length).getDisplayValues()[0].join('|')!==EPS_SCENARIO_COLS_.join('|')))nqError_('SCHEMA_MISMATCH');
+ return sh;
+}
+function epsScenarioEvents_(sh){
+ if(!sh||sh.getLastRow()<2)return [];
+ return sh.getRange(2,1,sh.getLastRow()-1,EPS_SCENARIO_COLS_.length).getDisplayValues().map(a=>({id:a[0],eventId:a[1],at:a[2],by:a[3],event:a[4],key:a[5],requestDigest:a[6],payload:a[7]}));
+}
+function epsScenarioKey_(p){if(typeof p.idempotencyKey!=='string'||!/^[A-Za-z0-9_-]{12,100}$/.test(p.idempotencyKey))nqError_('INVALID_INPUT');return p.idempotencyKey;}
+function epsScenarioAppend_(sh,record,payload){
+ const json=JSON.stringify(payload);if(json.length>44000)nqError_('REPORT_TOO_LARGE');
+ const rg=sh.getRange(sh.getLastRow()+1,1,1,EPS_SCENARIO_COLS_.length);
+ rg.setNumberFormats([EPS_SCENARIO_COLS_.map(()=> '@')]);rg.setValues([[record.id,record.eventId,record.at,record.by,record.event,record.key,record.requestDigest,json].map(nqCell_)]);
+ SpreadsheetApp.flush();
+ return record;
+}
+function epsScenarioView_(events,id,full){
+ const a=events.filter(r=>r.id===id);if(!a.length||a[0].event!=='SIMULATION')nqError_('NOT_FOUND');
+ const first=a[0],last=a[a.length-1];let snapshot;
+ try{snapshot=JSON.parse(first.payload);}catch(_){nqError_('INVALID_STATE');}
+ if(snapshot.official!==false||snapshot.engine!==EPS_SCENARIO_VERSION_)nqError_('INVALID_STATE');
+ const base={id,revision:last.eventId,status:last.event,createdAt:first.at,createdBy:first.by,updatedAt:last.at,updatedBy:last.by,config:snapshot.config,roster:snapshot.roster,planRevision:snapshot.planRevision,official:false};
+ if(!full)return base;
+ return {...base,snapshot,scenarios:epsScenarioResult_(snapshot),history:a.map(r=>({revision:r.eventId,at:r.at,by:r.by,status:r.event}))};
+}
+function epsScenarioFindRetry_(events,u,key,digest,event){
+ const prior=events.find(r=>r.by===String(u.id)&&r.key===key);
+ if(!prior)return null;
+ if(prior.requestDigest!==digest||prior.event!==event)nqError_('INVALID_STATE');
+ return epsScenarioView_(events,prior.id,true);
+}
+function epsScenarioSave_(u,p){
+ epsScenarioRequireBGH_(u);
+ const key=epsScenarioKey_(p),digest=nqDigest_(JSON.stringify([p.roster,p.revision,p.config,p.entries??null]));
+ let sh=epsScenarioSheet_(false),events=epsScenarioEvents_(sh);
+ const retry=epsScenarioFindRetry_(events,u,key,digest,'SIMULATION');if(retry)return retry;
+ const snapshot=epsScenarioSnapshot_(u,p);
+ if(!sh)sh=epsScenarioSheet_(true);
+ const record={id:Utilities.getUuid(),eventId:Utilities.getUuid(),at:nqNow_(),by:String(u.id),event:'SIMULATION',key,requestDigest:digest};
+ epsScenarioAppend_(sh,record,snapshot);events.push({...record,payload:JSON.stringify(snapshot)});
+ return epsScenarioView_(events,record.id,true);
+}
+function epsScenarioTransition_(u,p,event){
+ epsScenarioRequireBGH_(u);
+ if(event==='APPROVED_SIMULATION'&&!nqHas_(u,'DECIDER'))nqError_('FORBIDDEN');
+ const id=nqText_(p.id,100,true),revision=nqText_(p.expectedRevision,100,true),key=epsScenarioKey_(p);
+ const digest=nqDigest_(JSON.stringify([id,revision,event])),sh=epsScenarioSheet_(false),events=epsScenarioEvents_(sh);
+ const retry=epsScenarioFindRetry_(events,u,key,digest,event);if(retry)return retry;
+ const old=epsScenarioView_(events,id,false);
+ if(revision!==old.revision||old.status!==(event==='PROPOSED'?'SIMULATION':'PROPOSED'))nqError_('INVALID_STATE');
+ // Proposals/approvals are only for internal simulation. No official activation.
+ const source=epsPlanStore27_(u,{},false);
+ if(source.roster!==old.roster||source.revision!==old.planRevision)nqError_('INVALID_STATE');
+ const record={id,eventId:Utilities.getUuid(),at:nqNow_(),by:String(u.id),event,key,requestDigest:digest};
+ const payload={official:false};
+ epsScenarioAppend_(sh,record,payload);events.push({...record,payload:JSON.stringify(payload)});
+ return epsScenarioView_(events,id,true);
+}
+function epsScenarioList_(u,p){
+ epsScenarioRequireBGH_(u);
+ const events=epsScenarioEvents_(epsScenarioSheet_(false)),latest=new Map();
+ events.forEach(r=>latest.set(r.id,r));
+ const ids=[...latest.values()].reverse().map(r=>r.id);
+ const offset=p.offset===undefined?0:epsScenarioInt_(p.offset,0,Math.max(0,ids.length)),limit=p.limit===undefined?30:epsScenarioInt_(p.limit,1,100);
+ return {version:EPS_SCENARIO_VERSION_,official:false,items:ids.slice(offset,offset+limit).map(id=>epsScenarioView_(events,id,false)),nextOffset:offset+limit<ids.length?offset+limit:null,canApproveSimulation:nqHas_(u,'DECIDER')};
+}
+function epsScenarioGet_(u,p){
+ epsScenarioRequireBGH_(u);return epsScenarioView_(epsScenarioEvents_(epsScenarioSheet_(false)),nqText_(p.id,100,true),true);
+}
+
+// EPS: danh mục đối chiếu NQ134 là bản lựa chọn riêng, không thay đổi hồ sơ nội bộ.
+const EPS_NQ134_SCOPE_VERSION_='EPS-NQ134-SCOPE-1';
+function epsNq134Suggestion_(d){
+ const job=nq52PersonnelNorm_([d.position,d.subject].filter(Boolean).join(' '));
+ if(d.group==='NV'&&/(^|[^a-z])(bao ve|tap vu|phuc vu)([^a-z]|$)/.test(job))return 'Bảo vệ / phục vụ / tạp vụ';
+ if(d.group==='GV'&&(epsNq52Contract_(d.contract)==='LABOR'||/^hop dong lao dong(?: |$)/.test(nq52PersonnelNorm_(d.contract))))return 'Giáo viên hợp đồng lao động';
+ return '';
+}
+function epsNq134Roster_(u,month){
+ if(!nqHas_(u,'BGH'))nqError_('FORBIDDEN');
+ const users=nqRows_('NQ52_USERS'),active=users.filter(t=>nqActive_(t)&&['CBQL','GV','NV'].includes(String(t.group))),byId=new Map(active.map(t=>[String(t.id),t]));
+ if(byId.size!==active.length||byId.has(''))nqError_('CONFIG_REQUIRED');
+ const directory=typeof epsAccountDirectoryCached_==='function'?epsAccountDirectoryCached_():nq52AccountDirectory_(),persons=new Map();
+ const reports=nqRows_('NQ52_REPORTS').filter(r=>String(r.month)===month),byPerson=new Map(),findUser=epsMakeUserFinder_(users);
+ for(const r of reports){const id=String(r.userId);if(!byPerson.has(id))byPerson.set(id,[]);byPerson.get(id).push(r);}
+ const add=(d,t)=>{
+  const id=String(d?.id||t?.id||''),group=String(d?.group||t?.group||''),unit=group==='CBQL'?'Ban Giám hiệu':String(d?.unit||t?.unit||'Chưa xác định');
+  if(!id||persons.has(id))nqError_('CONFIG_REQUIRED');
+  const matched=!!d&&!!t&&String(d.group)===String(t.group)&&String(d.unit)===String(t.unit),employment=d?nq52EmploymentCode_(d.employmentStatus):'OTHER_REVIEW',contract=d?epsNq52Contract_(d.contract):'UNKNOWN';
+  let classification='',reportState=group==='CBQL'?'SEPARATE_AUTHORITY':'MISSING';
+  if(group!=='CBQL'&&matched&&nqCanManageTarget_(u,t)){
+   const rr=byPerson.get(id)||[];
+   if(rr.length>1)reportState='CONFLICT';
+   else if(rr.length===1){const r=rr[0];if(!nqCanRead_(u,r,findUser)||String(r.unit)!==String(t.unit))reportState='CONFLICT';else{reportState=String(r.state);if(r.state==='REVIEWED'){const c=nqJSON_(r.data).review?.proposedClass;if(['HTXSNV','HTTNV','HTNV','KHTNV'].includes(c))classification=c;else reportState='CONFLICT';}}}
+  }
+  persons.set(id,{id,name:String(d?.name||t?.name||'Chưa xác định'),group,unit,position:[...new Set([d?.position,d?.subject].filter(Boolean).map(String))].join(' · '),contractLabel:String(d?.contract||''),employment,contract,account:matched?'MATCHED':t?'UNMATCHED':'MISSING',suggested:d?epsNq134Suggestion_(d):'',reportState,classification});
+ };
+ for(const d of directory){if(d.sourceState!=='PRESENT'||!['CBQL','GV','NV'].includes(String(d.group)))continue;add(d,byId.get(String(d.id)));}
+ for(const t of active)if(!persons.has(String(t.id)))add(null,t);
+ if(!persons.size)nqError_('CONFIG_REQUIRED');
+ const rows=[...persons.values()].sort((a,b)=>a.unit.localeCompare(b.unit,'vi')||a.name.localeCompare(b.name,'vi')||a.id.localeCompare(b.id));
+ const roster=nqDigest_(JSON.stringify(rows.map(r=>[r.id,r.name,r.group,r.unit,r.position,r.contractLabel,r.employment,r.account,r.suggested]).sort((a,b)=>a[0].localeCompare(b[0]))));
+ return {rows,roster};
+}
+function epsNq134Scope_(u,p,write){
+ if(!nqHas_(u,'BGH'))nqError_('FORBIDDEN');
+ const month=nqMonth_(p.month);if(month<'2027-01'||month>'2029-12')nqError_('INVALID_MONTH');
+ const {rows,roster}=epsNq134Roster_(u,month),ids=new Set(rows.map(r=>r.id));
+ const book=nqBook_(),sheetName='EPS_NQ134_SCOPE',headers=['month','revision','at','by','roster','excluded'];let sh=book.getSheetByName(sheetName);
+ if(sh&&(!sh.getLastRow()||sh.getRange(1,1,1,headers.length).getDisplayValues()[0].join('|')!==headers.join('|')))nqError_('SCHEMA_MISMATCH');
+ const last=sh&&sh.getLastRow()>1?sh.getRange(2,1,sh.getLastRow()-1,headers.length).getDisplayValues().reverse().find(r=>r[0]===month):null;
+ const revision=last?last[1]:'',stored=last?JSON.parse(last[5]):[];
+ if(!Array.isArray(stored)||stored.some(x=>typeof x!=='string')||new Set(stored).size!==stored.length)nqError_('CONFIG_REQUIRED');
+ const result={version:EPS_NQ134_SCOPE_VERSION_,month,roster,revision,at:last?.[2]||'',changed:!!last&&last[4]!==roster,excluded:stored.filter(x=>ids.has(x)),rows,official:false};
+ if(!write)return result;
+ if(p.roster!==roster||p.revision!==revision)nqError_('INVALID_STATE');
+ if(!Array.isArray(p.excluded)||p.excluded.length>rows.length||new Set(p.excluded).size!==p.excluded.length||p.excluded.some(x=>typeof x!=='string'||!ids.has(x)))nqError_('INVALID_INPUT');
+ const next=Utilities.getUuid(),at=nqNow_(),excluded=p.excluded.slice().sort(),json=JSON.stringify(excluded);if(json.length>44000)nqError_('REPORT_TOO_LARGE');
+ if(!sh){sh=book.insertSheet(sheetName);sh.getRange(1,1,1,headers.length).setValues([headers]);sh.setFrozenRows(1);}
+ const rg=sh.getRange(sh.getLastRow()+1,1,1,headers.length);rg.setNumberFormats([headers.map(()=> '@')]);rg.setValues([[month,next,at,String(u.id),roster,json].map(nqCell_)]);
+ return {...result,revision:next,at,changed:false,excluded};
 }
