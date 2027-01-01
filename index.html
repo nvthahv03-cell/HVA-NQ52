@@ -735,6 +735,28 @@ dialog#epsDialog::backdrop{background:rgba(15,38,36,.45);backdrop-filter:blur(2p
 #app .eps-wlm-ev-checks input{width:16px;height:16px;accent-color:#0F766E;margin:0}
 #app .eps-wlm-edit-table input[type=number]{width:70px;min-height:32px;padding:4px 6px;text-align:center;border:1px solid #BFD8D4;border-radius:6px;font-weight:700;color:#134E4A}
 #app .eps-wlm-edit-table input[type=text]{min-width:130px;min-height:32px;padding:4px 7px;border:1px solid #BFD8D4;border-radius:6px;font-size:12.5px}
+#app .eps-wlm-upload-box{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border:1.5px dashed #8DCBC1;border-radius:10px;background:#F4FAF9;margin:8px 0}
+#app .eps-wlm-upload-box input[type=file]{font-size:13px;max-width:340px}
+#app .eps-wlm-opt-row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:8px 12px;border:1px solid #D5E5E3;border-radius:8px;background:#fff;margin:8px 0;font-size:12.5px}
+#app .eps-wlm-opt-row label{display:inline-flex;align-items:center;gap:6px;font-weight:650;color:#134E4A;margin:0}
+#app .eps-wlm-opt-row input[type=number]{width:62px;min-height:30px;padding:3px 6px;border:1px solid #BFD8D4;border-radius:6px;text-align:center;font-weight:700}
+#app .eps-wlm-seg-idle{background:#CBD5E1;height:100%}
+#app .eps-wlm-audit-box{border:1px solid #BFD8D4;border-radius:10px;background:#F7FCFB;padding:12px 14px;margin:10px 0;display:grid;gap:8px}
+#app .eps-wlm-audit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+#app .eps-wlm-audit-kpi{background:#fff;border:1px solid #D5E5E3;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+#app .eps-wlm-audit-kpi span{font-size:11px;color:#526968;font-weight:650}
+#app .eps-wlm-audit-kpi strong{font-size:16px;color:#134E4A;font-weight:800}
+#app .eps-wlm-audit-list{margin:0;padding-left:18px;font-size:12.5px;line-height:1.5;color:#1E3A38;display:grid;gap:4px}
+#app .eps-wlm-audit-list li.is-warn{color:#B91C1C;font-weight:650}
+#app .eps-wlm-audit-list li.is-ok{color:#0F766E;font-weight:600}
+#app .eps-wlm-norm-weights{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:6px 10px;margin-top:8px}
+#app .eps-wlm-norm-weights label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;font-weight:600;background:#fff;border:1px solid #D5E5E3;border-radius:6px;padding:4px 8px}
+#app .eps-wlm-norm-weights input{width:54px;min-height:26px;padding:2px 4px;text-align:center;font-size:12.5px;font-weight:700}
+#app .eps-wlm-norm-table input[type=number]{width:58px;min-height:30px;padding:3px 4px;text-align:center;border:1px solid #BFD8D4;border-radius:6px;font-weight:700;font-size:12.5px;color:#134E4A}
+#app .eps-wlm-norm-table input[type=text]{min-width:125px;min-height:30px;padding:3px 6px;border:1px solid #BFD8D4;border-radius:6px;font-size:12px}
+#app .eps-wlm-norm-sub{display:block;font-size:11px;color:#526968;font-weight:400;line-height:1.35;margin-top:2px}
+#app .eps-wlm-norm-total{font-weight:800;color:#0F766E;text-align:center;white-space:nowrap}
+#app .eps-wlm-norm-table tr.is-flag td{background:#FFFBEB}
 @media(max-width:780px){#app .eps-wlm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#app .eps-wlm-form-grid,#app .eps-wlm-ev-checks{grid-template-columns:1fr}}
 
 </style></head>
@@ -2772,7 +2794,428 @@ const EPS_WLM_FALLBACK_RULES_=[
  {code:'QD221-D5-3',group:'B',article:'Khoản 3 Điều 5',title:'Ban Giám khảo cuộc thi / hội thi GV cấp trường theo quy định Bộ',factor:1.0,maxFactor:1.0,basis:'K6 Đ13 TT 05/2025/TT-BGDĐT'},
  {code:'QD221-K5D3',group:'B',article:'Nguyên tắc chung',title:'Nhiệm vụ chuyên môn khác chưa quy định tại Đ13 (trình HT lấy ý kiến)',factor:1.0,maxFactor:2.0,basis:'K5 Đ3 TT 05/2025/TT-BGDĐT'}
 ];
+const EPS_WLM_SUBJECT_CATALOG_=[
+ {key:'toan',label:'Toán',w:3,mandatory:true},
+ {key:'ngu van',label:'Ngữ Văn',w:3,mandatory:true},
+ {key:'ngoai ngu 1',label:'Ngoại ngữ 1',w:3,mandatory:true},
+ {key:'lich su',label:'Lịch sử',w:1.5,mandatory:true},
+ {key:'vat li',label:'Vật lí',w:2,mandatory:false},
+ {key:'hoa hoc',label:'Hóa học',w:2,mandatory:false},
+ {key:'sinh hoc',label:'Sinh học',w:2,mandatory:false},
+ {key:'dia li',label:'Địa lí',w:2,mandatory:false},
+ {key:'gdkt&pl',label:'GDKT&PL',w:2,mandatory:false},
+ {key:'tin hoc',label:'Tin học',w:2,mandatory:false},
+ {key:'cong nghe',label:'Công nghệ',w:2,mandatory:false},
+ {key:'giao duc the chat',label:'GD Thể chất',w:2,mandatory:true},
+ {key:'gdqp-an',label:'GDQP-AN',w:1,mandatory:true},
+ {key:'gddp',label:'GDĐP',w:1,mandatory:true}
+];
+function epsWlmCanonicalSubj_(raw){
+ const f=epsRecipientFold(raw||'');
+ if(f==='toan'||f.startsWith('toan '))return 'toan';
+ if(f==='ngu van'||f==='van')return 'ngu van';
+ if(f.includes('ngoai ngu')||f.includes('tieng anh'))return 'ngoai ngu 1';
+ if(f==='lich su'||f==='su')return 'lich su';
+ if(f==='vat li'||f==='vat ly'||f==='ly')return 'vat li';
+ if(f==='hoa hoc'||f==='hoa')return 'hoa hoc';
+ if(f==='sinh hoc'||f==='sinh')return 'sinh hoc';
+ if(f==='dia li'||f==='dia ly'||f==='dia')return 'dia li';
+ if(f.includes('gdkt')||f.includes('kinh te'))return 'gdkt&pl';
+ if(f==='tin hoc'||f==='tin')return 'tin hoc';
+ if(f==='cong nghe')return 'cong nghe';
+ if(f.includes('the chat')||f==='gdtc'||f==='the duc')return 'giao duc the chat';
+ if(f.includes('gdqp')||f.includes('quoc phong'))return 'gdqp-an';
+ if(f==='gddp'||f.includes('dia phuong'))return 'gddp';
+ if(f==='hdtn'||f.includes('trai nghiem'))return 'hdtn';
+ return f;
+}
 function epsWlmFmt_(n){return Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:2});}
+function epsWlmColIndex_(ref){
+ const m=String(ref||'').match(/^([A-Z]+)/i);if(!m)return -1;
+ let n=0;for(const ch of m[1].toUpperCase())n=n*26+(ch.charCodeAt(0)-64);
+ return n-1;
+}
+async function epsInflateRaw_(u8){
+ if(typeof DecompressionStream!=='function')throw Error('BROWSER_NO_DEFLATE');
+ const ds=new DecompressionStream('deflate-raw');
+ const writer=ds.writable.getWriter();
+ writer.write(u8);writer.close();
+ const chunks=[],reader=ds.readable.getReader();
+ while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);}
+ let total=0;for(const c of chunks)total+=c.length;
+ const out=new Uint8Array(total);let pos=0;
+ for(const c of chunks){out.set(c,pos);pos+=c.length;}
+ return out;
+}
+async function epsReadXlsxRows_(arrayBuffer){
+ const bytes=new Uint8Array(arrayBuffer),dv=new DataView(arrayBuffer),dec=new TextDecoder('utf-8');
+ let eocd=-1;
+ for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65558);i--){
+  if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}
+ }
+ if(eocd<0)throw Error('INVALID_XLSX');
+ const cdCount=dv.getUint16(eocd+10,true),cdOffset=dv.getUint32(eocd+16,true);
+ const files=new Map();let p=cdOffset;
+ for(let i=0;i<cdCount;i++){
+  if(dv.getUint32(p,true)!==0x02014b50)break;
+  const method=dv.getUint16(p+10,true),compSz=dv.getUint32(p+20,true);
+  const nameLen=dv.getUint16(p+28,true),extraLen=dv.getUint16(p+30,true),cmtLen=dv.getUint16(p+32,true);
+  const lfhOff=dv.getUint32(p+42,true);
+  const fname=dec.decode(bytes.subarray(p+46,p+46+nameLen));
+  files.set(fname,{method,compSz,lfhOff});
+  p+=46+nameLen+extraLen+cmtLen;
+ }
+ const readText=async(name)=>{
+  const meta=files.get(name);if(!meta)return null;
+  const lp=meta.lfhOff,nLen=dv.getUint16(lp+26,true),eLen=dv.getUint16(lp+28,true);
+  const start=lp+30+nLen+eLen,slice=bytes.subarray(start,start+meta.compSz);
+  const raw=meta.method===0?slice:meta.method===8?(await epsInflateRaw_(slice)):null;
+  if(!raw)throw Error('UNSUPPORTED_ZIP_METHOD');
+  return dec.decode(raw).replace(/^\uFEFF/,'');
+ };
+ const parser=new DOMParser();
+ const sharedStrings=[];
+ const ssXml=await readText('xl/sharedStrings.xml');
+ if(ssXml){
+  const doc=parser.parseFromString(ssXml,'application/xml');
+  for(const si of doc.getElementsByTagNameNS('*','si')){
+   let txt='';for(const t of si.getElementsByTagNameNS('*','t'))txt+=t.textContent||'';
+   sharedStrings.push(txt);
+  }
+ }
+ let sheetPath='xl/worksheets/sheet1.xml';
+ if(!files.has(sheetPath)){
+  for(const k of files.keys()){if(/^xl\/worksheets\/sheet\d+\.xml$/i.test(k)){sheetPath=k;break;}}
+ }
+ const shXml=await readText(sheetPath);
+ if(!shXml)throw Error('INVALID_XLSX');
+ const shDoc=parser.parseFromString(shXml,'application/xml');
+ const outRows=[];
+ for(const rowEl of shDoc.getElementsByTagNameNS('*','row')){
+  const cells=[];let maxC=-1;
+  for(const cEl of rowEl.getElementsByTagNameNS('*','c')){
+   const ref=cEl.getAttribute('r')||'';
+   const cIdx=ref?epsWlmColIndex_(ref):(maxC+1);
+   if(cIdx>maxC)maxC=cIdx;
+   const t=cEl.getAttribute('t')||'';
+   let val='';
+   if(t==='inlineStr'){
+    for(const tn of cEl.getElementsByTagNameNS('*','t'))val+=tn.textContent||'';
+   }else{
+    const vEl=cEl.getElementsByTagNameNS('*','v')[0];
+    const rawV=vEl?(vEl.textContent||''):'';
+    if(t==='s'){val=sharedStrings[Number(rawV)]??'';}
+    else val=rawV;
+   }
+   cells[cIdx]=val;
+  }
+  if(maxC>=0){
+   for(let i=0;i<=maxC;i++)if(cells[i]===undefined)cells[i]='';
+   if(cells.some(x=>String(x).trim()!==''))outRows.push(cells);
+  }
+ }
+ return outRows;
+}
+function epsParseCsvRows_(text){
+ const clean=String(text||'').replace(/^\uFEFF/,'');
+ const firstLine=(clean.split(/\r?\n/)[0]||'');
+ const delim=(firstLine.split(';').length>firstLine.split(',').length)?';':',';
+ const rows=[];let row=[],cur='',inQ=false;
+ for(let i=0;i<clean.length;i++){
+  const ch=clean[i],nxt=clean[i+1];
+  if(inQ){
+   if(ch==='"'&&nxt==='"'){cur+='"';i++;}
+   else if(ch==='"')inQ=false;
+   else cur+=ch;
+  }else{
+   if(ch==='"')inQ=true;
+   else if(ch===delim){row.push(cur);cur='';}
+   else if(ch==='\n'||ch==='\r'){
+    if(ch==='\r'&&nxt==='\n')i++;
+    row.push(cur);cur='';
+    if(row.some(x=>x.trim()!==''))rows.push(row);
+    row=[];
+   }else cur+=ch;
+  }
+ }
+ if(cur!==''||row.length){row.push(cur);if(row.some(x=>x.trim()!==''))rows.push(row);}
+ return rows;
+}
+function epsWlmSubjectMatchesUnit_(subjects,unit,epsSubject=''){
+ const u=epsRecipientFold(unit||''),es=epsRecipientFold(epsSubject||'');
+ return subjects.some(s=>{
+  const c=epsWlmCanonicalSubj_(s);
+  if(es&&c&&es.includes(c))return true;
+  if(c==='toan'||c==='tin hoc')return u.includes('toan')||u.includes('tin');
+  if(c==='ngu van')return u.includes('van');
+  if(c==='ngoai ngu 1')return u.includes('anh')||u.includes('ngoai ngu');
+  if(c==='vat li'||c==='cong nghe')return u.includes('vat li')||u.includes('cong nghe');
+  if(c==='hoa hoc')return u.includes('hoa');
+  if(c==='sinh hoc'||c==='giao duc the chat'||c==='gdqp-an')return u.includes('sinh')||u.includes('gdtc')||u.includes('qpan');
+  if(c==='lich su'||c==='dia li'||c==='gdkt&pl')return u.includes('su')||u.includes('dia')||u.includes('gdkt');
+  return false;
+ });
+}
+/** Tự động tính gợi ý giảm định mức & số kiêm nhiệm từ CSDL nhân sự EPS + lớp chủ nhiệm (HĐTN). */
+function epsWlmAutoReduction_(target,hdtnClasses,cfg){
+ if(target.group==='CBQL'||target.group==='NV')return {reductionPeriods:0,concurrentCount:0,reductionDetail:''};
+ const duties=[];
+ const addDuty=(label,periods)=>{duties.push({label,periods:Number(periods)||0});};
+ // 1. Chủ nhiệm lớp (ưu tiên từ HĐTN trong PCCM, nếu không có thì kế thừa từ nhân sự EPS)
+ const cnCls=hdtnClasses.length?hdtnClasses:(target.homeroom?[target.homeroom]:[]);
+ if(cnCls.length)addDuty('GVCN lớp '+cnCls.join(', '),cfg.gvcnRed);
+ // 2. Chức vụ chuyên môn từ CSDL nhân sự EPS (TTCM / TPCM)
+ if(cfg.mergeEpsDuties){
+  const pos=epsRecipientFold(target.position||'');
+  if(pos==='ttcm'||pos.includes('to truong'))addDuty('TTCM',cfg.ttcmRed);
+  else if(pos==='tpcm'||pos.includes('to pho'))addDuty('TPCM',cfg.tpcmRed);
+  // 3. Kiêm nhiệm khác đã đồng bộ trong extraAssignment
+  String(target.extraAssignment||'').split(/[;,]/).map(s=>s.trim()).filter(Boolean).forEach(ex=>{
+   const fx=epsRecipientFold(ex);
+   if(!fx||fx==='khong'||fx==='-'||fx.includes('gvcn')||fx.includes('chu nhiem')||fx==='ttcm'||fx==='tpcm')return;
+   if(fx.includes('thu ky'))addDuty(ex,2);
+   else if(fx.includes('cong doan')&&fx.includes('chu tich'))addDuty(ex,3);
+   else if(fx.includes('bi thu doan')&&!fx.includes('pho'))addDuty(ex,4);
+   else if(fx.includes('pho bi thu'))addDuty(ex,2);
+   else addDuty(ex,0);
+  });
+ }
+ const reductionPeriods=Math.round(duties.reduce((s,d)=>s+d.periods,0)*100)/100;
+ return {
+  reductionPeriods,
+  concurrentCount:duties.length,
+  reductionDetail:duties.map(d=>d.label).join('; ')
+ };
+}
+/** Bộ tự chuẩn hóa PCCM ngay trong EPS: đọc trực tiếp file CSDL ngành hoặc mẫu WLM, kiểm tra lỗi thiếu lớp / trùng tên / trùng phân công, tự ghép kiêm nhiệm EPS. */
+function epsWlmStandardizeRows_(rawRows,items,cfg){
+ let hdrIdx=-1,col={};
+ for(let i=0;i<Math.min(18,rawRows.length);i++){
+  const norm=rawRows[i].map(c=>epsRecipientFold(c));
+  const cName=norm.findIndex(x=>x.includes('ho ten')||x.includes('ho va ten')||x==='ten dang nhap');
+  const cUser=norm.findIndex(x=>x.includes('ten dang nhap')||x==='username');
+  const cMon=norm.findIndex(x=>x==='mon day'||x.startsWith('mon day'));
+  const cPccm=norm.findIndex(x=>x.includes('tiet pccm')||x.includes('tiet tkb')||x.includes('tiet day')||x.includes('tong tiet pccm'));
+  if(cName>=0&&(cMon>=0||cPccm>=0)){
+   hdrIdx=i;
+   col={
+    name:cName,user:cUser,
+    unit:norm.findIndex(x=>x.includes('to /')||x.includes('to chuyen mon')||x==='to'||x.includes('bo phan')),
+    base:norm.findIndex(x=>x.includes('dinh muc co so')||x==='dm co so'),
+    core:norm.findIndex(x=>x.includes('tiet chinh khoa')),
+    cd:norm.findIndex(x=>x.includes('chuyen de')||x.includes('cdht')||x.includes('tu chon')),
+    hdtn:norm.findIndex(x=>x.includes('tiet hdtn')),
+    pccm:cPccm,
+    red:norm.findIndex(x=>x.includes('giam dinh muc')||x==='giam dm'),
+    conc:norm.findIndex(x=>x.includes('kiem nhiem')&&!x.includes('noi dung')),
+    detail:norm.findIndex(x=>x.includes('noi dung giam')||x.includes('ghi chu giam')),
+    mon:cMon
+   };
+   break;
+  }
+ }
+ if(hdrIdx<0)throw Error('UNRECOGNIZED_PCCM_FORMAT');
+ const isCsdlMode=(col.pccm<0&&col.mon>=0);
+ const byUser=new Map(),byName=new Map();
+ items.forEach(it=>{
+  byUser.set(it.username.toLowerCase(),it);
+  const k=epsRecipientFold(it.name);
+  if(!byName.has(k))byName.set(k,[]);
+  byName.get(k).push(it);
+ });
+ const entries=[],unmatched=[],disambiguated=[],emptyTeaching=[],warnings=[];
+ let skippedVP=0,cdNonEmptyCount=0;
+ const allClasses=new Set(),subjClasses=new Map(),subjClsOwner=new Map(),duplicateAssignments=[];
+
+ for(let r=hdrIdx+1;r<rawRows.length;r++){
+  const row=rawRows[r];
+  const rawName=String(row[col.name]||'').trim();
+  const rawUser=col.user>=0?String(row[col.user]||'').trim().toLowerCase():'';
+  const rawUnit=col.unit>=0?String(row[col.unit]||'').trim():'';
+  if(!rawName&&!rawUser)continue;
+  const fName=epsRecipientFold(rawName);
+  if(fName.startsWith('tong')||fName.startsWith('cong')||fName.includes('hieu truong')||fName.includes('nguoi lap')||fName.startsWith('(ky'))continue;
+
+  let coreVal=0,cdVal=0,hdtnVal=0,redVal=0,concVal=0,detailStr='',assignSummary='',subjects=[],hdtnCls=[];
+  if(isCsdlMode){
+   const monText=String(row[col.mon]||'').trim();
+   const cdText=col.cd>=0?String(row[col.cd]||'').trim():'';
+   if(cdText)cdNonEmptyCount++;
+   const parts=[];
+   const parseLines=(text,isCdCol)=>{
+    if(!text)return;
+    for(const line of text.split(/\r?\n/)){
+     const ln=line.trim();if(!ln.includes(':'))continue;
+     const [sRaw,cRaw]=ln.split(/:(.*)/s);
+     const subj=sRaw.trim(),clss=(cRaw||'').split(',').map(x=>x.trim()).filter(Boolean);
+     const cKey=epsWlmCanonicalSubj_(subj);
+     subjects.push(subj);
+     parts.push((isCdCol?'CĐ ':'')+subj+': '+clss.join(', ')+' ('+clss.length+')');
+     for(const cl of clss){
+      allClasses.add(cl);
+      if(!isCdCol){
+       if(!subjClasses.has(cKey))subjClasses.set(cKey,new Set());
+       subjClasses.get(cKey).add(cl);
+       const ownKey=cKey+'|'+cl;
+       if(subjClsOwner.has(ownKey)&&subjClsOwner.get(ownKey)!==rawName){
+        duplicateAssignments.push(subj+' lớp '+cl+' ('+subjClsOwner.get(ownKey)+' & '+rawName+')');
+       }else subjClsOwner.set(ownKey,rawName);
+      }
+     }
+     if(isCdCol){
+      cdVal+=clss.length*Number(cfg.cdWeight||1);
+     }else if(cKey==='hdtn'){
+      hdtnCls.push(...clss);
+      hdtnVal+=clss.length*Number(cfg.hdtnWeight||0);
+     }else{
+      coreVal+=clss.length*Number(cfg.weights[cKey]??0);
+     }
+    }
+   };
+   parseLines(monText,false);
+   parseLines(cdText,true);
+   assignSummary=parts.join(' · ');
+   coreVal=Math.round(coreVal*100)/100;
+   cdVal=Math.round(cdVal*100)/100;
+   hdtnVal=Math.round(hdtnVal*100)/100;
+  }else{
+   const toN=idx=>idx>=0?(Number(String(row[idx]||'0').replace(',','.'))||0):0;
+   const rawPccm=col.pccm>=0?String(row[col.pccm]||'').trim():'';
+   if(col.core>=0){
+    coreVal=toN(col.core);
+    cdVal=col.cd>=0?toN(col.cd):0;
+    hdtnVal=col.hdtn>=0?toN(col.hdtn):0;
+    if(rawPccm!==''&&coreVal===0&&cdVal===0&&hdtnVal===0)coreVal=toN(col.pccm);
+   }else{
+    coreVal=toN(col.pccm);
+   }
+   redVal=toN(col.red);
+   concVal=Math.round(toN(col.conc));
+   detailStr=col.detail>=0?String(row[col.detail]||'').trim():'';
+   assignSummary=col.mon>=0?String(row[col.mon]||'').trim():'';
+  }
+
+  let target=rawUser?byUser.get(rawUser):null;
+  let wasDisamb=false;
+  if(!target&&fName){
+   const cands=byName.get(fName)||[];
+   if(cands.length===1)target=cands[0];
+   else if(cands.length>1){
+    if(rawUnit)target=cands.find(c=>epsRecipientFold(c.unit)===epsRecipientFold(rawUnit));
+    if(!target&&subjects.length)target=cands.find(c=>epsWlmSubjectMatchesUnit_(subjects,c.unit,c.subject));
+    if(target){wasDisamb=true;disambiguated.push(target.name+' → '+target.unit+(subjects.length?' ('+subjects[0]+')':''));}
+    else warnings.push('Trùng họ tên "'+rawName+'" — chưa đủ thông tin Tổ/Môn để tách tự động.');
+   }
+  }
+  if(!target){unmatched.push(rawName||rawUser);continue;}
+  if(target.group==='NV'&&coreVal===0&&cdVal===0&&hdtnVal===0){skippedVP++;continue;}
+
+  if(isCsdlMode){
+   const autoR=epsWlmAutoReduction_(target,hdtnCls,cfg);
+   redVal=autoR.reductionPeriods;
+   concVal=autoR.concurrentCount;
+   detailStr=autoR.reductionDetail;
+   if(!assignSummary&&target.group!=='NV')emptyTeaching.push(target.name+' ('+target.unit+')');
+  }
+
+  const baseVal=(col.base>=0&&String(row[col.base]||'').trim()!=='')?(Number(String(row[col.base]).replace(',','.'))||target.baseQuota):target.baseQuota;
+  const totalPccm=Math.round((coreVal+cdVal+hdtnVal)*100)/100;
+  entries.push({
+   userId:target.userId,username:target.username,name:target.name,unit:target.unit,group:target.group,
+   position:target.position||'',
+   assignSummary,
+   baseQuota:baseVal,
+   corePeriods:coreVal,
+   cdPeriods:cdVal,
+   hdtnPeriods:hdtnVal,
+   tkbPeriods:totalPccm,
+   reductionPeriods:redVal,
+   concurrentCount:concVal,
+   reductionDetail:detailStr,
+   flagged:(!assignSummary&&target.group==='GV')||wasDisamb||concVal>Number(cfg.maxConcurrent||2)
+  });
+ }
+
+ // Kiểm tra thiếu lớp ở các môn bắt buộc (chỉ khi đọc tệp CSDL ngành)
+ const missingBySubject=[];
+ if(isCsdlMode&&allClasses.size>=5){
+  const checkList=[...EPS_WLM_SUBJECT_CATALOG_.filter(s=>s.mandatory).map(s=>[s.key,s.label]),['hdtn','HĐTN']];
+  for(const [k,lbl] of checkList){
+   const have=subjClasses.get(k)||new Set();
+   const miss=[...allClasses].filter(cl=>!have.has(cl)).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
+   if(miss.length>0&&miss.length<allClasses.size){
+    missingBySubject.push({label:lbl,have:have.size,total:allClasses.size,missing:miss});
+   }
+  }
+ }
+ const gradeCounts={10:0,11:0,12:0};
+ for(const cl of allClasses){const g=cl.split('/')[0];if(gradeCounts[g]!==undefined)gradeCounts[g]++;}
+ return {
+  mode:isCsdlMode?'CSDL_NGANH':'WLM_TEMPLATE',
+  entries,
+  audit:{
+   totalClasses:allClasses.size,gradeCounts,
+   matched:entries.length,skippedVP,unmatched,disambiguated,emptyTeaching,
+   missingBySubject,duplicateAssignments,
+   cdColEmpty:isCsdlMode&&cdNonEmptyCount===0,
+   warnings
+  }
+ };
+}
+function epsWlmExportNormalizedXlsx_(entries,month){
+ const m=month||'2027-01';
+ const rows=[
+  {ht:24,cells:[{v:'BẢNG PHÂN CÔNG CHUYÊN MÔN (PCCM) ĐÃ CHUẨN HÓA TRONG EPS — THÁNG '+m.slice(5)+'/'+m.slice(0,4),s:1}]},
+  {ht:19,cells:[{v:'Chuẩn hóa tự động trực tiếp trên EPS (Chính khóa + CĐHT + HĐTN = Tiết PCCM; tự ghép giảm định mức chức vụ & GVCN).',s:2}]},
+  {ht:30,cells:[
+   {v:'STT',s:3},{v:'Tên đăng nhập',s:3},{v:'Họ và tên',s:3},{v:'Tổ / Bộ phận',s:3},
+   {v:'Định mức cơ sở',s:3},{v:'Tiết chính khóa',s:3},{v:'Tiết CĐHT',s:3},{v:'Tiết HĐTN',s:3},
+   {v:'Tiết PCCM',s:3},{v:'Giảm định mức',s:3},{v:'Số kiêm nhiệm',s:3},{v:'Nội dung giảm định mức',s:3},{v:'Chênh ĐM',s:3}
+  ]}
+ ];
+ entries.forEach((it,idx)=>{
+  const r=4+idx;
+  rows.push({ht:21,cells:[
+   {v:idx+1,s:5},{v:it.username||'',s:4},{v:it.name,s:4},{v:it.unit,s:4},
+   {v:it.baseQuota,s:6},{v:it.corePeriods??it.tkbPeriods,s:6},{v:it.cdPeriods??0,s:6},{v:it.hdtnPeriods??0,s:6},
+   {f:'F'+r+'+G'+r+'+H'+r,s:6},{v:it.reductionPeriods,s:6},{v:it.concurrentCount,s:5},{v:it.reductionDetail||'',s:4},
+   {f:'I'+r+'+J'+r+'-E'+r,s:6}
+  ]});
+ });
+ const rEnd=3+entries.length;
+ if(entries.length){
+  rows.push({ht:23,cells:[
+   {v:'',s:8},{v:'',s:8},{v:'CỘNG ('+entries.length+' nhân sự)',s:8},{v:'',s:8},
+   {f:'SUM(E4:E'+rEnd+')',s:10},{f:'SUM(F4:F'+rEnd+')',s:10},{f:'SUM(G4:G'+rEnd+')',s:10},{f:'SUM(H4:H'+rEnd+')',s:10},
+   {f:'SUM(I4:I'+rEnd+')',s:10},{f:'SUM(J4:J'+rEnd+')',s:10},{v:'',s:9},{v:'',s:8},{f:'SUM(M4:M'+rEnd+')',s:10}
+  ]});
+ }
+ const blob=epsBuildXlsxBlob_([{name:'PCCM_ChuanHoa_EPS',freezeRow:3,widths:[6,18,25,24,13,13,11,11,12,13,12,26,12],merges:['A1:M1','A2:M2'],rows}]);
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='EPS_PCCM_ChuanHoa_'+m+'.xlsx';document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function epsWlmExportTemplateXlsx_(data){
+ const m=data.month||'2027-01',items=(data.items||[]).filter(x=>x.group!=='NV');
+ const rows=[
+  {ht:24,cells:[{v:'MẪU NHẬP PHÂN CÔNG CHUYÊN MÔN (PCCM) CHO PHÂN HỆ WLM — THÁNG '+m.slice(5)+'/'+m.slice(0,4),s:1}]},
+  {ht:19,cells:[{v:'Điền số tiết giảng dạy theo PCCM (đã gồm CĐHT & HĐTN nếu có), số tiết giảm định mức và số nhiệm vụ kiêm nhiệm, sau đó Upload trực tiếp lên EPS → WLM → Quản trị & Chuẩn hóa PCCM.',s:2}]},
+  {ht:30,cells:[
+   {v:'STT',s:3},{v:'Tên đăng nhập',s:3},{v:'Họ và tên',s:3},{v:'Tổ / Bộ phận',s:3},
+   {v:'Định mức cơ sở',s:3},{v:'Tiết PCCM',s:3},{v:'Giảm định mức',s:3},{v:'Số kiêm nhiệm',s:3},{v:'Nội dung giảm định mức',s:3}
+  ]}
+ ];
+ items.forEach((it,idx)=>{
+  rows.push({ht:21,cells:[
+   {v:idx+1,s:5},{v:it.username,s:4},{v:it.name,s:4},{v:it.unit,s:4},
+   {v:it.baseQuota,s:6},{v:it.tkbPeriods,s:6},{v:it.reductionPeriods,s:6},{v:it.concurrentCount,s:5},{v:it.reductionDetail||'',s:4}
+  ]});
+ });
+ const blob=epsBuildXlsxBlob_([{name:'Mau_PCCM_WLM',freezeRow:3,widths:[6,18,26,24,14,13,14,14,28],merges:['A1:I1','A2:I2'],rows}]);
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='EPS_Mau_Nhap_PCCM_'+m+'.xlsx';document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
 function epsWlmExportXlsx_(data){
  const p=data.policy||{},m=data.month||'2027-01',items=data.items||[];
  const rows=[
@@ -2780,11 +3223,11 @@ function epsWlmExportXlsx_(data){
   {ht:19,cells:[{v:'Căn cứ: QĐ '+(p.decisionRef||'221/QĐ-THPTHV ngày 10/09/2026')+' · Định mức chuẩn GV: '+(p.baseQuotaGV||18)+' tiết/tuần · Trần dạy thêm: '+(p.maxOvertimePerYear||200)+' tiết/năm (TT 21/2025).',s:2}]},
   {ht:30,cells:[
    {v:'STT',s:3},{v:'Họ và tên',s:3},{v:'Tổ / Bộ phận',s:3},{v:'Nhóm',s:3},
-   {v:'Định mức cơ sở',s:3},{v:'Dạy theo TKB',s:3},{v:'Giảm định mức',s:3},{v:'Quy đổi QĐ 221 (/tuần)',s:3},
+   {v:'Định mức cơ sở',s:3},{v:'Dạy theo PCCM',s:3},{v:'Giảm định mức',s:3},{v:'Quy đổi QĐ 221 (/tuần)',s:3},
    {v:'Tổng hiệu lực',s:3},{v:'Chênh / tuần',s:3},{v:'Ước tính thừa/năm ('+(p.weeksPerYear||35)+'T)',s:3},{v:'Số kiêm nhiệm',s:3},{v:'Trạng thái / Cảnh báo',s:3}
   ]}
  ];
- const warnLabel={DEFICIT:'Thiếu tiết',SURPLUS:'Vượt định mức',OVERTIME_CAP:'Cảnh báo trần 200T',CONCURRENT_LIMIT:'Kiêm nhiệm > 2',OVERDUE_TASK:'Nhiệm vụ quá hạn',UNCONFIGURED_TKB:'Chưa nhập TKB'};
+ const warnLabel={DEFICIT:'Thiếu tiết',SURPLUS:'Vượt định mức',OVERTIME_CAP:'Cảnh báo trần 200T',CONCURRENT_LIMIT:'Kiêm nhiệm > 2',OVERDUE_TASK:'Nhiệm vụ quá hạn',UNCONFIGURED_TKB:'Chưa nhập PCCM'};
  items.forEach((it,idx)=>{
   const r=4+idx,st=it.warnings.length?it.warnings.map(w=>warnLabel[w]||w).join('; '):'Đủ định mức';
   rows.push({ht:21,cells:[
@@ -2822,7 +3265,7 @@ function epsRenderWlmSelfCard_(container,me,policy,month,onGoTasks,onGoBank,onGo
  const head=el('div','','eps-wlm-person-head');
  head.append(el('div',(me.name||'G').trim().split(/\s+/).at(-1)?.[0]?.toUpperCase()||'G','eps-wlm-avatar'));
  const info=el('div','');
- info.append(el('div',me.name||'Giáo viên','eps-wlm-person-name'),el('div',me.unit+' · Tháng '+month.slice(5)+'/'+month.slice(0,4)+(me.inheritedFrom?' (kế thừa TKB từ '+me.inheritedFrom+')':''),'eps-wlm-person-sub'));
+ info.append(el('div',me.name||'Giáo viên','eps-wlm-person-name'),el('div',me.unit+' · Tháng '+month.slice(5)+'/'+month.slice(0,4)+(me.inheritedFrom?' (kế thừa PCCM từ '+me.inheritedFrom+')':''),'eps-wlm-person-sub'));
  head.append(info);
  card.append(head);
 
@@ -2831,7 +3274,7 @@ function epsRenderWlmSelfCard_(container,me,policy,month,onGoTasks,onGoBank,onGo
  const grid=el('div','','eps-wlm-metrics');
  [
   ['Định mức cơ sở',epsWlmFmt_(base)+' tiết',me.group==='GV'?'Theo chuẩn '+(policy.baseQuotaGV||18)+' tiết/tuần':'Theo chức danh'],
-  ['Giảng dạy theo TKB',epsWlmFmt_(tkb)+' tiết',me.configured?'Đã cập nhật từ TKB':'Chưa nhập TKB tháng này'],
+  ['Giảng dạy theo PCCM',epsWlmFmt_(tkb)+' tiết',me.configured?'Đã cập nhật theo PCCM':'Chưa nhập số tiết PCCM'],
   ['Giảm định mức',epsWlmFmt_(red)+' tiết',me.reductionDetail||(me.concurrentCount?me.concurrentCount+' kiêm nhiệm':'Không có giảm trừ')],
   ['Nhiệm vụ đã được quy đổi',epsWlmFmt_(conv)+' tiết',pend>0?('Đang chờ nghiệm thu: +'+epsWlmFmt_(pend)+' tiết/T'):'Đã nghiệm thu theo Đ6 QĐ 221']
  ].forEach(([lbl,val,sub])=>{
@@ -2841,25 +3284,29 @@ function epsRenderWlmSelfCard_(container,me,policy,month,onGoTasks,onGoBank,onGo
  });
  card.append(grid);
 
- // Thanh tiến độ 4 phân đoạn màu giống thiết kế WLM
  const barWrap=el('div','','eps-wlm-bar-wrap'),bar=el('div','','eps-wlm-bar');
- const denom=Math.max(base,totalEff,1);
- const mkSeg=(val,cls,title)=>{
-  if(val<=0)return;
-  const s=el('span','',cls);
-  s.style.width=(Math.min(100,val/denom*100)).toFixed(2)+'%';
-  s.title=title;
-  bar.append(s);
- };
- mkSeg(tkb,'eps-wlm-seg-tkb','Giảng dạy theo TKB: '+epsWlmFmt_(tkb)+' tiết');
- mkSeg(red,'eps-wlm-seg-red','Giảm định mức: '+epsWlmFmt_(red)+' tiết');
- mkSeg(conv,'eps-wlm-seg-conv','Nhiệm vụ quy đổi QĐ 221: '+epsWlmFmt_(conv)+' tiết');
- if(delta<0)mkSeg(-delta,'eps-wlm-seg-def','Còn thiếu: '+epsWlmFmt_(-delta)+' tiết/tuần');
+ const isUnconfigured=!me.configured&&base>0&&!isDemo;
+ if(isUnconfigured){
+  const s=el('span','','eps-wlm-seg-idle');s.style.width='100%';s.title='Chưa nhập số tiết PCCM';bar.append(s);
+ }else{
+  const denom=Math.max(base,totalEff,1);
+  const mkSeg=(val,cls,title)=>{
+   if(val<=0)return;
+   const s=el('span','',cls);
+   s.style.width=(Math.min(100,val/denom*100)).toFixed(2)+'%';
+   s.title=title;
+   bar.append(s);
+  };
+  mkSeg(tkb,'eps-wlm-seg-tkb','Giảng dạy theo PCCM: '+epsWlmFmt_(tkb)+' tiết');
+  mkSeg(red,'eps-wlm-seg-red','Giảm định mức: '+epsWlmFmt_(red)+' tiết');
+  mkSeg(conv,'eps-wlm-seg-conv','Nhiệm vụ quy đổi QĐ 221: '+epsWlmFmt_(conv)+' tiết');
+  if(delta<0)mkSeg(-delta,'eps-wlm-seg-def','Còn thiếu: '+epsWlmFmt_(-delta)+' tiết/tuần');
+ }
  barWrap.append(bar);
 
  const meta=el('div','','eps-wlm-bar-meta');
  let pillText='Đủ định mức',pillCls='eps-pill-ok';
- if(!me.configured&&base>0&&!isDemo){pillText='Chưa nhập số tiết TKB';pillCls='eps-pill-muted';}
+ if(isUnconfigured){pillText='Chưa nhập số tiết PCCM';pillCls='eps-pill-muted';}
  else if(delta<-0.01){pillText='Còn thiếu '+epsWlmFmt_(-delta)+' tiết/tuần';pillCls='eps-pill-warn';}
  else if(delta>0.01){
   const estYr=Math.round(delta*(policy.weeksPerYear||35)*10)/10;
@@ -2868,7 +3315,7 @@ function epsRenderWlmSelfCard_(container,me,policy,month,onGoTasks,onGoBank,onGo
  }
  meta.append(el('span',pillText,pillCls));
  const leg=el('div','','eps-wlm-legend');
- [['#2563EB','TKB'],['#94A3B8','Giảm ĐM'],['#0F766E','Quy đổi QĐ 221'],['#DC2626','Còn thiếu']].forEach(([clr,txt])=>{
+ [['#2563EB','PCCM'],['#94A3B8','Giảm ĐM'],['#0F766E','Quy đổi QĐ 221'],['#DC2626','Còn thiếu']].forEach(([clr,txt])=>{
   const sp=el('span',''),ic=el('i','');ic.style.background=clr;sp.append(ic,document.createTextNode(txt));leg.append(sp);
  });
  if(isDemo)leg.append(el('span','· Số liệu minh họa'));
@@ -2927,9 +3374,8 @@ async function epsWlmWorkspace(u,month,token,current,read,ctx){
  wrap.append(banner);
  host.append(wrap);
 
- // Chế độ xem trước khi chưa cập nhật tệp 04_EPS_WLM.gs lên Apps Script
  if(notDeployed){
-  wrap.append(el('p','Backend Apps Script chưa nạp tệp 04_EPS_WLM.gs và bộ định tuyến mới trong 01_EPS_ROUTER.gs. Sau khi thêm tệp 04_EPS_WLM.gs, cập nhật 01_EPS_ROUTER.gs và triển khai lại Web App, toàn bộ chức năng lưu TKB, Ngân hàng nhiệm vụ, Đăng ký/Đề xuất và Nghiệm thu sẽ hoạt động ngay. Dưới đây là bản xem trước giao diện theo QĐ 221/QĐ-THPTHV:','workspace-note'));
+  wrap.append(el('p','Backend Apps Script chưa nạp tệp 04_EPS_WLM.gs và bộ định tuyến mới trong 01_EPS_ROUTER.gs. Sau khi cập nhật và triển khai lại Web App, toàn bộ chức năng tự chuẩn hóa PCCM, Ngân hàng nhiệm vụ, Đăng ký/Đề xuất và Nghiệm thu sẽ hoạt động ngay.','workspace-note'));
   const demoMe={name:u.name,unit:u.unit,group:u.group,configured:true,baseQuota:18,tkbPeriods:12,reductionPeriods:2,reductionDetail:'Minh họa kiêm nhiệm',concurrentCount:1,convertedWeek:2,pendingWeek:0,taskCount:0};
   epsRenderWlmSelfCard_(wrap,demoMe,pol,month,()=>{selectedModule='02';render();},()=>epsAlert('Cần triển khai 04_EPS_WLM.gs trên Apps Script để mở Ngân hàng nhiệm vụ.'),()=>epsAlert('Cần triển khai 04_EPS_WLM.gs trên Apps Script để gửi đề xuất.'),true);
   epsRenderWlmRulesTable_(wrap,rules);
@@ -2938,7 +3384,7 @@ async function epsWlmWorkspace(u,month,token,current,read,ctx){
 
  const canAdmin=!!data.canAdmin,canManage=!!data.canManage;
  const tabDefs=canManage
-  ?[['overview','Tổng quan định mức'],['bank','Ngân hàng nhiệm vụ ('+data.bank.filter(b=>b.state==='OPEN').length+')'],['claims','Đăng ký & Nghiệm thu ('+data.claims.filter(c=>['PENDING','APPROVED'].includes(c.state)).length+')'],['alerts','Cảnh báo ('+data.items.filter(x=>x.warnings.length).length+')'],['admin','Quản trị định mức']]
+  ?[['overview','Tổng quan định mức'],['bank','Ngân hàng nhiệm vụ ('+data.bank.filter(b=>b.state==='OPEN').length+')'],['claims','Đăng ký & Nghiệm thu ('+data.claims.filter(c=>['PENDING','APPROVED'].includes(c.state)).length+')'],['alerts','Cảnh báo ('+data.items.filter(x=>x.warnings.length).length+')'],['admin','Quản trị & Chuẩn hóa PCCM']]
   :[['overview','Định mức của tôi'],['bank','Đăng ký nhận nhiệm vụ ('+data.bank.filter(b=>b.state==='OPEN').length+')'],['claims','Đề xuất & Phiếu của tôi ('+data.claims.length+')']];
  let activeTab='overview';
  const tabBar=el('div','','eps-wlm-tabs');tabBar.setAttribute('role','group');tabBar.setAttribute('aria-label','Phân mục WLM');
@@ -2970,7 +3416,7 @@ async function epsWlmWorkspace(u,month,token,current,read,ctx){
     const uncfgCnt=gvItems.filter(x=>!x.configured).length;
     const enoughCnt=Math.max(0,gvItems.length-deficitCnt-uncfgCnt);
     const kpi=el('div','','eps-personal-summary');
-    [['GV trong phạm vi',String(gvItems.length)],['Đủ / Vượt định mức',enoughCnt+' (vượt: '+surplusCnt+')'],['Còn thiếu tiết',String(deficitCnt)],['Chưa nhập TKB',String(uncfgCnt)]].forEach(([k,v])=>{
+    [['GV trong phạm vi',String(gvItems.length)],['Đủ / Vượt định mức',enoughCnt+' (vượt: '+surplusCnt+')'],['Còn thiếu tiết',String(deficitCnt)],['Chưa nhập PCCM',String(uncfgCnt)]].forEach(([k,v])=>{
      const b=el('div','','eps-personal-metric');b.append(el('span',k),el('strong',v));kpi.append(b);
     });
     card.append(kpi);
@@ -2981,7 +3427,7 @@ async function epsWlmWorkspace(u,month,token,current,read,ctx){
     [['','Tất cả tổ / bộ phận'],...units.map(x=>[x,x])].forEach(([v,t])=>{const o=el('option',t);o.value=v;uSel.append(o);});
     const expBtn=el('button','Xuất Excel định mức (.xlsx)','ghost eps-btn-accent');expBtn.type='button';
     expBtn.onclick=()=>epsWlmExportXlsx_(data);
-    const goCfgBtn=el('button','Nhập / sửa số tiết TKB','ghost');goCfgBtn.type='button';
+    const goCfgBtn=el('button','Tự chuẩn hóa / Tải tệp PCCM','ghost');goCfgBtn.type='button';
     goCfgBtn.onclick=()=>goTab('admin');
     bar.append(uSel,expBtn,goCfgBtn);
     card.append(bar);
@@ -2991,14 +3437,14 @@ async function epsWlmWorkspace(u,month,token,current,read,ctx){
      tblBox.replaceChildren();
      const list=data.items.filter(x=>!uSel.value||x.unit===uSel.value);
      const w=el('div','','nq-table-wrap'),t=el('table','','nq-table eps-proposal-compact'),h=el('thead'),hr=el('tr'),b=el('tbody');
-     ['STT','Họ và tên','Tổ','ĐM cơ sở','TKB','Giảm ĐM','Quy đổi QĐ221','Tổng','Chênh / T','Ước thừa/năm','Trạng thái'].forEach(x=>hr.append(el('th',x)));
+     ['STT','Họ và tên','Tổ','ĐM cơ sở','PCCM','Giảm ĐM','Quy đổi QĐ221','Tổng','Chênh / T','Ước thừa/năm','Trạng thái'].forEach(x=>hr.append(el('th',x)));
      h.append(hr);t.append(h,b);
      list.forEach((it,idx)=>{
       const tr=el('tr');
       const st=it.warnings.includes('OVERTIME_CAP')?['Cảnh báo trần 200T','eps-pill-warn']
        :it.warnings.includes('CONCURRENT_LIMIT')?['Kiêm nhiệm > 2','eps-pill-warn']
        :it.warnings.includes('DEFICIT')?['Thiếu '+epsWlmFmt_(-it.delta)+'T','eps-pill-warn']
-       :!it.configured&&it.group==='GV'?['Chưa nhập TKB','eps-pill-muted']
+       :!it.configured&&it.group==='GV'?['Chưa nhập PCCM','eps-pill-muted']
        :it.delta>0?['Vượt +'+epsWlmFmt_(it.delta)+'T','eps-pill-ok']:['Đủ định mức','eps-pill-ok'];
       [idx+1,it.name,it.unit,epsWlmFmt_(it.baseQuota),epsWlmFmt_(it.tkbPeriods),epsWlmFmt_(it.reductionPeriods),epsWlmFmt_(it.convertedWeek)+(it.pendingWeek>0?' (+'+epsWlmFmt_(it.pendingWeek)+' chờ)':''),epsWlmFmt_(it.totalEffective),(it.delta>0?'+':'')+epsWlmFmt_(it.delta),it.estOvertimeYear>0?epsWlmFmt_(it.estOvertimeYear):'0'].forEach(v=>tr.append(el('td',String(v))));
       const tdS=el('td','');tdS.append(el('span',st[0],st[1]));tr.append(tdS);
@@ -3143,7 +3589,6 @@ async function epsWlmWorkspace(u,month,token,current,read,ctx){
    });
    propCard.append(propAct);
 
-   // Danh sách phiếu đăng ký & đề xuất
    const cCard=localCard(tabBody,(canManage?'DANH SÁCH PHIẾU ĐĂNG KÝ / ĐỀ XUẤT CẦN DUYỆT & NGHIỆM THU':'PHIẾU ĐĂNG KÝ & ĐỀ XUẤT CỦA TÔI')+' ('+data.claims.length+')');
    if(!data.claims.length){
     cCard.append(el('p','Chưa có phiếu đăng ký hoặc đề xuất nào trong tháng '+month+'.','workspace-note'));
@@ -3208,7 +3653,7 @@ async function epsWlmWorkspace(u,month,token,current,read,ctx){
     ['OVERTIME_CAP','Gần chạm / vượt trần '+pol.maxOvertimePerYear+' tiết dạy thêm/năm (TT 21/2025)','eps-pill-warn'],
     ['CONCURRENT_LIMIT','Kiêm nhiệm vượt quá '+pol.maxConcurrentDuties+' nhiệm vụ (K4 Đ1 QĐ 221)','eps-pill-warn'],
     ['OVERDUE_TASK','Có nhiệm vụ EPS quá hạn chưa khai kết quả','eps-pill-warn'],
-    ['UNCONFIGURED_TKB','Giáo viên chưa nhập số tiết TKB','eps-pill-muted']
+    ['UNCONFIGURED_TKB','Giáo viên chưa nhập số tiết PCCM','eps-pill-muted']
    ];
    let any=false;
    groups.forEach(([code,title,cls])=>{
@@ -3217,7 +3662,7 @@ async function epsWlmWorkspace(u,month,token,current,read,ctx){
     any=true;
     const sub=localCard(card,title+' ('+list.length+')');
     const w=el('div','','nq-table-wrap'),t=el('table','','nq-table eps-proposal-compact'),h=el('thead'),hr=el('tr'),b=el('tbody');
-    ['Họ và tên','Tổ','ĐM cơ sở','TKB','Giảm ĐM','Quy đổi','Tổng','Chi tiết cảnh báo'].forEach(x=>hr.append(el('th',x)));
+    ['Họ và tên','Tổ','ĐM cơ sở','PCCM','Giảm ĐM','Quy đổi','Tổng','Chi tiết cảnh báo'].forEach(x=>hr.append(el('th',x)));
     h.append(hr);t.append(h,b);
     list.forEach(it=>{
      const tr=el('tr');
@@ -3225,7 +3670,7 @@ async function epsWlmWorkspace(u,month,token,current,read,ctx){
       :code==='OVERTIME_CAP'?('Ước tính '+epsWlmFmt_(it.estOvertimeYear)+' / '+pol.maxOvertimePerYear+' tiết/năm')
       :code==='CONCURRENT_LIMIT'?('Đang ghi nhận '+it.concurrentCount+' kiêm nhiệm')
       :code==='OVERDUE_TASK'?(it.overdueTasks+' nhiệm vụ quá hạn')
-      :'Chưa có bản ghi TKB';
+      :'Chưa có dữ liệu PCCM';
      [it.name,it.unit,epsWlmFmt_(it.baseQuota),epsWlmFmt_(it.tkbPeriods),epsWlmFmt_(it.reductionPeriods),epsWlmFmt_(it.convertedWeek),epsWlmFmt_(it.totalEffective)].forEach(v=>tr.append(el('td',String(v))));
      const td=el('td','');td.append(el('span',detail,cls));tr.append(td);
      b.append(tr);
@@ -3236,10 +3681,225 @@ async function epsWlmWorkspace(u,month,token,current,read,ctx){
    return;
   }
 
-  // ===== TAB 5: QUẢN TRỊ ĐỊNH MỨC =====
+  // ===== TAB 5: QUẢN TRỊ & TỰ CHUẨN HÓA PCCM TRỰC TIẾP TRONG EPS =====
   if(activeTab==='admin'){
+   const upCard=localCard(tabBody,'1. BỘ TỰ CHUẨN HÓA & NẠP TỆP PCCM TRỰC TIẾP TRONG EPS');
+   upCard.append(el('p','Tải thẳng tệp PCCM gốc xuất từ CSDL ngành (.xlsx) hoặc tệp mẫu WLM (.xlsx/.csv) — không cần sửa qua file Excel trung gian. EPS tự tách lớp theo môn, tính tiết chính khóa, phân biệt người trùng họ tên theo Tổ/Môn, kiểm tra thiếu lớp, tự ghép giảm định mức TTCM/TPCM/GVCN từ CSDL nhân sự EPS và cho phép bổ sung CĐHT rồi lưu ngay.','workspace-note'));
+
+   const normCfg={
+    hdtnWeight:1,cdWeight:1,gvcnRed:4,ttcmRed:3,tpcmRed:1,
+    mergeEpsDuties:true,maxConcurrent:Number(pol.maxConcurrentDuties||2),
+    weights:Object.fromEntries(EPS_WLM_SUBJECT_CATALOG_.map(s=>[s.key,s.w]))
+   };
+   const optRow=el('div','','eps-wlm-opt-row');
+   const mkCfgNum=(lbl,key,min,max)=>{
+    const l=el('label',lbl),inp=document.createElement('input');
+    inp.type='number';inp.min=String(min);inp.max=String(max);inp.step='0.5';inp.value=String(normCfg[key]);
+    inp.onchange=()=>{normCfg[key]=Number(inp.value)||0;reRunStandardize();};
+    l.append(inp);optRow.append(l);return inp;
+   };
+   mkCfgNum('HĐTN/lớp:','hdtnWeight',0,3);
+   mkCfgNum('GVCN (-tiết):','gvcnRed',0,6);
+   mkCfgNum('TTCM (-tiết):','ttcmRed',0,6);
+   mkCfgNum('TPCM (-tiết):','tpcmRed',0,4);
+   const mergeLbl=el('label','Tự ghép giảm ĐM từ nhân sự EPS (TTCM, TPCM, GVCN)'),mergeChk=document.createElement('input');
+   mergeChk.type='checkbox';mergeChk.checked=true;mergeChk.style.width='16px';mergeChk.style.height='16px';mergeChk.style.accentColor='#0F766E';
+   mergeChk.onchange=()=>{normCfg.mergeEpsDuties=mergeChk.checked;reRunStandardize();};
+   mergeLbl.prepend(mergeChk);optRow.append(mergeLbl);
+   upCard.append(optRow);
+
+   // Tùy chỉnh hệ số tiết/tuần từng môn (thu gọn)
+   const wDet=el('details','','workspace-record');
+   wDet.append(el('summary','Hệ số tiết/tuần theo môn (CT GDPT 2018 — bấm để điều chỉnh nếu cần)'));
+   const wGrid=el('div','','eps-wlm-norm-weights');
+   EPS_WLM_SUBJECT_CATALOG_.forEach(s=>{
+    const l=el('label',s.label),inp=document.createElement('input');
+    inp.type='number';inp.min='0';inp.max='6';inp.step='0.5';inp.value=String(s.w);
+    inp.onchange=()=>{normCfg.weights[s.key]=Number(inp.value)||0;reRunStandardize();};
+    l.append(inp);wGrid.append(l);
+   });
+   wDet.append(wGrid);
+   upCard.append(wDet);
+
+   const upBox=el('div','','eps-wlm-upload-box');
+   const fileInp=document.createElement('input');fileInp.type='file';fileInp.accept='.xlsx,.csv';
+   const recalcBtn=el('button','Tính lại tự chuẩn hóa','ghost');recalcBtn.type='button';recalcBtn.hidden=true;
+   const fromEpsBtn=el('button','Khởi tạo từ Nhân sự EPS','ghost');fromEpsBtn.type='button';
+   const tplBtn=el('button','Tải mẫu Excel (.xlsx)','ghost');tplBtn.type='button';
+   tplBtn.onclick=()=>epsWlmExportTemplateXlsx_(data);
+   upBox.append(fileInp,recalcBtn,fromEpsBtn,tplBtn);
+   upCard.append(upBox);
+
+   const upStatus=el('p','','muted'),upPreview=el('div','');
+   upCard.append(upStatus,upPreview);
+
+   let cachedRawRows=null,cachedFileName='',normResult=null;
+
+   function renderStandardizeWorkspace(res){
+    upPreview.replaceChildren();
+    normResult=res;
+    const a=res.audit,entries=res.entries;
+
+    // 1. Bảng Kiểm tra & Đối chiếu tự động
+    const auditBox=el('div','','eps-wlm-audit-box');
+    const aGrid=el('div','','eps-wlm-audit-grid');
+    [
+     ['Định dạng nhận diện',res.mode==='CSDL_NGANH'?'PCCM CSDL ngành':'Bảng mẫu WLM'],
+     ['Số lớp phát hiện',a.totalClasses?a.totalClasses+' lớp (10:'+a.gradeCounts[10]+' · 11:'+a.gradeCounts[11]+' · 12:'+a.gradeCounts[12]+')':'—'],
+     ['Nhân sự khớp EPS',String(a.matched)],
+     ['Trùng tên đã tách',String(a.disambiguated.length)],
+     ['Tách VP / Không khớp',a.skippedVP+' VP · '+a.unmatched.length+' ngoài P.vi']
+    ].forEach(([k,v])=>{
+     const box=el('div','','eps-wlm-audit-kpi');box.append(el('span',k),el('strong',v));aGrid.append(box);
+    });
+    auditBox.append(aGrid);
+
+    const ul=el('ul','','eps-wlm-audit-list');
+    const addLi=(txt,cls='')=>{const li=el('li',txt,cls);ul.append(li);};
+    if(a.cdColEmpty)addLi('Cột Chuyên đề học tập (CĐHT) trong file gốc đang trống 100% — thầy nhập bổ sung trực tiếp vào cột "CĐHT (+)" bên dưới, EPS sẽ tự cộng vào Tổng PCCM.','is-warn');
+    a.missingBySubject.forEach(ms=>addLi('Kiểm tra đủ lớp: Môn '+ms.label+' mới có '+ms.have+'/'+ms.total+' lớp — thiếu lớp: '+ms.missing.join(', ')+'.','is-warn'));
+    if(a.duplicateAssignments.length)addLi('Phát hiện trùng phân công 2 GV cùng lớp: '+a.duplicateAssignments.slice(0,5).join('; ')+'.','is-warn');
+    if(a.disambiguated.length)addLi('Đã tự phân biệt người trùng họ tên theo Tổ/Môn: '+a.disambiguated.join('; ')+'.','is-ok');
+    if(a.emptyTeaching.length)addLi('Nhân sự khớp EPS nhưng trống cột Môn dạy trong file: '+a.emptyTeaching.join(', ')+'.','is-warn');
+    if(a.unmatched.length)addLi('Dòng không nằm trong phạm vi hoạt động EPS (đã bỏ qua): '+a.unmatched.join(', ')+'.');
+    a.warnings.forEach(w=>addLi(w,'is-warn'));
+    if(!ul.children.length)addLi('Không phát hiện bất thường về lớp hoặc trùng lặp trong tệp PCCM.','is-ok');
+    auditBox.append(ul);
+    upPreview.append(auditBox);
+
+    if(!entries.length)return;
+
+    // 2. Thanh lọc & nút chốt lưu thẳng vào EPS
+    const units=[...new Set(entries.map(x=>x.unit))].sort((a2,b2)=>a2.localeCompare(b2,'vi'));
+    const bar=el('div','','workspace-actions');
+    const uFilter=document.createElement('select');
+    [['','Tất cả tổ ('+entries.length+')'],...units.map(x=>[x,x])].forEach(([v,t])=>{const o=el('option',t);o.value=v;uFilter.append(o);});
+    const onlyAlertLbl=el('label','Chỉ xem dòng thiếu tiết / cần rà soát');
+    onlyAlertLbl.style.display='inline-flex';onlyAlertLbl.style.alignItems='center';onlyAlertLbl.style.gap='5px';onlyAlertLbl.style.fontSize='12.5px';onlyAlertLbl.style.fontWeight='650';
+    const onlyAlertChk=document.createElement('input');onlyAlertChk.type='checkbox';onlyAlertChk.style.width='16px';onlyAlertChk.style.height='16px';
+    onlyAlertLbl.prepend(onlyAlertChk);
+
+    const saveAllBtn=actionButton(bar,'Lưu '+entries.length+' nhân sự vào EPS tháng '+month,async()=>{
+     const payload=entries.map(it=>({
+      userId:it.userId,
+      baseQuota:it.baseQuota,
+      tkbPeriods:Math.round((Number(it.corePeriods||0)+Number(it.cdPeriods||0)+Number(it.hdtnPeriods||0))*100)/100,
+      reductionPeriods:it.reductionPeriods,
+      concurrentCount:it.concurrentCount,
+      reductionDetail:it.reductionDetail,
+      note:it.assignSummary?('CK:'+it.corePeriods+' + CĐ:'+it.cdPeriods+' + HĐTN:'+it.hdtnPeriods+' | '+it.assignSummary).slice(0,480):''
+     }));
+     if(!await epsConfirm('Lưu dữ liệu PCCM đã chuẩn hóa của '+payload.length+' nhân sự vào tháng '+month+'?','Xác nhận nạp PCCM vào EPS','Lưu vào EPS'))return;
+     await ctx.write('wlmSaveWorkload',{entries:payload},'Đã chuẩn hóa và lưu PCCM cho '+payload.length+' nhân sự vào tháng '+month+'.');
+    });
+    const expNormBtn=el('button','Tải bản đã chuẩn hóa (.xlsx)','ghost');expNormBtn.type='button';
+    expNormBtn.onclick=()=>epsWlmExportNormalizedXlsx_(entries,month);
+    bar.prepend(uFilter,onlyAlertLbl);
+    bar.append(expNormBtn);
+    upPreview.append(bar);
+
+    const tblHost=el('div','');upPreview.append(tblHost);
+    const drawNormTable=()=>{
+     tblHost.replaceChildren();
+     const filtered=entries.filter(it=>{
+      if(uFilter.value&&it.unit!==uFilter.value)return false;
+      if(onlyAlertChk.checked){
+       const tot=Number(it.corePeriods||0)+Number(it.cdPeriods||0)+Number(it.hdtnPeriods||0)+Number(it.reductionPeriods||0);
+       return it.flagged||(it.baseQuota>0&&tot<it.baseQuota-0.01)||it.concurrentCount>normCfg.maxConcurrent;
+      }
+      return true;
+     });
+     const w=el('div','','nq-table-wrap'),t=el('table','','nq-table eps-proposal-compact eps-wlm-norm-table'),h=el('thead'),hr=el('tr'),b=el('tbody');
+     ['Họ và tên & phân công','Tổ','ĐM','Chính khóa','CĐHT (+)','HĐTN','Tổng PCCM','Giảm ĐM','KN','Nội dung giảm','Chênh ĐM'].forEach(x=>hr.append(el('th',x)));
+     h.append(hr);t.append(h,b);
+     filtered.forEach(it=>{
+      const tr=el('tr');if(it.flagged)tr.classList.add('is-flag');
+      const tdName=el('td','');
+      tdName.append(el('strong',it.name+(it.position?' ('+it.position+')':'')));
+      if(it.assignSummary)tdName.append(el('span',it.assignSummary,'eps-wlm-norm-sub'));
+      tr.append(tdName,el('td',it.unit));
+
+      const tdTot=el('td','','eps-wlm-norm-total'),tdDelta=el('td','');
+      const syncRow=()=>{
+       it.tkbPeriods=Math.round((Number(it.corePeriods||0)+Number(it.cdPeriods||0)+Number(it.hdtnPeriods||0))*100)/100;
+       tdTot.textContent=epsWlmFmt_(it.tkbPeriods);
+       const eff=Math.round((it.tkbPeriods+Number(it.reductionPeriods||0))*100)/100;
+       const d=Math.round((eff-Number(it.baseQuota||0))*100)/100;
+       const cls=it.concurrentCount>normCfg.maxConcurrent?'eps-pill-warn':d<-0.01?'eps-pill-warn':d>0.01?'eps-pill-ok':'eps-pill-ok';
+       const txt=it.concurrentCount>normCfg.maxConcurrent?('KN>'+normCfg.maxConcurrent+' ('+(d>=0?'+':'')+epsWlmFmt_(d)+')'):d<-0.01?('Thiếu '+epsWlmFmt_(-d)):d>0.01?('Vượt +'+epsWlmFmt_(d)):'Đủ';
+       tdDelta.replaceChildren(el('span',txt,cls));
+      };
+      const mkN=(key,max,step='0.5')=>{
+       const td=el('td',''),inp=document.createElement('input');
+       inp.type='number';inp.min='0';inp.max=String(max);inp.step=step;inp.value=String(it[key]??0);
+       inp.oninput=()=>{it[key]=Number(inp.value)||0;syncRow();};
+       td.append(inp);tr.append(td);
+      };
+      mkN('baseQuota',40);mkN('corePeriods',40);mkN('cdPeriods',20);mkN('hdtnPeriods',10);
+      tr.append(tdTot);
+      mkN('reductionPeriods',20);mkN('concurrentCount',10,'1');
+      const tdDet=el('td',''),dInp=document.createElement('input');
+      dInp.type='text';dInp.value=it.reductionDetail||'';dInp.placeholder='GVCN, TTCM...';
+      dInp.oninput=()=>{it.reductionDetail=dInp.value.trim();};
+      tdDet.append(dInp);tr.append(tdDet,tdDelta);
+      syncRow();
+      b.append(tr);
+     });
+     w.append(t);tblHost.append(w);
+    };
+    uFilter.onchange=onlyAlertChk.onchange=drawNormTable;
+    drawNormTable();
+   }
+
+   function reRunStandardize(){
+    if(!cachedRawRows)return;
+    try{
+     const res=epsWlmStandardizeRows_(cachedRawRows,data.items,normCfg);
+     upStatus.textContent='Đã tự chuẩn hóa từ tệp '+cachedFileName+' · Chỉnh bổ sung trực tiếp trên bảng bên dưới rồi bấm Lưu vào EPS.';
+     renderStandardizeWorkspace(res);
+    }catch(err){
+     upStatus.textContent='Không chuẩn hóa được: '+(err?.message||'lỗi định dạng');
+    }
+   }
+   recalcBtn.onclick=reRunStandardize;
+
+   fromEpsBtn.onclick=()=>{
+    cachedRawRows=null;recalcBtn.hidden=true;
+    const entries=data.items.filter(x=>x.group!=='NV').map(it=>{
+     const autoR=epsWlmAutoReduction_(it,[],normCfg);
+     const useRed=it.configured?it.reductionPeriods:autoR.reductionPeriods;
+     const useConc=it.configured?it.concurrentCount:autoR.concurrentCount;
+     const useDet=it.configured?it.reductionDetail:autoR.reductionDetail;
+     return {
+      userId:it.userId,username:it.username,name:it.name,unit:it.unit,group:it.group,position:it.position||'',
+      assignSummary:it.teachingAssignment||'',
+      baseQuota:it.baseQuota,corePeriods:it.tkbPeriods,cdPeriods:0,hdtnPeriods:0,tkbPeriods:it.tkbPeriods,
+      reductionPeriods:useRed,concurrentCount:useConc,reductionDetail:useDet,flagged:!it.configured&&it.group==='GV'
+     };
+    });
+    upStatus.textContent='Đã khởi tạo bảng chuẩn hóa cho '+entries.length+' nhân sự từ CSDL nhân sự EPS (đã ghép sẵn TTCM/TPCM/GVCN).';
+    renderStandardizeWorkspace({
+     mode:'WLM_TEMPLATE',entries,
+     audit:{totalClasses:0,gradeCounts:{10:0,11:0,12:0},matched:entries.length,skippedVP:0,unmatched:[],disambiguated:[],emptyTeaching:[],missingBySubject:[],duplicateAssignments:[],cdColEmpty:false,warnings:[]}
+    });
+   };
+
+   fileInp.onchange=async()=>{
+    const f=fileInp.files?.[0];if(!f)return;
+    cachedFileName=f.name;
+    upStatus.textContent='Đang đọc và tự chuẩn hóa tệp '+f.name+'…';upPreview.replaceChildren();
+    try{
+     cachedRawRows=f.name.toLowerCase().endsWith('.csv')?epsParseCsvRows_(await f.text()):await epsReadXlsxRows_(await f.arrayBuffer());
+     recalcBtn.hidden=false;
+     reRunStandardize();
+    }catch(err){
+     cachedRawRows=null;recalcBtn.hidden=true;
+     upStatus.textContent=err?.message==='UNRECOGNIZED_PCCM_FORMAT'?'Không nhận diện được cột tiêu đề PCCM (cần có cột "Họ tên giáo viên" hoặc "Họ và tên" kèm "Môn dạy" hoặc "Tiết PCCM").':('Không đọc được tệp: '+(err?.message||'lỗi định dạng'));
+    }
+   };
+
    if(canAdmin){
-    const cfgCard=localCard(tabBody,'1. CẤU HÌNH THÔNG SỐ ĐỊNH MỨC (THEO QĐ 221/QĐ-THPTHV & THÔNG TƯ MỚI)');
+    const cfgCard=localCard(tabBody,'2. CẤU HÌNH THÔNG SỐ ĐỊNH MỨC (THEO QĐ 221/QĐ-THPTHV & THÔNG TƯ MỚI)');
     const fg=el('div','','eps-wlm-form-grid');
     const mk=(lbl,val,type='number',wide=false)=>{
      const l=el('label',lbl),inp=document.createElement('input');
@@ -3261,10 +3921,9 @@ async function epsWlmWorkspace(u,month,token,current,read,ctx){
     cfgCard.append(act);
    }
 
-   // Nhập nhanh hàng loạt từ Excel / FET
-   const pasteCard=localCard(tabBody,'2. NHẬP NHANH SỐ TIẾT TKB & GIẢM ĐỊNH MỨC TỪ EXCEL / FET');
-   pasteCard.append(el('p','Dán nhiều dòng theo định dạng phân tách bằng Tab (copy trực tiếp từ Excel) hoặc dấu chấm phẩy (;):  Tên đăng nhập (hoặc Họ tên)  |  Tiết TKB  |  Giảm định mức  |  Số kiêm nhiệm  |  Nội dung giảm định mức','muted'));
-   const ta=document.createElement('textarea');ta.rows=4;ta.style.width='100%';ta.placeholder='Ví dụ:\nnguyenvana\t14\t3\t1\tGVCN lớp 12/1\ntranthib\t16\t0\t0\t';
+   const pasteCard=localCard(tabBody,'3. DÁN NHANH SỐ TIẾT PCCM & GIẢM ĐỊNH MỨC TỪ EXCEL');
+   pasteCard.append(el('p','Hoặc dán nhiều dòng phân tách bằng Tab / dấu chấm phẩy (;):  Tên đăng nhập (hoặc Họ tên)  |  Tiết PCCM  |  Giảm định mức  |  Số kiêm nhiệm  |  Nội dung giảm định mức','muted'));
+   const ta=document.createElement('textarea');ta.rows=4;ta.style.width='100%';ta.placeholder='Ví dụ:\nnguyenvana\t14\t4\t1\tGVCN lớp 12/1\ntranthib\t18\t0\t0\t';
    pasteCard.append(ta);
    const pAct=el('div','','workspace-actions');
    actionButton(pAct,'Áp dụng dữ liệu vừa dán cho tháng '+month,async()=>{
@@ -3292,12 +3951,11 @@ async function epsWlmWorkspace(u,month,token,current,read,ctx){
     });
     if(!entries.length){await epsAlert('Không khớp được tài khoản nào. Kiểm tra tên đăng nhập hoặc họ tên.');return;}
     if(unmatched.length&&!await epsConfirm('Khớp được '+entries.length+' người; có '+unmatched.length+' dòng không khớp ('+unmatched.slice(0,5).join(', ')+'). Tiếp tục lưu '+entries.length+' người đã khớp?','Xác nhận nhập hàng loạt'))return;
-    await ctx.write('wlmSaveWorkload',{entries},'Đã cập nhật số tiết TKB cho '+entries.length+' người.');
+    await ctx.write('wlmSaveWorkload',{entries},'Đã cập nhật số tiết PCCM cho '+entries.length+' người.');
    });
    pasteCard.append(pAct);
 
-   // Bảng sửa trực tiếp từng người
-   const editCard=localCard(tabBody,'3. CẬP NHẬT TRỰC TIẾP SỐ TIẾT TKB & GIẢM ĐỊNH MỨC — THÁNG '+month.slice(5)+'/'+month.slice(0,4));
+   const editCard=localCard(tabBody,'4. CẬP NHẬT TRỰC TIẾP SỐ TIẾT PCCM & GIẢM ĐỊNH MỨC — THÁNG '+month.slice(5)+'/'+month.slice(0,4));
    const units=[...new Set(data.items.map(x=>x.unit))].sort((a,b)=>a.localeCompare(b,'vi'));
    const uSel=document.createElement('select');
    [['','Tất cả tổ / bộ phận'],...units.map(x=>[x,x])].forEach(([v,t])=>{const o=el('option',t);o.value=v;uSel.append(o);});
@@ -3315,7 +3973,7 @@ async function epsWlmWorkspace(u,month,token,current,read,ctx){
     tblBox.replaceChildren();
     const list=data.items.filter(x=>!uSel.value||x.unit===uSel.value);
     const w=el('div','','nq-table-wrap'),t=el('table','','nq-table eps-proposal-compact eps-wlm-edit-table'),h=el('thead'),hr=el('tr'),b=el('tbody');
-    ['Họ và tên','Tổ','ĐM cơ sở','Tiết TKB','Giảm ĐM','Số kiêm nhiệm','Nội dung giảm / ghi chú'].forEach(x=>hr.append(el('th',x)));
+    ['Họ và tên','Tổ','ĐM cơ sở','Tiết PCCM','Giảm ĐM','Số kiêm nhiệm','Nội dung giảm / ghi chú'].forEach(x=>hr.append(el('th',x)));
     h.append(hr);t.append(h,b);
     list.forEach(it=>{
      const tr=el('tr');
