@@ -2904,7 +2904,7 @@ async function epsReadXlsxRows_(arrayBuffer){
    }else{
     const vEl=cEl.getElementsByTagNameNS('*','v')[0];
     const rawV=vEl?(vEl.textContent||''):'';
-    if(t==='s'){val=sharedStrings[Number(rawV)]??'';}
+    if(t==='s'){val=rawV.trim()===''?'':(sharedStrings[Number(rawV)]??'');}
     else val=rawV;
    }
    cells[cIdx]=val;
